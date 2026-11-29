@@ -67,28 +67,26 @@ class CashbackController extends Controller
                 "Cashback untuk periode {$periode->label} belum dibuka. Hubungi admin bila Anda merasa seharusnya sudah bisa mengajukan.");
         }
 
-        // Pemisah yang biasa ikut saat nomor rekening disalin dirapikan dulu,
-        // jadi "123-456-7890" dan "1234 5678 90" tetap diterima dan sama-sama
-        // tersimpan sebagai angka saja. Huruf dan tanda lain tidak dibuang —
-        // isian seperti itu memang keliru dan harus ditolak, bukan dibersihkan
-        // diam-diam sampai menjadi nomor yang bukan dimaksud penggunanya.
-        $request->merge([
-            'nomor' => preg_replace('/[\s\-.()+]/', '', (string) $request->input('nomor')),
-        ]);
-
         $validated = $request->validate([
             // Nama bank diisi bebas, tidak dipilih dari daftar. Bank di
             // Indonesia ada ratusan termasuk BPD dan bank daerah, dan daftar
             // tertutup pasti ketinggalan — mahasiswa yang banknya tidak
             // tercantum lalu tidak bisa mengajukan sama sekali.
             'penyedia' => ['required', 'string', 'max:50'],
-            // Hanya angka. Batas 6-20 digit menjaring salah ketik yang kentara
-            // tanpa memaksakan pola tertentu, karena panjang nomor rekening
-            // berbeda antarbank dan nomor yang sah tidak boleh ikut tertolak.
+            // Hanya angka — spasi, tanda hubung, dan pemisah lain ditolak,
+            // tidak dibersihkan diam-diam. Sebelumnya pemisah itu dirapikan
+            // sendiri oleh server; sekarang aturannya tunggal dan sama di mana
+            // pun nomornya masuk, jadi tidak ada lagi dua perilaku berbeda
+            // antara yang diketik di formulir dan yang dikirim langsung.
+            //
+            // Batas 6-20 digit menjaring salah ketik yang kentara tanpa
+            // memaksakan pola tertentu, karena panjang nomor rekening berbeda
+            // antarbank dan nomor yang sah tidak boleh ikut tertolak.
             'nomor' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
             'catatan' => ['nullable', 'string', 'max:500'],
         ], [
-            'nomor.regex' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit.',
+            'nomor.regex' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit. '
+                . 'Jangan dipisah dengan spasi atau tanda hubung.',
         ], [
             'penyedia' => 'nama bank',
             'nomor' => 'nomor rekening',

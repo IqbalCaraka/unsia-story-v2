@@ -96,7 +96,11 @@
                             @error('nomor')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                            <div class="form-text">Angka saja, tanpa spasi atau tanda hubung.</div>
+                            <div class="form-text">
+                                <strong>Angka saja.</strong> Jangan dipisah dengan spasi
+                                atau tanda hubung — tulis <code>1234567890</code>,
+                                bukan <code>123-456-7890</code>.
+                            </div>
                         </div>
 
                         {{-- Nama pemilik rekening tidak lagi ditanyakan — ia pasti harus

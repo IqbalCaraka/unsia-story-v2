@@ -376,31 +376,61 @@ class CashbackSekaliTest extends TestCase
     }
 
     /**
-     * Pemisah yang ikut saat nomor disalin dirapikan, bukan ditolak: maksud
-     * penggunanya jelas, dan menolaknya hanya menyusahkan tanpa alasan.
+     * Pemisah ditolak, bukan dibersihkan diam-diam.
+     *
+     * Sebelumnya spasi dan tanda hubung dirapikan sendiri oleh server. Itu
+     * membuat aturannya bercabang: nomor yang sama bisa diterima atau ditolak
+     * tergantung dari mana ia masuk. Sekarang aturannya satu — angka saja —
+     * dan penyaring di formulir yang menjaga agar mahasiswa tidak sampai
+     * tertolak karena menempel nomor dari aplikasi banknya.
      */
-    public function test_pemisah_dirapikan_jadi_angka_saja(): void
+    public function test_nomor_dengan_pemisah_ditolak(): void
     {
-        $contoh = [
-            '123-456-7890' => '1234567890',
-            '1234 5678 90' => '1234567890',
-            '1234.5678.90' => '1234567890',
-            '(123) 4567.890' => '1234567890',
-        ];
-
-        foreach ($contoh as $masukan => $harapan) {
-            $user = $this->mahasiswa();
-
-            $this->actingAs($user)
-                ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['nomor' => $masukan]))
-                ->assertSessionHasNoErrors();
-
-            $this->assertSame(
-                $harapan,
-                PengajuanCashback::where('user_id', $user->id)->value('nomor'),
-                "Masukan \"{$masukan}\" harus tersimpan sebagai angka saja"
-            );
+        foreach (['123-456-7890', '1234 5678 90', '1234.5678.90', '(123) 4567890'] as $nomor) {
+            $this->actingAs($this->mahasiswa())
+                ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['nomor' => $nomor]))
+                ->assertSessionHasErrors('nomor');
         }
+
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
+    }
+
+    /** Alasan penolakannya harus jelas, bukan cuma "format salah". */
+    public function test_pesan_galat_nomor_menyebut_larangan_pemisah(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['nomor' => '123-456-7890']))
+            ->assertInvalid(['nomor' => 'Jangan dipisah dengan spasi atau tanda hubung.']);
+    }
+
+    /** Formulirnya memberi tahu aturan itu sebelum mahasiswa salah isi. */
+    public function test_formulir_memberi_tahu_larangan_pemisah(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertSee('Jangan dipisah dengan spasi');
+    }
+
+    /**
+     * Penyaring di formulir jadi penting sejak server tidak lagi merapikan
+     * pemisah: ia yang membuang spasi dan tanda hubung saat nomor ditempel
+     * dari aplikasi bank, sehingga mahasiswa tidak tertolak karena hal itu.
+     *
+     * Diperiksa pada isian nomornya sendiri, bukan sekadar ada di halaman.
+     */
+    public function test_isian_nomor_memakai_penyaring_angka(): void
+    {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<input[^>]*id="nomor"[^>]*>#s', $html, $isian);
+
+        $this->assertNotEmpty($isian, 'Isian nomor rekening tidak ditemukan');
+        $this->assertStringContainsString('data-hanya-angka', $isian[0]);
+        $this->assertStringContainsString('inputmode="numeric"', $isian[0]);
     }
 
     /**
