@@ -29,13 +29,66 @@ class PengajuanCashback extends Model
     }
 
     /**
-     * Pencairan cashback hanya lewat transfer bank, jadi metodenya selalu ini.
+     * Jalur pencairan. 'bank' jalur biasa; 'ewallet' untuk mahasiswa yang
+     * tidak punya rekening atas nama sendiri dan pencairannya diurus manual
+     * lewat WhatsApp.
      *
-     * Kolom `metode` tetap dipertahankan beserta nilai 'ewallet'-nya karena
-     * pengajuan lama masih memakainya dan riwayatnya harus tetap terbaca apa
-     * adanya; yang berubah hanya pilihan untuk pengajuan baru.
+     * Dicatat supaya admin tahu pengajuan mana yang perlu ditangani manual —
+     * tanpa penanda ini, pengajuan e-wallet tidak bisa dibedakan dari
+     * pengajuan bank yang nomornya belum terisi.
      */
-    public const METODE = 'bank';
+    public const METODE_BANK = 'bank';
+    public const METODE_EWALLET = 'ewallet';
+
+    /** @return array<int, string> */
+    public static function daftarMetode(): array
+    {
+        return [self::METODE_BANK, self::METODE_EWALLET];
+    }
+
+    /** E-wallet yang dilayani untuk pencairan manual. */
+    public static function daftarEwallet(): array
+    {
+        return config('pencairan.ewallet', []);
+    }
+
+    public function isEwallet(): bool
+    {
+        return $this->metode === self::METODE_EWALLET;
+    }
+
+    public function metodeLabel(): string
+    {
+        return $this->isEwallet() ? 'E-Wallet' : 'Transfer Bank';
+    }
+
+    /**
+     * Tautan WhatsApp berisi pesan siap kirim untuk pengajuan e-wallet.
+     *
+     * Dirakit di server, bukan di peramban: isinya memuat nama, NIM, dan prodi
+     * mahasiswa, dan merakitnya di sisi peramban berarti nilai-nilai itu harus
+     * disisipkan ke dalam skrip — satu tempat lagi yang bisa salah kutip.
+     *
+     * Dipakai dua kali: pada pesan sesudah pengajuan terkirim, dan pada baris
+     * riwayatnya. Keduanya memanggil metode yang sama supaya pesan yang
+     * diterima admin tidak pernah berbeda antara kedua tempat itu.
+     */
+    public function tautanWa(): string
+    {
+        $user = $this->user;
+
+        $pesan = sprintf(
+            'Hai Admin UNSIA Story, saya %s, NIM %s, prodi %s, tidak memiliki akun bank '
+            . 'dengan atas nama pribadi saya, mohon kirimkan cashback pada e-wallet %s saya. '
+            . 'Terima kasih.',
+            $user->nama_lengkap,
+            $user->nim ?: '-',
+            $user->prodi->nama_prodi ?? '-',
+            $this->penyedia,
+        );
+
+        return 'https://wa.me/'.config('kontak.cashback.wa').'?text='.rawurlencode($pesan);
+    }
 
     /**
      * Bank yang bisa dipilih, urut sesuai config.
@@ -49,7 +102,7 @@ class PengajuanCashback extends Model
      */
     public static function daftarBank(): array
     {
-        return config('bank.daftar', []);
+        return config('pencairan.bank', []);
     }
 
     /**
@@ -59,7 +112,7 @@ class PengajuanCashback extends Model
      */
     public static function bankLainnya(): string
     {
-        return config('bank.lainnya', 'Bank lainnya');
+        return config('pencairan.bank_lainnya', 'Bank lainnya');
     }
 
     /** Jenis berkas bukti yang bisa ditampilkan langsung di halaman. */
@@ -216,14 +269,21 @@ class PengajuanCashback extends Model
     }
 
     /**
-     * "BCA 1234567890 a.n. Budi Santoso"
+     * "BCA 1234567890 a.n. Budi Santoso", atau untuk e-wallet
+     * "GoPay (nomor lewat WhatsApp) a.n. Budi Santoso".
      *
      * Nama tetap ditampilkan meski tidak lagi diketik mahasiswa: admin perlu
      * membacanya untuk mencocokkan dengan nama pemilik rekening sebenarnya.
+     *
+     * Pengajuan e-wallet memang tidak punya nomor — nomornya ditanyakan admin
+     * lewat WhatsApp. Keterangannya ditulis tegas, bukan dibiarkan kosong,
+     * supaya tidak terbaca seperti data yang hilang.
      */
     public function getTujuanAttribute(): string
     {
-        return "{$this->penyedia} {$this->nomor} a.n. {$this->atas_nama}";
+        $nomor = $this->nomor ?: ($this->isEwallet() ? '(nomor lewat WhatsApp)' : '—');
+
+        return "{$this->penyedia} {$nomor} a.n. {$this->atas_nama}";
     }
 
     public function getJumlahRupiahAttribute(): string

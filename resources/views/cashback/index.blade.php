@@ -42,6 +42,31 @@
 
 @section('content')
 
+{{-- Langkah lanjutan setelah pengajuan e-wallet tercatat.
+
+     Dipisah dari pesan sukses biasa dan dibuat besar: pengajuannya memang
+     sudah tersimpan, tetapi admin belum punya nomor e-wallet mahasiswa, jadi
+     pencairannya tidak bisa berjalan sampai pesan ini terkirim. Tombolnya
+     tetap tersedia di baris riwayat, supaya yang melewatkannya di sini masih
+     bisa mengirim nanti. --}}
+@if (session('waCashback'))
+    <div class="alert alert-success border-0 d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div class="flex-grow-1">
+            <div class="fw-bold mb-1">
+                <i class="fas fa-circle-check me-1"></i>Satu langkah lagi
+            </div>
+            <div class="small mb-0">
+                Kirim pesan ke admin agar nomor e-wallet Anda bisa ditanyakan. Pesannya
+                sudah tertulis, Anda hanya perlu menekan kirim di WhatsApp.
+            </div>
+        </div>
+        <a href="{{ session('waCashback') }}" target="_blank" rel="noopener"
+           class="btn btn-success flex-shrink-0">
+            <i class="fab fa-whatsapp me-1"></i>Kirim Pesan ke Admin
+        </a>
+    </div>
+@endif
+
 <div class="row g-3">
     {{-- Form pengajuan --}}
     <div class="col-lg-5">
@@ -88,6 +113,11 @@
                     <form id="formCashback" action="{{ route('cashback.store') }}" method="POST">
                         @csrf
 
+                        {{-- Penanda jalur pencairan. Formulir ini selalu jalur bank;
+                             jalur e-wallet punya formulirnya sendiri di dalam modal,
+                             karena ia tidak menanyakan isian bank sama sekali. --}}
+                        <input type="hidden" name="metode" value="bank">
+
                         {{-- Periode ditampilkan, bukan dipilih. Ia sudah tertentu dari data
                              pendaftaran mahasiswa, jadi dropdown hanya membuka peluang salah
                              pilih tanpa memberi manfaat apa pun. --}}
@@ -105,6 +135,33 @@
                         {{-- Pencairan hanya lewat transfer bank, jadi tidak ada lagi
                              pilihan metode: menanyakan sesuatu yang jawabannya cuma
                              satu hanya menambah langkah tanpa memberi pilihan apa pun. --}}
+                        {{-- Nama pemilik rekening tidak ditanyakan — ia pasti harus nama
+                             mahasiswa sendiri, jadi diambil langsung dari data
+                             pendaftaran. Tetapi justru karena tidak diketik, namanya
+                             harus terpampang mencolok.
+
+                             Diletakkan SEBELUM isian bank, bukan sesudahnya: ini syarat
+                             yang menentukan rekening mana yang boleh ditulis, jadi harus
+                             terbaca sebelum mahasiswa memilih — bukan setelah ia selesai
+                             mengisi dan merasa sudah benar. --}}
+                        <div class="alert alert-danger border-0 d-flex gap-2 mb-3">
+                            <i class="fas fa-triangle-exclamation mt-1"></i>
+                            <div>
+                                <div class="fw-bold">Rekening harus atas nama Anda sendiri.</div>
+                                <div class="small mb-2">
+                                    Pilih nama bank dan isi nomor rekening milik Anda, atas nama ini:
+                                </div>
+                                <div class="bg-white text-dark rounded px-3 py-2 fw-bold text-center"
+                                     style="font-size: 1.05rem; letter-spacing: .3px;">
+                                    {{ $namaPenerima }}
+                                </div>
+                                <div class="small mt-2 mb-0">
+                                    Rekening atas nama orang lain akan ditolak saat diverifikasi.
+                                    Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
+                                </div>
+                            </div>
+                        </div>
+
                         {{-- Dipilih dari daftar, bukan diketik bebas: nama yang ditulis
                              sendiri melahirkan "BCA", "bca", dan "Bank Central Asia"
                              untuk bank yang sama, dan admin harus menebaknya saat
@@ -168,52 +225,6 @@
                             </div>
                         </div>
 
-                        {{-- Nama pemilik rekening tidak lagi ditanyakan — ia pasti harus
-                             nama mahasiswa sendiri, jadi diambil langsung dari data
-                             pendaftaran. Tetapi justru karena tidak diketik, namanya
-                             harus terpampang mencolok: mahasiswa perlu melihat nama mana
-                             yang akan dicocokkan admin sebelum menulis rekeningnya,
-                             bukan baru tahu setelah pengajuannya ditolak. --}}
-                        <div class="alert alert-danger border-0 d-flex gap-2 mb-3">
-                            <i class="fas fa-triangle-exclamation mt-1"></i>
-                            <div>
-                                <div class="fw-bold">Rekening harus atas nama Anda sendiri.</div>
-                                <div class="small mb-2">
-                                    Pastikan nama bank dan nomor rekening di atas sesuai dengan nama ini:
-                                </div>
-                                <div class="bg-white text-dark rounded px-3 py-2 fw-bold text-center"
-                                     style="font-size: 1.05rem; letter-spacing: .3px;">
-                                    {{ $namaPenerima }}
-                                </div>
-                                <div class="small mt-2 mb-0">
-                                    Rekening atas nama orang lain akan ditolak saat diverifikasi.
-                                    Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Jalan keluar bagi yang memang tidak punya rekening atas nama
-                             sendiri — biasanya rekeningnya masih atas nama orang tua.
-                             Tanpa ini aturan "harus atas nama sendiri" di atas menjadi
-                             jalan buntu: pengajuannya pasti ditolak dan ia tidak tahu
-                             harus berbuat apa.
-
-                             Pesannya sudah terisi di tautan, jadi mahasiswa tidak perlu
-                             menyusun sendiri dan admin menerima permintaan yang seragam. --}}
-                        <div class="border rounded p-3 mb-3 bg-light">
-                            <div class="small mb-2">
-                                <i class="fas fa-circle-question me-1 text-muted"></i>
-                                <strong>Tidak punya rekening bank atas nama sendiri?</strong>
-                                Cashback bisa dikirim ke e-wallet Anda. Hubungi admin lewat
-                                WhatsApp untuk diurus manual.
-                            </div>
-                            <a href="{{ $waCashback }}" target="_blank" rel="noopener"
-                               class="btn btn-sm btn-outline-success w-100">
-                                <i class="fab fa-whatsapp me-1"></i>
-                                Chat Admin ({{ config('kontak.cashback.telepon') }})
-                            </a>
-                        </div>
-
                         <div class="mb-3">
                             <label for="catatan" class="form-label fw-semibold">
                                 Catatan <span class="badge bg-light text-muted fw-normal">opsional</span>
@@ -266,6 +277,14 @@
                                     <span class="text-muted fw-normal small">· {{ $p->tahunAjar->label }}</span>
                                 </div>
                                 <div class="small text-muted">{{ $p->tujuan }}</div>
+                                {{-- Jalur pencairannya disebut: pengajuan e-wallet
+                                     diurus manual, jadi mahasiswa perlu tahu bahwa
+                                     yang ia lihat bukan pengajuan bank biasa. --}}
+                                @if ($p->isEwallet())
+                                    <span class="badge bg-light text-muted fw-normal mt-1">
+                                        <i class="fas fa-wallet me-1"></i>{{ $p->metodeLabel() }}
+                                    </span>
+                                @endif
                             </div>
                             <span class="badge bg-{{ $p->statusWarna() }} {{ $p->statusWarna() === 'warning' ? 'text-dark' : '' }}">
                                 {{ $p->statusLabel() }}
@@ -287,6 +306,17 @@
                             </small>
 
                             <div class="d-flex gap-2">
+                                {{-- Tombol WhatsApp cadangan. Pengajuan e-wallet tidak
+                                     bisa dicairkan sampai admin tahu nomornya, jadi
+                                     mahasiswa yang melewatkan pesan sesudah mengajukan
+                                     harus tetap bisa mengirimnya dari sini. --}}
+                                @if ($p->isEwallet() && $p->isMenunggu())
+                                    <a href="{{ $p->tautanWa() }}" target="_blank" rel="noopener"
+                                       class="btn btn-sm btn-outline-success">
+                                        <i class="fab fa-whatsapp me-1"></i>Kirim Pesan
+                                    </a>
+                                @endif
+
                                 @if ($p->isDibayar() && $p->bukti_path)
                                     {{-- Membuka pratinjau, bukan mengunduh. Unduhan tetap
                                          tersedia dari dalam modalnya. --}}
@@ -428,21 +458,71 @@
                         </div>
                     </div>
 
-                    <div class="alert alert-warning border-0 small mb-0 d-flex gap-2">
+                    <div class="alert alert-warning border-0 small mb-3 d-flex gap-2">
                         <i class="fas fa-circle-exclamation mt-1"></i>
                         <div>
                             <strong>Biaya transfer ditanggung penerima.</strong>
-                            Jumlah yang masuk ke rekening Anda sedikit lebih kecil dari
+                            Jumlah yang masuk sedikit lebih kecil dari
                             {{ $periode->nominal_rupiah }}, besarnya tergantung tarif banknya.
                         </div>
                     </div>
+
+                    {{-- Jalur e-wallet, untuk mahasiswa yang tidak punya rekening atas
+                         nama sendiri — biasanya rekeningnya masih atas nama orang tua.
+                         Tanpa ini aturan "harus atas nama sendiri" menjadi jalan buntu
+                         baginya: pengajuannya pasti ditolak tanpa ia tahu harus apa.
+
+                         Formulirnya tersendiri dan tidak memuat isian bank, sebab orang
+                         yang memilih jalur ini memang tidak bisa mengisinya. Pilihannya
+                         tetap tercatat di basis data, jadi admin tahu siapa yang perlu
+                         ditangani manual walaupun pesan WhatsApp-nya tidak pernah
+                         terkirim. --}}
+                    <div class="border-top pt-3">
+                        <div class="small fw-semibold mb-1">
+                            Tidak punya rekening bank atas nama sendiri?
+                        </div>
+                        <p class="small text-muted mb-2">
+                            Kalau Anda tidak punya rekening, atau rekening Anda atas nama
+                            orang lain, ajukan lewat e-wallet. Admin akan menghubungi Anda
+                            untuk menanyakan nomornya.
+                        </p>
+
+                        <form id="formEwallet" action="{{ route('cashback.store') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="metode" value="ewallet">
+
+                            <div class="d-flex gap-3 mb-2">
+                                @foreach ($daftarEwallet as $i => $ewallet)
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio"
+                                               name="penyedia" id="ewallet{{ $i }}"
+                                               value="{{ $ewallet }}" {{ $i === 0 ? 'checked' : '' }}
+                                               required>
+                                        <label class="form-check-label small" for="ewallet{{ $i }}">
+                                            {{ $ewallet }}
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                                <i class="fab fa-whatsapp me-1"></i>Ajukan lewat E-Wallet
+                            </button>
+                        </form>
+                    </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" form="formCashback" class="btn btn-gold">
-                        <i class="fas fa-paper-plane me-1"></i>Ya, Ajukan
-                    </button>
+                <div class="modal-footer d-block">
+                    <div class="small text-muted mb-2">
+                        Punya rekening bank atas nama sendiri? Lanjutkan dengan nomor
+                        rekening yang sudah Anda isi.
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light flex-shrink-0" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" form="formCashback" class="btn btn-gold flex-grow-1">
+                            <i class="fas fa-paper-plane me-1"></i>Lanjutkan dengan Nomor Rekening
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -127,10 +127,20 @@
                             <td class="small">{{ $p->tahunAjar->label }}</td>
                             <td class="fw-semibold">{{ $p->jumlah_rupiah }}</td>
                             <td class="small">
-                                <span class="badge bg-light text-dark border me-1">
-                                    {{ $p->metode === 'ewallet' ? 'E-Wallet' : 'Bank' }}
+                                {{-- Pengajuan e-wallet ditandai mencolok, bukan dengan
+                                     lencana abu-abu seperti jalur bank: ia tidak punya
+                                     nomor tujuan dan harus diurus lewat WhatsApp, jadi
+                                     perbedaannya menentukan apa yang harus admin
+                                     lakukan — bukan sekadar keterangan tambahan. --}}
+                                <span class="badge {{ $p->isEwallet() ? 'bg-warning text-dark' : 'bg-light text-dark border' }} me-1">
+                                    {{ $p->isEwallet() ? 'E-Wallet · urus manual' : 'Bank' }}
                                 </span>
-                                <strong>{{ $p->penyedia }}</strong> {{ $p->nomor }}
+                                <strong>{{ $p->penyedia }}</strong>
+                                @if ($p->nomor)
+                                    {{ $p->nomor }}
+                                @elseif ($p->isEwallet())
+                                    <span class="text-muted">— nomor ditanyakan lewat WhatsApp</span>
+                                @endif
                                 <div class="text-muted">a.n. {{ $p->atas_nama }}</div>
 
                                 @if ($p->catatan)

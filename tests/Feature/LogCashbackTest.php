@@ -97,8 +97,32 @@ class LogCashbackTest extends TestCase
         preg_match('#<div class="alert alert-danger.*?</div>\s*</div>\s*</div>#s', $html, $blok);
 
         $this->assertNotEmpty($blok, 'Blok peringatan nama penerima tidak ditemukan');
-        $this->assertStringContainsString('Pastikan nama bank dan nomor rekening', $blok[0]);
+        $this->assertStringContainsString('Pilih nama bank dan isi nomor rekening', $blok[0]);
         $this->assertStringContainsString('Budi Santoso', $blok[0]);
+    }
+
+    /**
+     * Peringatannya harus berada SEBELUM isian bank.
+     *
+     * Ia syarat yang menentukan rekening mana yang boleh ditulis, jadi
+     * membacanya setelah formulir terisi sudah terlambat — mahasiswa sudah
+     * merasa selesai dan tidak akan memeriksanya lagi.
+     */
+    public function test_peringatan_nama_berada_di_atas_isian_bank(): void
+    {
+        $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        $peringatan = strpos($html, 'Rekening harus atas nama Anda sendiri.');
+        $isianBank = strpos($html, 'id="penyedia"');
+
+        $this->assertNotFalse($peringatan, 'Peringatan nama tidak ditemukan');
+        $this->assertNotFalse($isianBank, 'Isian bank tidak ditemukan');
+
+        $this->assertLessThan($isianBank, $peringatan,
+            'Peringatan nama harus muncul sebelum isian bank, bukan sesudahnya');
     }
 
     // ---------- Log ----------

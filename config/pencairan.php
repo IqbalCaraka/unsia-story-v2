@@ -4,8 +4,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Daftar bank untuk pencairan cashback
+    | Pencairan cashback
     |--------------------------------------------------------------------------
+    |
+    | Jalur utamanya transfer bank. E-wallet hanya untuk mahasiswa yang tidak
+    | punya rekening atas nama sendiri, dan pencairannya diurus manual lewat
+    | WhatsApp — karena itu daftarnya pendek dan terpisah.
     |
     | Dipakai dropdown di halaman cashback sekaligus jadi aturan validasinya,
     | supaya daftar yang dilihat mahasiswa dan daftar yang diterima server
@@ -24,12 +28,17 @@ return [
     |
     */
 
-    // Pilihan terakhir di dropdown. Mahasiswa yang banknya tidak tercantum
-    // mengetik sendiri namanya, jadi daftar ini tidak perlu lengkap sempurna
-    // untuk tetap bisa dipakai semua orang.
-    'lainnya' => 'Bank lainnya',
+    // E-wallet yang dilayani untuk pencairan manual. Pendek dengan sengaja:
+    // tiap pengajuan e-wallet ditangani admin satu per satu lewat WhatsApp,
+    // jadi menambah pilihan berarti menambah pekerjaan manual.
+    'ewallet' => ['GoPay', 'DANA'],
 
-    'daftar' => [
+    // Pilihan terakhir di dropdown bank. Mahasiswa yang banknya tidak
+    // tercantum mengetik sendiri namanya, jadi daftar di bawah tidak perlu
+    // lengkap sempurna untuk tetap bisa dipakai semua orang.
+    'bank_lainnya' => 'Bank lainnya',
+
+    'bank' => [
 
         // Paling banyak dipakai.
         'Mandiri',
