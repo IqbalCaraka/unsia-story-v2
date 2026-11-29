@@ -3,6 +3,43 @@
 @section('title', 'Cashback')
 @section('page-title', 'Cashback')
 
+@section('styles')
+<style>
+/* Dropdown yang bisa dicari. Dibuat sendiri, tanpa pustaka tambahan: yang
+   dibutuhkan hanya menyaring satu daftar, sementara pustaka seperti Select2
+   membawa jQuery dan berkas CSS-nya sendiri — berat untuk satu isian. */
+.cari-dropdown { position: relative; }
+
+.cari-dropdown-daftar {
+    position: absolute;
+    z-index: 1050;
+    left: 0;
+    right: 0;
+    max-height: 15rem;
+    overflow-y: auto;
+    margin-top: 2px;
+    padding: 0.25rem 0;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(13, 27, 42, 0.12);
+    list-style: none;
+}
+
+.cari-dropdown-daftar li {
+    padding: 0.45rem 0.85rem;
+    cursor: pointer;
+    font-size: 0.925rem;
+}
+
+/* Satu kelas untuk disentuh tetikus maupun panah papan tuts, supaya baris
+   yang aktif tidak pernah terlihat dua di saat yang sama. */
+.cari-dropdown-daftar li.aktif { background-color: #f0c040; color: #0d1b2a; }
+
+.cari-dropdown-kosong { padding: 0.65rem 0.85rem; color: #6c7a90; font-size: 0.875rem; }
+</style>
+@endsection
+
 @section('content')
 
 <div class="row g-3">
@@ -68,34 +105,32 @@
                         {{-- Pencairan hanya lewat transfer bank, jadi tidak ada lagi
                              pilihan metode: menanyakan sesuatu yang jawabannya cuma
                              satu hanya menambah langkah tanpa memberi pilihan apa pun. --}}
-                        <div class="mb-3">
-                            <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
-                            {{-- Dipilih dari daftar, bukan diketik bebas: nama yang
-                                 ditulis sendiri melahirkan "BCA", "bca", dan "Bank
-                                 Central Asia" untuk bank yang sama, dan admin harus
-                                 menebaknya saat mentransfer.
+                        {{-- Dipilih dari daftar, bukan diketik bebas: nama yang ditulis
+                             sendiri melahirkan "BCA", "bca", dan "Bank Central Asia"
+                             untuk bank yang sama, dan admin harus menebaknya saat
+                             mentransfer.
 
-                                 Dikelompokkan dengan optgroup supaya bank yang banyak
-                                 dipakai terlihat lebih dulu — daftar BPD-nya panjang
-                                 dan akan mengubur bank besar kalau dibuat alfabetis. --}}
+                             <select> aslinya tetap kolom yang terkirim. Skrip di bawah
+                             menyembunyikannya lalu memasang kotak pencarian yang
+                             menuliskan pilihannya kembali ke <select> ini. Dengan begitu
+                             old('penyedia'), pesan galat, dan keadaan tanpa JavaScript
+                             semuanya tetap berjalan tanpa penanganan terpisah. --}}
+                        <div class="mb-3" data-cari-dropdown>
+                            <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
                             <select class="form-select @error('penyedia') is-invalid @enderror"
                                     id="penyedia" name="penyedia" required>
                                 <option value="">— Pilih bank —</option>
-                                @foreach ($kelompokBank as $kelompok => $daftar)
-                                    <optgroup label="{{ $kelompok }}">
-                                        @foreach ($daftar as $bank)
-                                            <option value="{{ $bank }}" {{ old('penyedia') === $bank ? 'selected' : '' }}>
-                                                {{ $bank }}
-                                            </option>
-                                        @endforeach
-                                    </optgroup>
+                                @foreach ($daftarBank as $bank)
+                                    <option value="{{ $bank }}" {{ old('penyedia') === $bank ? 'selected' : '' }}>
+                                        {{ $bank }}
+                                    </option>
                                 @endforeach
                                 <option value="{{ $bankLainnya }}" {{ old('penyedia') === $bankLainnya ? 'selected' : '' }}>
                                     {{ $bankLainnya }} (tulis sendiri)
                                 </option>
                             </select>
                             @error('penyedia')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -418,6 +453,188 @@
 
 @section('scripts')
 <script>
+// Mengubah <select> menjadi dropdown yang bisa dicari.
+//
+// <select> aslinya tetap kolom yang terkirim — ia hanya disembunyikan, dan
+// kotak pencarian menuliskan pilihannya kembali ke sana. Pendekatan ini dipilih
+// karena old(), pesan galat, dan keadaan tanpa JavaScript langsung ikut
+// berjalan: tanpa skrip ini, yang tampil adalah dropdown biasa yang tetap
+// berfungsi penuh, bukan formulir yang rusak.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-cari-dropdown]').forEach(function (wadah) {
+        var pilihan = wadah.querySelector('select');
+        if (! pilihan) return;
+
+        var opsi = Array.prototype.slice.call(pilihan.options)
+            // Opsi berpenanda kosong hanya ajakan "pilih bank", bukan bank.
+            .filter(function (o) { return o.value !== ''; })
+            .map(function (o) { return { nilai: o.value, label: o.textContent.trim() }; });
+
+        var kotak = document.createElement('div');
+        kotak.className = 'cari-dropdown';
+
+        var isian = document.createElement('input');
+        isian.type = 'text';
+        isian.className = pilihan.className.replace('form-select', 'form-control');
+        isian.setAttribute('role', 'combobox');
+        isian.setAttribute('aria-expanded', 'false');
+        isian.setAttribute('aria-autocomplete', 'list');
+        isian.autocomplete = 'off';
+        isian.placeholder = 'Cari atau pilih bank…';
+
+        // Kewajibannya dipindah ke isian ini. <select> yang tersembunyi dan
+        // bertanda required akan membuat peramban menolak mengirim formulir
+        // dengan galat "not focusable" — ia tidak bisa menyorot kolom yang
+        // tidak terlihat. Aturan sebenarnya tetap ditegakkan di server.
+        if (pilihan.required) {
+            pilihan.required = false;
+            isian.required = true;
+        }
+
+        var daftar = document.createElement('ul');
+        daftar.className = 'cari-dropdown-daftar d-none';
+        daftar.setAttribute('role', 'listbox');
+
+        pilihan.classList.add('d-none');
+        pilihan.setAttribute('tabindex', '-1');
+        pilihan.setAttribute('aria-hidden', 'true');
+
+        kotak.appendChild(isian);
+        kotak.appendChild(daftar);
+        pilihan.parentNode.insertBefore(kotak, pilihan.nextSibling);
+
+        // Label halaman menunjuk ke id <select>; dipindah supaya mengklik
+        // label menyorot kotak yang benar-benar bisa diisi.
+        var label = wadah.querySelector('label[for="' + pilihan.id + '"]');
+        if (label) {
+            isian.id = pilihan.id + '_cari';
+            label.setAttribute('for', isian.id);
+        }
+
+        var tersaring = opsi.slice();
+        var sorot = -1;
+
+        function gambar(kata) {
+            var cari = kata.trim().toLowerCase();
+
+            tersaring = cari === '' ? opsi.slice() : opsi.filter(function (o) {
+                return o.label.toLowerCase().indexOf(cari) !== -1;
+            });
+
+            daftar.innerHTML = '';
+            sorot = -1;
+
+            if (tersaring.length === 0) {
+                var kosong = document.createElement('li');
+                kosong.className = 'cari-dropdown-kosong';
+                kosong.textContent = 'Bank tidak ditemukan. Pilih "Bank lainnya" untuk menulis sendiri.';
+                daftar.appendChild(kosong);
+                return;
+            }
+
+            tersaring.forEach(function (o, i) {
+                var baris = document.createElement('li');
+                baris.textContent = o.label;
+                baris.setAttribute('role', 'option');
+                baris.dataset.indeks = i;
+
+                // mousedown, bukan click: blur pada isian terjadi lebih dulu
+                // daripada click, sehingga daftarnya sudah tertutup dan
+                // pilihannya tidak pernah sampai terdaftar.
+                baris.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    ambil(i);
+                });
+
+                baris.addEventListener('mousemove', function () { tandai(i); });
+
+                daftar.appendChild(baris);
+            });
+        }
+
+        function tandai(i) {
+            Array.prototype.forEach.call(daftar.children, function (el, n) {
+                el.classList.toggle('aktif', n === i);
+            });
+
+            sorot = i;
+
+            if (daftar.children[i]) {
+                daftar.children[i].scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function buka() {
+            daftar.classList.remove('d-none');
+            isian.setAttribute('aria-expanded', 'true');
+        }
+
+        function tutup() {
+            daftar.classList.add('d-none');
+            isian.setAttribute('aria-expanded', 'false');
+
+            // Teks yang tidak merujuk bank mana pun dibersihkan, supaya isian
+            // tidak menampilkan "bca ban" sementara tidak ada yang terpilih —
+            // mahasiswa akan menyangka pilihannya sudah tersimpan.
+            isian.value = pilihan.value
+                ? (opsi.filter(function (o) { return o.nilai === pilihan.value; })[0] || {}).label || ''
+                : '';
+        }
+
+        function ambil(i) {
+            var o = tersaring[i];
+            if (! o) return;
+
+            pilihan.value = o.nilai;
+            isian.value = o.label;
+
+            // Disebar manual: menyetel .value lewat skrip tidak memicu event
+            // change, dan isian "tulis nama bank" bergantung pada event itu.
+            pilihan.dispatchEvent(new Event('change', { bubbles: true }));
+
+            tutup();
+        }
+
+        isian.addEventListener('focus', function () { gambar(''); buka(); });
+        isian.addEventListener('input', function () { gambar(isian.value); buka(); });
+        isian.addEventListener('blur', function () { tutup(); });
+
+        isian.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+
+                if (daftar.classList.contains('d-none')) { gambar(isian.value); buka(); }
+                if (tersaring.length === 0) return;
+
+                var langkah = e.key === 'ArrowDown' ? 1 : -1;
+                tandai((sorot + langkah + tersaring.length) % tersaring.length);
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                if (sorot >= 0) {
+                    // Hanya dicegah saat ada baris tersorot, supaya Enter tetap
+                    // bisa mengirim formulir ketika daftarnya tidak terbuka.
+                    e.preventDefault();
+                    ambil(sorot);
+                }
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                tutup();
+            }
+        });
+
+        // Nilai dari old() setelah validasi gagal ikut ditampilkan.
+        if (pilihan.value) {
+            isian.value = (opsi.filter(function (o) { return o.nilai === pilihan.value; })[0] || {}).label || '';
+        }
+
+        gambar('');
+    });
+});
+
 // Isian "tulis nama bank" hanya ditampilkan saat "Bank lainnya" dipilih.
 // Kewajibannya ditegakkan di server; di sini ia sekadar disembunyikan supaya
 // formulirnya tidak menanyakan hal yang tidak relevan.

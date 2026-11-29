@@ -44,7 +44,7 @@ class CashbackController extends Controller
             // rekening yang ia tulis memang atas nama ini, karena namanya
             // tidak lagi ia ketik sendiri.
             'namaPenerima' => $user->nama_lengkap,
-            'kelompokBank' => PengajuanCashback::kelompokBank(),
+            'daftarBank' => PengajuanCashback::daftarBank(),
             'bankLainnya' => PengajuanCashback::bankLainnya(),
             // Jalan keluar bagi mahasiswa yang tidak punya rekening atas nama
             // sendiri. Pesannya disiapkan di sini supaya yang tampil di tautan

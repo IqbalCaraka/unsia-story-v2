@@ -38,27 +38,18 @@ class PengajuanCashback extends Model
     public const METODE = 'bank';
 
     /**
-     * Bank yang bisa dipilih, dikelompokkan untuk dropdown.
+     * Bank yang bisa dipilih, urut sesuai config.
      *
-     * @return array<string, array<int, string>>
-     */
-    public static function kelompokBank(): array
-    {
-        return config('bank.kelompok', []);
-    }
-
-    /**
-     * Seluruh nama bank sebagai satu daftar rata, untuk validasi.
-     *
-     * Diturunkan dari daftar yang sama dengan dropdown-nya, bukan ditulis
-     * ulang: dua daftar kembar pasti akan berbeda suatu saat, dan akibatnya
-     * mahasiswa memilih bank yang justru ditolak servernya sendiri.
+     * Dipakai dropdown dan validasi dari satu sumber yang sama, bukan ditulis
+     * ulang di masing-masing: dua daftar kembar pasti akan berbeda suatu saat,
+     * dan akibatnya mahasiswa memilih bank yang justru ditolak servernya
+     * sendiri.
      *
      * @return array<int, string>
      */
     public static function daftarBank(): array
     {
-        return array_merge(...array_values(self::kelompokBank()));
+        return config('bank.daftar', []);
     }
 
     /**

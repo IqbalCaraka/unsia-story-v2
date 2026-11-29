@@ -309,6 +309,73 @@ class CashbackSekaliTest extends TestCase
         }
     }
 
+    /**
+     * Daftarnya rata, tanpa pengelompokan, dan urutannya mengikuti config
+     * apa adanya. Urutan itu disengaja — bank yang banyak dipakai di atas —
+     * jadi kalau Blade mengurutkannya sendiri (alfabetis, misalnya) maksud
+     * config jadi sia-sia tanpa ada yang sadar.
+     */
+    public function test_urutan_dropdown_mengikuti_config_tanpa_pengelompokan(): void
+    {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertDontSee('<optgroup', false)
+            ->getContent();
+
+        preg_match('#<select[^>]*id="penyedia".*?</select>#s', $html, $pilihan);
+        preg_match_all('#<option value="([^"]*)"#', $pilihan[0], $cocok);
+
+        $nilai = array_map('html_entity_decode', $cocok[1]);
+
+        $this->assertSame(
+            array_merge([''], PengajuanCashback::daftarBank(), [PengajuanCashback::bankLainnya()]),
+            $nilai,
+            'Urutan pilihan harus sama dengan config/bank.php, diawali pilihan kosong'
+        );
+    }
+
+    /**
+     * Daftarnya panjang, jadi dropdown-nya bisa dicari.
+     *
+     * Yang diperiksa hanya sambungannya: <select> berada di dalam wadah
+     * bertanda, dan skrip pencariannya ikut terkirim. Perilaku pencariannya
+     * sendiri berjalan di peramban dan tidak terjangkau tes ini — tetapi
+     * kalau tandanya hilang, skripnya tidak akan menemukan apa pun dan
+     * dropdown-nya diam-diam kembali menjadi dropdown biasa.
+     */
+    public function test_dropdown_bank_disiapkan_untuk_pencarian(): void
+    {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertSee('data-cari-dropdown', false)
+            ->getContent();
+
+        preg_match('#<div[^>]*data-cari-dropdown[^>]*>.*?</div>\s*</div>#s', $html, $wadah);
+
+        $this->assertNotEmpty($wadah, 'Wadah dropdown pencarian tidak ditemukan');
+        $this->assertStringContainsString('id="penyedia"', $wadah[0],
+            'Dropdown bank harus berada di dalam wadah pencariannya');
+
+        $this->assertStringContainsString("querySelectorAll('[data-cari-dropdown]')", $html,
+            'Skrip pencarian dropdown tidak ikut terkirim');
+    }
+
+    /**
+     * <select> aslinya tetap kolom yang terkirim, bukan diganti kotak teks.
+     * Dengan begitu formulirnya tetap utuh saat JavaScript gagal dimuat —
+     * yang tampil dropdown biasa, bukan formulir yang tidak bisa diisi.
+     */
+    public function test_dropdown_tetap_berfungsi_tanpa_javascript(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertSee('<select class="form-select ', false)
+            ->assertSee('id="penyedia" name="penyedia" required', false);
+    }
+
     public function test_bank_di_luar_daftar_ditolak(): void
     {
         foreach (['', '   ', 'Bank Antah Berantah', 'GoPay'] as $penyedia) {
