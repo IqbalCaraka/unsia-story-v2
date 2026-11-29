@@ -60,7 +60,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 50px;">#</th>
@@ -75,7 +75,7 @@
                 <tbody>
                     @forelse ($users as $index => $user)
                         <tr>
-                            <td class="ps-3 text-muted">{{ $users->firstItem() + $index }}</td>
+                            <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $users->firstItem() + $index }}</td>
                             <td>
                                 <div class="fw-semibold">{{ $user->nama ?? $user->name }}</div>
                                 <small class="text-muted">{{ $user->email ?? '—' }}</small>
@@ -88,8 +88,8 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="text-muted">{{ $user->nim ?? '—' }}</td>
-                            <td class="text-muted">{{ $user->prodi->nama_prodi ?? '—' }}</td>
+                            <td class="text-muted" data-label="NIM">{{ $user->nim ?? '—' }}</td>
+                            <td class="text-muted" data-label="Program studi">{{ $user->prodi->nama_prodi ?? '—' }}</td>
                             <td class="text-muted small">
                                 {{ $user->tahunAjar->label ?? '—' }}
                                 @if ($user->gelombang)
@@ -115,7 +115,7 @@
                                     <span class="badge rounded-pill bg-light text-dark border">{{ $user->roleLabel() }}</span>
                                 @endif
                             </td>
-                            <td class="text-end pe-3">
+                            <td class="text-end pe-3 sel-aksi">
                                 <a href="{{ route('admin.users.edit', $user->id) }}"
                                    class="btn btn-sm btn-outline-primary me-1" title="Edit">
                                     <i class="fas fa-edit"></i>

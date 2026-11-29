@@ -68,7 +68,7 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0 tabel-kartu">
                         <thead class="table-light">
                             <tr>
                                 <th class="ps-3" style="width: 50px;">#</th>
@@ -82,7 +82,7 @@
                         <tbody>
                             @forelse ($tahunAjarList as $index => $ta)
                                 <tr>
-                                    <td class="ps-3 text-muted">{{ $tahunAjarList->firstItem() + $index }}</td>
+                                    <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $tahunAjarList->firstItem() + $index }}</td>
                                     <td class="fw-semibold">{{ $ta->tahun_ajar }}</td>
                                     <td>
                                         <span class="badge rounded-pill
@@ -102,8 +102,8 @@
                                             <span class="text-muted small">Tidak dibuka</span>
                                         @endif
                                     </td>
-                                    <td class="text-muted">{{ $ta->users_count }}</td>
-                                    <td class="text-end pe-3">
+                                    <td class="text-muted" data-label="Pengguna">{{ $ta->users_count }}</td>
+                                    <td class="text-end pe-3 sel-aksi">
                                         <button type="button" class="btn btn-sm btn-outline-primary me-1"
                                                 data-bs-toggle="modal" data-bs-target="#editTa{{ $ta->id }}"
                                                 title="Edit">

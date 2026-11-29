@@ -191,6 +191,127 @@
             .sidebar-overlay.show {
                 display: block;
             }
+
+            /* Panel ini dipakai dari ponsel juga, dan ruang 1,5rem di tiap
+               sisi layar sempit memakan tempat yang justru dibutuhkan isinya. */
+            .admin-content {
+                padding: 1rem;
+            }
+
+            .admin-topbar {
+                padding: 0.75rem 1rem;
+                margin: -1rem -1rem 1rem -1rem;
+            }
+
+            /* ---------------------------------------------------------------
+               Tabel yang berubah jadi kartu di layar sempit.
+
+               Sebelumnya tabel admin hanya dibungkus .table-responsive, yang
+               membuatnya digeser ke samping. Di ponsel itu berarti kolom Aksi
+               — satu-satunya kolom yang benar-benar perlu disentuh — berada di
+               luar layar, dan pengguna harus menggeser mendatar sambil menjaga
+               agar tidak kehilangan barisnya.
+
+               Di sini tiap baris dijadikan satu kartu bertumpuk, sehingga
+               semuanya terbaca dari atas ke bawah dan tombolnya selalu
+               terjangkau. Judul kolomnya ikut pindah ke tiap sel lewat
+               atribut data-label, karena kepala tabel tidak lagi ditampilkan.
+               --------------------------------------------------------------- */
+            .tabel-kartu thead {
+                display: none;
+            }
+
+            .tabel-kartu,
+            .tabel-kartu tbody,
+            .tabel-kartu tr,
+            .tabel-kartu td {
+                display: block;
+                width: 100%;
+            }
+
+            .tabel-kartu tbody tr {
+                padding: 0.9rem 1rem;
+                border-bottom: 1px solid #e9ecef;
+            }
+
+            .tabel-kartu tbody tr:last-child {
+                border-bottom: 0;
+            }
+
+            /* Lebar yang dipatok untuk tampilan tabel tidak berlaku lagi di
+               sini, dan kalau dibiarkan justru memaksa sel menjadi sempit. */
+            .tabel-kartu tbody td {
+                border: 0 !important;
+                padding: 0.2rem 0 !important;
+                width: auto !important;
+                max-width: none !important;
+                text-align: left !important;
+            }
+
+            .tabel-kartu tbody td[data-label]::before {
+                content: attr(data-label) ": ";
+                font-weight: 600;
+                color: #6c7a90;
+            }
+
+            /* Sel yang hanya berisi tombol diberi jarak dan dibuat melebar,
+               supaya sasaran sentuhnya cukup besar di layar kecil. */
+            .tabel-kartu tbody td.sel-aksi {
+                margin-top: 0.6rem;
+                display: flex !important;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+            }
+
+            /* Yang melebar adalah anak langsungnya. Sebagian tombol terbungkus
+               <form> untuk method spoofing, jadi form itulah yang menjadi item
+               flex — mengatur tombol di dalamnya tidak berpengaruh apa pun. */
+            .tabel-kartu tbody td.sel-aksi > * {
+                flex: 1 1 auto;
+            }
+
+            .tabel-kartu tbody td.sel-aksi > form {
+                display: block !important;
+            }
+
+            .tabel-kartu tbody td.sel-aksi > form > .btn {
+                width: 100%;
+            }
+
+            /* Lencana status bukan sasaran sentuh, jadi tidak perlu dilebarkan
+               — yang melar hanya terbaca seperti tombol yang tidak bisa
+               ditekan. */
+            .tabel-kartu tbody td.sel-aksi > .badge {
+                flex: 0 0 auto;
+                align-self: flex-start;
+            }
+
+            /* Baris "tidak ada data" tetap satu blok utuh di tengah. */
+            .tabel-kartu tbody td[colspan] {
+                text-align: center !important;
+            }
+
+            /* Tab status digeser mendatar, bukan dibungkus ke bawah: empat
+               baris tab setinggi layar membuat daftarnya terdorong keluar. */
+            .nav-geser {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                /* Tanpa ini sebuah anak flex menolak menyusut di bawah lebar
+                   isinya, sehingga overflow-x di atas tidak pernah berlaku dan
+                   seluruh halaman yang ikut melebar. */
+                min-width: 0;
+                flex: 1 1 100%;
+            }
+
+            .nav-geser::-webkit-scrollbar {
+                display: none;
+            }
+
+            .nav-geser .nav-link {
+                white-space: nowrap;
+            }
         }
     </style>
 

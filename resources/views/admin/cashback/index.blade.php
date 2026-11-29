@@ -5,27 +5,31 @@
 
 @section('content')
 
-{{-- Ringkasan --}}
-<div class="row g-3 mb-3">
-    <div class="col-md-3">
+{{-- Ringkasan.
+
+     Dua kolom di ponsel, bukan satu: empat kartu bertumpuk menghabiskan
+     seluruh layar sebelum daftar pengajuannya sempat terlihat, padahal
+     daftar itulah yang dicari orang saat membuka halaman ini. --}}
+<div class="row g-2 g-md-3 mb-3">
+    <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body p-3">
                 <div class="text-muted small">Menunggu verifikasi</div>
                 <div class="fs-4 fw-bold">{{ $jumlah['menunggu'] }}</div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body p-3">
                 <div class="text-muted small">Siap dibayar</div>
                 <div class="fs-4 fw-bold">{{ $jumlah['diverifikasi'] }}</div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body p-3">
                 <div class="text-muted small">Belum dibayar</div>
                 <div class="fs-5 fw-bold text-warning">
                     Rp {{ number_format($totalTerutang, 0, ',', '.') }}
@@ -33,9 +37,9 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body p-3">
                 <div class="text-muted small">Total sudah dibayar</div>
                 <div class="fs-5 fw-bold text-success">
                     Rp {{ number_format($totalDibayar, 0, ',', '.') }}
@@ -46,7 +50,7 @@
 </div>
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <ul class="nav nav-pills">
+    <ul class="nav nav-pills nav-geser">
         @foreach (['menunggu' => 'Menunggu', 'diverifikasi' => 'Siap Dibayar', 'dibayar' => 'Dibayar', 'ditolak' => 'Ditolak'] as $nilai => $label)
             <li class="nav-item">
                 <a class="nav-link py-1 px-3 {{ $status === $nilai ? 'active' : '' }}"
@@ -65,11 +69,15 @@
         @endforeach
     </ul>
 
-    <form method="GET" action="{{ route('admin.cashback.index') }}" class="d-flex gap-2">
+    {{-- Lebar isiannya dipatok minimum, bukan tetap. Nilai tetap 190px dan
+         200px dulu memaksa barisnya melebihi layar ponsel, dan seluruh halaman
+         ikut bisa digeser mendatar. --}}
+    <form method="GET" action="{{ route('admin.cashback.index') }}"
+          class="d-flex flex-wrap gap-2 w-100" style="max-width: 420px;">
         <input type="hidden" name="status" value="{{ $status }}">
 
-        <select class="form-select form-select-sm" name="tahun_ajar_id" style="width: 190px;"
-                onchange="this.form.submit()">
+        <select class="form-select form-select-sm flex-grow-1" name="tahun_ajar_id"
+                style="min-width: 150px;" onchange="this.form.submit()">
             <option value="">Semua periode</option>
             @foreach ($periodeList as $p)
                 <option value="{{ $p->id }}" {{ (int) $periode === $p->id ? 'selected' : '' }}>
@@ -78,19 +86,23 @@
             @endforeach
         </select>
 
-        <input type="text" class="form-control form-control-sm" name="q" value="{{ request('q') }}"
-               placeholder="Cari nama atau NIM" style="width: 200px;">
+        <div class="d-flex gap-2 flex-grow-1">
+            <input type="text" class="form-control form-control-sm flex-grow-1" name="q"
+                   value="{{ request('q') }}" placeholder="Cari nama atau NIM"
+                   style="min-width: 120px;">
 
-        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Terapkan filter">
-            <i class="fas fa-search"></i>
-        </button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary flex-shrink-0"
+                    title="Terapkan filter">
+                <i class="fas fa-search"></i>
+            </button>
 
-        @if ($periode || request('q'))
-            <a href="{{ route('admin.cashback.index', ['status' => $status]) }}"
-               class="btn btn-sm btn-outline-secondary" title="Bersihkan filter">
-                <i class="fas fa-xmark"></i>
-            </a>
-        @endif
+            @if ($periode || request('q'))
+                <a href="{{ route('admin.cashback.index', ['status' => $status]) }}"
+                   class="btn btn-sm btn-outline-secondary flex-shrink-0" title="Bersihkan filter">
+                    <i class="fas fa-xmark"></i>
+                </a>
+            @endif
+        </div>
     </form>
 </div>
 
@@ -105,7 +117,11 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            {{-- tabel-kartu: di layar sempit tiap baris menjadi satu kartu
+                 bertumpuk. Sebelumnya tabelnya hanya digeser ke samping, dan
+                 kolom Aksi — satu-satunya yang perlu disentuh — justru berada
+                 di luar layar. --}}
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3">Mahasiswa</th>
@@ -124,8 +140,8 @@
                                     {{ $p->user->nim ?? '—' }} · {{ $p->user->prodi->nama_prodi ?? '—' }}
                                 </small>
                             </td>
-                            <td class="small">{{ $p->tahunAjar->label }}</td>
-                            <td class="fw-semibold">{{ $p->jumlah_rupiah }}</td>
+                            <td class="small" data-label="Periode">{{ $p->tahunAjar->label }}</td>
+                            <td class="fw-semibold" data-label="Jumlah">{{ $p->jumlah_rupiah }}</td>
                             <td class="small">
                                 {{-- Pengajuan e-wallet ditandai mencolok, bukan dengan
                                      lencana abu-abu seperti jalur bank: ia tidak punya
@@ -171,7 +187,7 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="text-end pe-3">
+                            <td class="text-end pe-3 sel-aksi">
                                 {{-- Satu tombol untuk menunggu maupun diverifikasi: keduanya
                                      dituntaskan lewat modal yang sama. Status "diverifikasi"
                                      hanya tersisa pada pengajuan lama. --}}
@@ -180,16 +196,19 @@
                                             data-bs-toggle="modal" data-bs-target="#bayar{{ $p->id }}">
                                         <i class="fas fa-circle-check me-1"></i>Validasi
                                     </button>
+                                    {{-- Di layar sempit tombol ini kehilangan konteks kalau
+                                         hanya berisi ikon silang; teksnya disembunyikan dari
+                                         tampilan tabel saja, lewat kelas d-lg-none. --}}
                                     <button type="button" class="btn btn-sm btn-outline-danger"
                                             data-bs-toggle="modal" data-bs-target="#tolak{{ $p->id }}" title="Tolak">
-                                        <i class="fas fa-times"></i>
+                                        <i class="fas fa-times"></i><span class="ms-1 d-lg-none">Tolak</span>
                                     </button>
                                 @elseif ($p->isDibayar())
                                     <a href="{{ route('admin.cashback.bukti', $p->id) }}"
                                        class="btn btn-sm btn-outline-success">
                                         <i class="fas fa-file-invoice-dollar me-1"></i>Bukti
                                     </a>
-                                    <div class="text-muted small mt-1">
+                                    <div class="text-muted small mt-1 w-100">
                                         {{ $p->dibayar_pada?->format('d M Y') }}
                                     </div>
                                 @else

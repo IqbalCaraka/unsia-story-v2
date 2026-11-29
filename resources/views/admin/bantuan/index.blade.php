@@ -58,7 +58,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 60px;">{{ $urutan === 'ip' ? 'Rank' : '#' }}</th>
@@ -92,8 +92,8 @@
                                     <div class="small text-muted fst-italic mt-1">"{{ \Illuminate\Support\Str::limit($p->catatan, 90) }}"</div>
                                 @endif
                             </td>
-                            <td class="small">{{ $p->prodi }}</td>
-                            <td class="text-center fw-bold">{{ number_format((float) $p->ip_semester_1, 2) }}</td>
+                            <td class="small" data-label="Prodi">{{ $p->prodi }}</td>
+                            <td class="text-center fw-bold" data-label="IP Semester 1">{{ number_format((float) $p->ip_semester_1, 2) }}</td>
                             <td>
                                 <a href="{{ route('admin.bantuan.berkas', [$p->id, 'transkrip']) }}"
                                    class="btn btn-sm btn-outline-primary mb-1" title="{{ $p->transkrip_nama }}">
@@ -115,8 +115,8 @@
                                     </select>
                                 </form>
                             </td>
-                            <td class="text-muted small">{{ $p->created_at->format('d M Y H:i') }}</td>
-                            <td class="text-end pe-3">
+                            <td class="text-muted small" data-label="Masuk">{{ $p->created_at->format('d M Y H:i') }}</td>
+                            <td class="text-end pe-3 sel-aksi">
                                 <form action="{{ route('admin.bantuan.destroy', $p->id) }}" method="POST"
                                       class="d-inline" onsubmit="return confirm('Hapus pengajuan ini beserta berkasnya?')">
                                     @csrf

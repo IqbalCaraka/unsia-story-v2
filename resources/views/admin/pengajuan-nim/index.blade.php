@@ -27,7 +27,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3">Mahasiswa</th>
@@ -57,8 +57,8 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="text-muted small">{{ $p->created_at->format('d M Y') }}</td>
-                            <td class="text-end pe-3">
+                            <td class="text-muted small" data-label="Diajukan">{{ $p->created_at->format('d M Y') }}</td>
+                            <td class="text-end pe-3 sel-aksi">
                                 @if ($p->isMenunggu())
                                     <form action="{{ route('admin.pengajuan-nim.setujui', $p->id) }}" method="POST"
                                           class="d-inline"

@@ -15,7 +15,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 50px;">#</th>
@@ -29,7 +29,7 @@
                 <tbody>
                     @forelse ($posts ?? [] as $index => $post)
                         <tr>
-                            <td class="ps-3 text-muted">{{ $index + 1 }}</td>
+                            <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
                             <td>
                                 <div class="d-flex align-items-center">
                                     @if ($post->thumbnail)
@@ -62,8 +62,8 @@
                                     <span class="badge bg-secondary">Draft</span>
                                 @endif
                             </td>
-                            <td class="text-muted small">{{ $post->created_at->format('d M Y') }}</td>
-                            <td class="text-end pe-3">
+                            <td class="text-muted small" data-label="Tanggal">{{ $post->created_at->format('d M Y') }}</td>
+                            <td class="text-end pe-3 sel-aksi">
                                 <a href="{{ route('admin.blog.edit', $post->id) }}"
                                    class="btn btn-sm btn-outline-primary me-1" title="Edit">
                                     <i class="fas fa-edit"></i>

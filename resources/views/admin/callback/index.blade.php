@@ -12,7 +12,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-kartu">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 50px;">#</th>
@@ -28,7 +28,7 @@
                 <tbody>
                     @forelse ($callbacks ?? [] as $index => $cb)
                         <tr class="{{ $cb->status === 'pending' ? '' : 'table-light' }}">
-                            <td class="ps-3 text-muted">{{ $index + 1 }}</td>
+                            <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
                             <td class="fw-semibold">{{ $cb->nama }}</td>
                             <td>
                                 <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $cb->kontak) }}"
@@ -37,8 +37,8 @@
                                     <i class="fab fa-whatsapp text-success me-1"></i>{{ $cb->kontak }}
                                 </a>
                             </td>
-                            <td>{{ \Carbon\Carbon::parse($cb->tanggal_hubungi)->format('d M Y') }}</td>
-                            <td>{{ $cb->waktu_hubungi }}</td>
+                            <td data-label="Tanggal hubungi">{{ \Carbon\Carbon::parse($cb->tanggal_hubungi)->format('d M Y') }}</td>
+                            <td data-label="Waktu">{{ $cb->waktu_hubungi }}</td>
                             <td>
                                 @if ($cb->status === 'pending')
                                     <span class="badge bg-warning text-dark">Pending</span>
@@ -46,8 +46,8 @@
                                     <span class="badge bg-success">Contacted</span>
                                 @endif
                             </td>
-                            <td class="text-muted small">{{ $cb->created_at->format('d M Y H:i') }}</td>
-                            <td class="text-end pe-3">
+                            <td class="text-muted small" data-label="Masuk">{{ $cb->created_at->format('d M Y H:i') }}</td>
+                            <td class="text-end pe-3 sel-aksi">
                                 @if ($cb->status === 'pending')
                                     <form action="{{ route('admin.callback.contacted', $cb->id) }}" method="POST" class="d-inline">
                                         @csrf
