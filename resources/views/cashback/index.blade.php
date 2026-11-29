@@ -70,15 +70,45 @@
                              satu hanya menambah langkah tanpa memberi pilihan apa pun. --}}
                         <div class="mb-3">
                             <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
-                            {{-- Diisi bebas, bukan dipilih dari daftar: bank di Indonesia
-                                 ada ratusan termasuk BPD dan bank daerah, dan daftar
-                                 tertutup pasti ketinggalan — mahasiswa yang banknya tidak
-                                 tercantum lalu tidak bisa mengajukan sama sekali. --}}
-                            <input type="text" class="form-control @error('penyedia') is-invalid @enderror"
-                                   id="penyedia" name="penyedia" value="{{ old('penyedia') }}"
-                                   placeholder="Contoh: BCA, Mandiri, BRI, BNI, Bank Jateng"
-                                   maxlength="50" required>
+                            {{-- Dipilih dari daftar, bukan diketik bebas: nama yang
+                                 ditulis sendiri melahirkan "BCA", "bca", dan "Bank
+                                 Central Asia" untuk bank yang sama, dan admin harus
+                                 menebaknya saat mentransfer.
+
+                                 Dikelompokkan dengan optgroup supaya bank yang banyak
+                                 dipakai terlihat lebih dulu — daftar BPD-nya panjang
+                                 dan akan mengubur bank besar kalau dibuat alfabetis. --}}
+                            <select class="form-select @error('penyedia') is-invalid @enderror"
+                                    id="penyedia" name="penyedia" required>
+                                <option value="">— Pilih bank —</option>
+                                @foreach ($kelompokBank as $kelompok => $daftar)
+                                    <optgroup label="{{ $kelompok }}">
+                                        @foreach ($daftar as $bank)
+                                            <option value="{{ $bank }}" {{ old('penyedia') === $bank ? 'selected' : '' }}>
+                                                {{ $bank }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                                <option value="{{ $bankLainnya }}" {{ old('penyedia') === $bankLainnya ? 'selected' : '' }}>
+                                    {{ $bankLainnya }} (tulis sendiri)
+                                </option>
+                            </select>
                             @error('penyedia')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        {{-- Muncul hanya saat "Bank lainnya" dipilih. Daftar bank mustahil
+                             lengkap selamanya, dan tanpa jalan keluar ini mahasiswa yang
+                             banknya belum tercantum tidak bisa mengajukan sama sekali. --}}
+                        <div class="mb-3 {{ old('penyedia') === $bankLainnya ? '' : 'd-none' }}"
+                             id="kotakBankLain">
+                            <label for="penyedia_lain" class="form-label fw-semibold">Tulis Nama Bank</label>
+                            <input type="text" class="form-control @error('penyedia_lain') is-invalid @enderror"
+                                   id="penyedia_lain" name="penyedia_lain" value="{{ old('penyedia_lain') }}"
+                                   placeholder="Contoh: Bank Sahabat Sampoerna" maxlength="50">
+                            @error('penyedia_lain')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
@@ -125,6 +155,28 @@
                                     Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
                                 </div>
                             </div>
+                        </div>
+
+                        {{-- Jalan keluar bagi yang memang tidak punya rekening atas nama
+                             sendiri — biasanya rekeningnya masih atas nama orang tua.
+                             Tanpa ini aturan "harus atas nama sendiri" di atas menjadi
+                             jalan buntu: pengajuannya pasti ditolak dan ia tidak tahu
+                             harus berbuat apa.
+
+                             Pesannya sudah terisi di tautan, jadi mahasiswa tidak perlu
+                             menyusun sendiri dan admin menerima permintaan yang seragam. --}}
+                        <div class="border rounded p-3 mb-3 bg-light">
+                            <div class="small mb-2">
+                                <i class="fas fa-circle-question me-1 text-muted"></i>
+                                <strong>Tidak punya rekening bank atas nama sendiri?</strong>
+                                Cashback bisa dikirim ke e-wallet Anda. Hubungi admin lewat
+                                WhatsApp untuk diurus manual.
+                            </div>
+                            <a href="{{ $waCashback }}" target="_blank" rel="noopener"
+                               class="btn btn-sm btn-outline-success w-100">
+                                <i class="fab fa-whatsapp me-1"></i>
+                                Chat Admin ({{ config('kontak.cashback.telepon') }})
+                            </a>
                         </div>
 
                         <div class="mb-3">
@@ -366,9 +418,39 @@
 
 @section('scripts')
 <script>
+// Isian "tulis nama bank" hanya ditampilkan saat "Bank lainnya" dipilih.
+// Kewajibannya ditegakkan di server; di sini ia sekadar disembunyikan supaya
+// formulirnya tidak menanyakan hal yang tidak relevan.
+document.addEventListener('DOMContentLoaded', function () {
+    var pilihan = document.getElementById('penyedia');
+    var kotak = document.getElementById('kotakBankLain');
+    var isian = document.getElementById('penyedia_lain');
+
+    if (pilihan && kotak && isian) {
+        pilihan.addEventListener('change', function () {
+            var lainnya = pilihan.value === @json($bankLainnya);
+
+            kotak.classList.toggle('d-none', ! lainnya);
+
+            // Dikosongkan saat disembunyikan. Server memang hanya memakainya
+            // ketika "Bank lainnya" dipilih, tetapi nilai yang tertinggal akan
+            // muncul kembali kalau mahasiswa berganti pilihan lalu kembali ke
+            // "Bank lainnya" — dan nama bank lama itu terbaca seperti pilihan
+            // yang sengaja ia buat.
+            if (! lainnya) {
+                isian.value = '';
+            } else {
+                isian.focus();
+            }
+        });
+    }
+});
+
 // Menyaring isian nomor agar hanya angka yang tersisa saat diketik maupun
-// ditempel. Ini sekadar kenyamanan — aturan sebenarnya ditegakkan di server,
-// karena penyaring di sisi peramban selalu bisa dilewati.
+// ditempel. Penyaring ini yang menolong mahasiswa yang menempel nomor dari
+// aplikasi banknya, sebab server menolak pemisah dan tidak lagi
+// membersihkannya sendiri. Aturan sebenarnya tetap di server, karena
+// penyaring di sisi peramban selalu bisa dilewati.
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-hanya-angka]').forEach(function (isian) {
         isian.addEventListener('input', function () {

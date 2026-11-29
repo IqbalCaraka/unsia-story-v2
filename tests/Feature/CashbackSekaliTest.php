@@ -261,17 +261,17 @@ class CashbackSekaliTest extends TestCase
     }
 
     /**
-     * Nama bank diisi bebas, tidak dipilih dari daftar tertutup.
-     *
-     * Bank di Indonesia ada ratusan termasuk BPD dan bank daerah; daftar
-     * tertutup pasti ketinggalan, dan mahasiswa yang banknya tidak tercantum
-     * lalu tidak bisa mengajukan sama sekali.
+     * Bank dipilih dari daftar. Yang diminta harus tercakup — itu bank yang
+     * dipakai hampir semua mahasiswa.
      */
-    public function test_nama_bank_diisi_bebas(): void
+    public function test_bank_besar_tercakup_dan_bisa_dipilih(): void
     {
-        $bank = ['BCA', 'Mandiri', 'Bank Jateng', 'BPD Kalimantan Barat', 'Seabank'];
+        $wajib = ['Mandiri', 'BRI', 'BCA', 'BNI', 'BTN', 'BSI'];
 
-        foreach ($bank as $nama) {
+        foreach ($wajib as $nama) {
+            $this->assertContains($nama, PengajuanCashback::daftarBank(),
+                "Bank \"{$nama}\" harus ada di daftar");
+
             $user = $this->mahasiswa();
 
             $this->actingAs($user)
@@ -280,22 +280,119 @@ class CashbackSekaliTest extends TestCase
 
             $this->assertSame($nama, PengajuanCashback::where('user_id', $user->id)->value('penyedia'));
         }
-
-        $this->assertSame(count($bank), PengajuanCashback::count());
     }
 
-    public function test_nama_bank_wajib_diisi(): void
+    /**
+     * Daftar untuk validasi diturunkan dari daftar yang sama dengan
+     * dropdown-nya. Dua daftar kembar pasti berbeda suatu saat, dan akibatnya
+     * mahasiswa memilih bank yang justru ditolak servernya sendiri.
+     */
+    public function test_setiap_pilihan_di_dropdown_diterima_server(): void
     {
-        foreach (['', '   '] as $kosong) {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<select[^>]*id="penyedia".*?</select>#s', $html, $pilihan);
+        $this->assertNotEmpty($pilihan, 'Dropdown bank tidak ditemukan');
+
+        preg_match_all('#<option value="([^"]+)"#', $pilihan[0], $cocok);
+
+        $diterima = array_merge(PengajuanCashback::daftarBank(), [PengajuanCashback::bankLainnya()]);
+
+        $this->assertNotEmpty($cocok[1]);
+
+        foreach ($cocok[1] as $nilai) {
+            $this->assertContains(html_entity_decode($nilai), $diterima,
+                "Pilihan \"{$nilai}\" ada di dropdown tetapi tidak diterima server");
+        }
+    }
+
+    public function test_bank_di_luar_daftar_ditolak(): void
+    {
+        foreach (['', '   ', 'Bank Antah Berantah', 'GoPay'] as $penyedia) {
             $this->actingAs($this->mahasiswa())
                 ->post(route('cashback.store'), array_merge(
                     $this->dataPengajuan($this->ganjil),
-                    ['penyedia' => $kosong]
+                    ['penyedia' => $penyedia]
                 ))
                 ->assertSessionHasErrors('penyedia');
         }
 
         $this->assertDatabaseCount('pengajuan_cashback', 0);
+    }
+
+    /**
+     * Daftar bank mustahil lengkap selamanya, jadi ada pilihan terakhir untuk
+     * mengetik sendiri. Tanpa itu mahasiswa yang banknya belum tercantum tidak
+     * bisa mengajukan sama sekali.
+     */
+    public function test_bank_lainnya_boleh_ditulis_sendiri(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                'penyedia' => PengajuanCashback::bankLainnya(),
+                'penyedia_lain' => 'Bank Sahabat Sampoerna',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        // Yang tersimpan nama bank sebenarnya, bukan penandanya: admin membaca
+        // kolom ini saat mentransfer, dan "Bank lainnya" tidak memberitahunya
+        // harus mentransfer ke mana.
+        $this->assertSame(
+            'Bank Sahabat Sampoerna',
+            PengajuanCashback::where('user_id', $user->id)->value('penyedia')
+        );
+    }
+
+    public function test_bank_lainnya_tanpa_nama_ditolak(): void
+    {
+        foreach (['', '   '] as $kosong) {
+            $this->actingAs($this->mahasiswa())
+                ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                    'penyedia' => PengajuanCashback::bankLainnya(),
+                    'penyedia_lain' => $kosong,
+                ]))
+                ->assertSessionHasErrors('penyedia_lain');
+        }
+
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
+    }
+
+    /**
+     * Isian bebasnya hanya berlaku untuk "Bank lainnya". Kalau ia tetap
+     * dipakai saat bank dipilih dari daftar, mahasiswa bisa memilih BCA
+     * sementara yang tersimpan nama lain sama sekali.
+     */
+    public function test_nama_bebas_diabaikan_saat_bank_dipilih_dari_daftar(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                'penyedia' => 'BCA',
+                'penyedia_lain' => 'Bank Palsu',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('BCA', PengajuanCashback::where('user_id', $user->id)->value('penyedia'));
+    }
+
+    /** Kolom penyedia_lain tidak ada di tabel; ia hanya isian formulir. */
+    public function test_penyedia_lain_tidak_ikut_tersimpan(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                'penyedia' => PengajuanCashback::bankLainnya(),
+                'penyedia_lain' => 'Bank Sahabat Sampoerna',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotContains('penyedia_lain',
+            array_keys(PengajuanCashback::first()->getAttributes()));
     }
 
     /**
@@ -315,7 +412,7 @@ class CashbackSekaliTest extends TestCase
         $this->assertSame('bank', PengajuanCashback::where('user_id', $user->id)->value('metode'));
     }
 
-    public function test_halaman_menanyakan_bank_bukan_metode_atau_ewallet(): void
+    public function test_halaman_menanyakan_bank_bukan_metode(): void
     {
         $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
@@ -323,10 +420,58 @@ class CashbackSekaliTest extends TestCase
             ->assertDontSee('name="metode"', false)
             ->assertSee('Nama Bank')
             ->assertSee('Nomor Rekening')
-            // Peninggalan masa pencairan lewat e-wallet tidak boleh tersisa.
-            ->assertDontSee('E-Wallet')
-            ->assertDontSee('GoPay')
-            ->assertDontSee('ShopeePay');
+            // Peninggalan masa pencairan lewat e-wallet tidak boleh tersisa
+            // sebagai pilihan. Kata "e-wallet" sendiri masih muncul di jalan
+            // keluar lewat WhatsApp, jadi yang diperiksa pilihannya.
+            ->assertDontSee('name="penyedia_ewallet"', false)
+            ->assertDontSee('<option value="GoPay"', false)
+            ->assertDontSee('<option value="ShopeePay"', false);
+    }
+
+    /**
+     * Mahasiswa yang rekeningnya masih atas nama orang tua tidak punya jalan
+     * lain: pengajuannya pasti ditolak aturan "harus atas nama sendiri".
+     * Tanpa jalan keluar ini, aturan itu jadi jalan buntu baginya.
+     */
+    public function test_ada_jalan_keluar_wa_bagi_yang_tak_punya_rekening(): void
+    {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertSee('Tidak punya rekening bank atas nama sendiri?')
+            ->getContent();
+
+        // Nomornya dari config, bukan ditulis di Blade — nomor yang ditulis
+        // langsung di tampilan pernah beda satu digit dari nomor di tautannya
+        // selama berbulan-bulan tanpa terdeteksi.
+        $this->assertStringContainsString(
+            'https://wa.me/'.config('kontak.cashback.wa'),
+            $html
+        );
+
+        $this->assertStringContainsString(config('kontak.cashback.telepon'), $html);
+    }
+
+    /**
+     * Pesannya sudah terisi di tautan, jadi mahasiswa tidak perlu menyusun
+     * sendiri dan admin menerima permintaan yang seragam.
+     */
+    public function test_tautan_wa_sudah_berisi_pesan(): void
+    {
+        $html = $this->actingAs($this->mahasiswa())
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#https://wa\.me/[0-9]+\?text=([^"\s]+)#', $html, $cocok);
+
+        $this->assertNotEmpty($cocok, 'Tautan WhatsApp tidak memuat pesan siap kirim');
+
+        $pesan = rawurldecode(html_entity_decode($cocok[1]));
+
+        $this->assertStringContainsString('Hai Admin UNSIA Story', $pesan);
+        $this->assertStringContainsString('tidak memiliki akun bank dengan atas nama pribadi saya', $pesan);
+        $this->assertStringContainsString('mohon kirimkan cashback pada e-wallet saya', $pesan);
     }
 
     /**

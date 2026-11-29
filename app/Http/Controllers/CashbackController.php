@@ -7,6 +7,7 @@ use App\Models\PengajuanCashback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CashbackController extends Controller
@@ -43,6 +44,15 @@ class CashbackController extends Controller
             // rekening yang ia tulis memang atas nama ini, karena namanya
             // tidak lagi ia ketik sendiri.
             'namaPenerima' => $user->nama_lengkap,
+            'kelompokBank' => PengajuanCashback::kelompokBank(),
+            'bankLainnya' => PengajuanCashback::bankLainnya(),
+            // Jalan keluar bagi mahasiswa yang tidak punya rekening atas nama
+            // sendiri. Pesannya disiapkan di sini supaya yang tampil di tautan
+            // dan yang terkirim ke admin pasti sama.
+            'waCashback' => 'https://wa.me/' . config('kontak.cashback.wa') . '?text=' . rawurlencode(
+                'Hai Admin UNSIA Story, saya tidak memiliki akun bank dengan atas nama '
+                . 'pribadi saya, mohon kirimkan cashback pada e-wallet saya. Terima kasih.'
+            ),
         ]);
     }
 
@@ -67,12 +77,27 @@ class CashbackController extends Controller
                 "Cashback untuk periode {$periode->label} belum dibuka. Hubungi admin bila Anda merasa seharusnya sudah bisa mengajukan.");
         }
 
+        $lainnya = PengajuanCashback::bankLainnya();
+
         $validated = $request->validate([
-            // Nama bank diisi bebas, tidak dipilih dari daftar. Bank di
-            // Indonesia ada ratusan termasuk BPD dan bank daerah, dan daftar
-            // tertutup pasti ketinggalan — mahasiswa yang banknya tidak
-            // tercantum lalu tidak bisa mengajukan sama sekali.
-            'penyedia' => ['required', 'string', 'max:50'],
+            // Dipilih dari daftar, bukan diketik bebas: nama bank yang ditulis
+            // sendiri melahirkan "BCA", "bca", dan "Bank Central Asia" untuk
+            // bank yang sama, dan admin harus menebaknya saat mentransfer.
+            //
+            // Daftarnya diambil dari config yang sama dengan dropdown-nya,
+            // supaya pilihan yang dilihat mahasiswa tidak pernah berbeda dari
+            // yang diterima server.
+            'penyedia' => ['required', 'string', Rule::in(
+                array_merge(PengajuanCashback::daftarBank(), [$lainnya])
+            )],
+            // Hanya wajib — dan hanya dipakai — saat banknya tidak ada di
+            // daftar. Daftar bank mustahil lengkap selamanya, dan tanpa jalan
+            // keluar ini mahasiswa yang banknya belum tercantum tidak bisa
+            // mengajukan sama sekali.
+            'penyedia_lain' => [
+                Rule::requiredIf(fn () => $request->input('penyedia') === $lainnya),
+                'nullable', 'string', 'max:50',
+            ],
             // Hanya angka — spasi, tanda hubung, dan pemisah lain ditolak,
             // tidak dibersihkan diam-diam. Sebelumnya pemisah itu dirapikan
             // sendiri oleh server; sekarang aturannya tunggal dan sama di mana
@@ -85,12 +110,25 @@ class CashbackController extends Controller
             'nomor' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
             'catatan' => ['nullable', 'string', 'max:500'],
         ], [
+            'penyedia.in' => 'Pilih nama bank dari daftar yang tersedia.',
+            'penyedia_lain.required' => 'Tulis nama bank Anda.',
             'nomor.regex' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit. '
                 . 'Jangan dipisah dengan spasi atau tanda hubung.',
         ], [
             'penyedia' => 'nama bank',
+            'penyedia_lain' => 'nama bank',
             'nomor' => 'nomor rekening',
         ]);
+
+        // Nama yang diketik menggantikan penanda "Bank lainnya", jadi yang
+        // tersimpan selalu nama bank sebenarnya. Kalau penandanya ikut
+        // tersimpan, admin membaca "Bank lainnya" di riwayat dan tidak tahu
+        // harus mentransfer ke mana.
+        if ($validated['penyedia'] === $lainnya) {
+            $validated['penyedia'] = trim($validated['penyedia_lain']);
+        }
+
+        unset($validated['penyedia_lain']);
 
         // Dikunci menyeluruh, bukan per periode: cashback melekat pada
         // pemakaian kode referal saat mendaftar, yang terjadi satu kali.

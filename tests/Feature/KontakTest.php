@@ -12,26 +12,59 @@ class KontakTest extends TestCase
      * tanpa terdeteksi, sehingga setiap tombol WhatsApp di situs mengarah
      * ke nomor yang bukan milik kami. Tes ini mengunci keduanya.
      */
+    /**
+     * Diperiksa untuk SEMUA kontak yang punya dua bentuk, bukan hanya CS.
+     * Nomor baru yang ditambahkan nanti ikut terjaga tanpa perlu menulis tes
+     * lagi — dan bahaya tidak sinkronnya persis sama untuk nomor mana pun.
+     *
+     * @return array<string, array{telepon: string, wa: string}>
+     */
+    private function kontakBernomor(): array
+    {
+        return array_filter(
+            config('kontak'),
+            fn ($data) => is_array($data) && isset($data['telepon'], $data['wa'])
+        );
+    }
+
     public function test_nomor_cs_yang_tampil_sama_dengan_nomor_di_tautan_wa(): void
     {
-        $tampil = config('kontak.cs.telepon');
-        $wa = config('kontak.cs.wa');
+        $kontak = $this->kontakBernomor();
 
-        // "+62 813-333-1686" -> "628133331686"
-        $tampilDinormalkan = preg_replace('/[^0-9]/', '', $tampil);
+        $this->assertNotEmpty($kontak, 'Tidak ada kontak bernomor yang ditemukan di config/kontak.php');
 
-        $this->assertSame(
-            $tampilDinormalkan,
-            $wa,
-            "Nomor CS tidak sinkron: yang tampil \"{$tampil}\" menjadi \"{$tampilDinormalkan}\", "
-            ."sedangkan tautan wa.me memakai \"{$wa}\". Perbaiki config/kontak.php."
-        );
+        foreach ($kontak as $kunci => $data) {
+            // "+62 813-333-1686" -> "628133331686"
+            $tampilDinormalkan = preg_replace('/[^0-9]/', '', $data['telepon']);
+
+            $this->assertSame(
+                $tampilDinormalkan,
+                $data['wa'],
+                "Nomor \"{$kunci}\" tidak sinkron: yang tampil \"{$data['telepon']}\" menjadi "
+                ."\"{$tampilDinormalkan}\", sedangkan tautan wa.me memakai \"{$data['wa']}\". "
+                .'Perbaiki config/kontak.php.'
+            );
+        }
     }
 
     public function test_tautan_wa_hanya_berisi_angka(): void
     {
         // wa.me menolak "+", spasi, dan tanda hubung.
-        $this->assertMatchesRegularExpression('/^[0-9]+$/', config('kontak.cs.wa'));
+        foreach ($this->kontakBernomor() as $kunci => $data) {
+            $this->assertMatchesRegularExpression('/^[0-9]+$/', $data['wa'],
+                "Nomor wa \"{$kunci}\" tidak boleh memuat selain angka");
+        }
+    }
+
+    /**
+     * Nomor cashback sengaja berbeda dari nomor CS: yang menghubunginya adalah
+     * mahasiswa yang tidak punya rekening atas nama sendiri, dan urusannya
+     * perlu ditangani orang yang memegang pembayaran. Kalau keduanya pernah
+     * disamakan tanpa sengaja, pemisahan itu hilang tanpa ada yang sadar.
+     */
+    public function test_nomor_cashback_terpisah_dari_nomor_cs(): void
+    {
+        $this->assertNotSame(config('kontak.cs.wa'), config('kontak.cashback.wa'));
     }
 
     public function test_email_bisnis_valid(): void

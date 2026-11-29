@@ -36,6 +36,19 @@ return [
         'wa' => '628133331686',
     ],
 
+    // Khusus urusan pencairan cashback, dan hanya dipakai di halaman cashback.
+    //
+    // Nomornya sengaja terpisah dari CS: yang menghubungi ke sini adalah
+    // mahasiswa yang tidak punya rekening bank atas nama sendiri, dan
+    // permintaannya perlu ditangani orang yang memegang pembayaran — bukan
+    // ikut mengantre bersama pertanyaan calon mahasiswa.
+    //
+    // Aturan 'telepon' dan 'wa' sama seperti di atas: satu nomor, dua bentuk.
+    'cashback' => [
+        'telepon' => '+62 852-2126-9336',
+        'wa' => '6285221269336',
+    ],
+
     // 'baris' dipakai saat alamat ditampilkan bertingkat (halaman Tentang),
     // 'satu_baris' saat harus memadat dalam satu kalimat (footer, disclaimer).
     'alamat' => [
