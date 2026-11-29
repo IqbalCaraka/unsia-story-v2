@@ -47,16 +47,6 @@ class CashbackController extends Controller
             'daftarBank' => PengajuanCashback::daftarBank(),
             'bankLainnya' => PengajuanCashback::bankLainnya(),
             'daftarEwallet' => PengajuanCashback::daftarEwallet(),
-            // Tautan WhatsApp untuk tiap e-wallet, disiapkan sejak halaman
-            // dirender. Tombol di modal harus sudah memegangnya pada saat
-            // ditekan: peramban memblokir jendela baru yang dibuka belakangan,
-            // setelah halaman berpindah — jadi tidak bisa menunggu sampai
-            // pengajuannya tersimpan.
-            'tautanWaEwallet' => collect(PengajuanCashback::daftarEwallet())
-                ->mapWithKeys(fn (string $e) => [
-                    $e => PengajuanCashback::tautanWaUntuk($user, $e),
-                ])
-                ->all(),
         ]);
     }
 
@@ -84,26 +74,36 @@ class CashbackController extends Controller
 
         $lainnya = PengajuanCashback::bankLainnya();
 
-        // Jalur e-wallet hanya untuk mahasiswa yang tidak punya rekening atas
-        // nama sendiri. Isian bank tidak ditanyakan padanya — ia memang tidak
-        // punya jawabannya — jadi aturannya harus bercabang di sini.
+        // Jalurnya menentukan isian mana yang wajib dan bagaimana nomornya
+        // diperiksa, jadi aturannya bercabang mulai dari sini.
         $lewatEwallet = $request->input('metode') === PengajuanCashback::METODE_EWALLET;
 
         $validated = $request->validate([
             'metode' => ['required', Rule::in(PengajuanCashback::daftarMetode())],
 
-            // Satu kolom, dua daftar: bank untuk jalur biasa, e-wallet untuk
-            // jalur manual. Daftarnya diambil dari config yang sama dengan
-            // dropdown-nya, supaya pilihan yang dilihat mahasiswa tidak pernah
-            // berbeda dari yang diterima server.
+            // Dua isian terpisah, bukan satu yang dipakai bergantian.
+            //
+            // Keduanya selalu ikut terkirim — yang tidak terpakai hanya
+            // disembunyikan skrip, dan tanpa skrip pun keduanya tetap ada.
+            // Kalau namanya sama, isian yang tersembunyi akan menimpa yang
+            // terpilih, dan mahasiswa mengajukan ke tujuan yang bukan ia
+            // maksud. Server memilih berdasarkan metode, bukan berdasarkan
+            // isian mana yang kebetulan datang belakangan.
             //
             // Bank dipilih dari daftar, bukan diketik bebas: nama yang ditulis
             // sendiri melahirkan "BCA", "bca", dan "Bank Central Asia" untuk
             // bank yang sama, dan admin harus menebaknya saat mentransfer.
-            'penyedia' => ['required', 'string', Rule::in($lewatEwallet
-                ? PengajuanCashback::daftarEwallet()
-                : array_merge(PengajuanCashback::daftarBank(), [$lainnya])
-            )],
+            'penyedia' => [
+                Rule::requiredIf(fn () => ! $lewatEwallet),
+                'nullable', 'string',
+                Rule::in(array_merge(PengajuanCashback::daftarBank(), [$lainnya])),
+            ],
+
+            'penyedia_ewallet' => [
+                Rule::requiredIf(fn () => $lewatEwallet),
+                'nullable', 'string',
+                Rule::in(PengajuanCashback::daftarEwallet()),
+            ],
 
             // Hanya wajib — dan hanya dipakai — saat banknya tidak ada di
             // daftar. Daftar bank mustahil lengkap selamanya, dan tanpa jalan
@@ -115,52 +115,48 @@ class CashbackController extends Controller
             ],
 
             // Hanya angka — spasi, tanda hubung, dan pemisah lain ditolak,
-            // tidak dibersihkan diam-diam. Sebelumnya pemisah itu dirapikan
-            // sendiri oleh server; sekarang aturannya tunggal dan sama di mana
-            // pun nomornya masuk, jadi tidak ada lagi dua perilaku berbeda
-            // antara yang diketik di formulir dan yang dikirim langsung.
+            // tidak dibersihkan diam-diam, supaya aturannya tunggal dan sama
+            // di mana pun nomornya masuk.
             //
-            // Batas 6-20 digit menjaring salah ketik yang kentara tanpa
-            // memaksakan pola tertentu, karena panjang nomor rekening berbeda
-            // antarbank dan nomor yang sah tidak boleh ikut tertolak.
-            //
-            // Pada jalur e-wallet nomornya tidak ditanyakan: admin menanyakan
-            // sendiri lewat WhatsApp, dan isian itu tidak ditampilkan.
+            // Panjangnya berbeda menurut jalurnya: nomor rekening bank 6-20
+            // digit karena tiap bank punya polanya sendiri, sedangkan nomor
+            // telepon e-wallet 9-15 digit. Memakai satu rentang untuk keduanya
+            // akan meloloskan nomor telepon yang jelas-jelas keliru.
             'nomor' => $lewatEwallet
-                ? ['nullable']
+                ? ['required', 'string', 'regex:/^[0-9]{9,15}$/']
                 : ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
 
             'catatan' => ['nullable', 'string', 'max:500'],
         ], [
-            'penyedia.in' => $lewatEwallet
-                ? 'Pilih e-wallet dari daftar yang tersedia.'
-                : 'Pilih nama bank dari daftar yang tersedia.',
+            'penyedia.required' => 'Pilih nama bank Anda.',
+            'penyedia.in' => 'Pilih nama bank dari daftar yang tersedia.',
+            'penyedia_ewallet.required' => 'Pilih e-wallet Anda.',
+            'penyedia_ewallet.in' => 'Pilih e-wallet dari daftar yang tersedia.',
             'penyedia_lain.required' => 'Tulis nama bank Anda.',
-            'nomor.regex' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit. '
-                . 'Jangan dipisah dengan spasi atau tanda hubung.',
+            'nomor.regex' => $lewatEwallet
+                ? 'Nomor telepon hanya boleh berisi angka, 9 sampai 15 digit. '
+                    . 'Jangan dipisah dengan spasi atau tanda hubung.'
+                : 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit. '
+                    . 'Jangan dipisah dengan spasi atau tanda hubung.',
         ], [
-            'penyedia' => $lewatEwallet ? 'e-wallet' : 'nama bank',
+            'metode' => 'metode pencairan',
+            'penyedia' => 'nama bank',
+            'penyedia_ewallet' => 'e-wallet',
             'penyedia_lain' => 'nama bank',
-            'nomor' => 'nomor rekening',
+            'nomor' => $lewatEwallet ? 'nomor telepon' : 'nomor rekening',
         ]);
 
-        // Nama yang diketik menggantikan penanda "Bank lainnya", jadi yang
-        // tersimpan selalu nama bank sebenarnya. Kalau penandanya ikut
-        // tersimpan, admin membaca "Bank lainnya" di riwayat dan tidak tahu
-        // harus mentransfer ke mana.
-        if (! $lewatEwallet && $validated['penyedia'] === $lainnya) {
+        if ($lewatEwallet) {
+            $validated['penyedia'] = $validated['penyedia_ewallet'];
+        } elseif ($validated['penyedia'] === $lainnya) {
+            // Nama yang diketik menggantikan penanda "Bank lainnya", jadi yang
+            // tersimpan selalu nama bank sebenarnya. Kalau penandanya ikut
+            // tersimpan, admin membaca "Bank lainnya" di riwayat dan tidak tahu
+            // harus mentransfer ke mana.
             $validated['penyedia'] = trim($validated['penyedia_lain']);
         }
 
-        unset($validated['penyedia_lain']);
-
-        // Dikosongkan, bukan dibiarkan apa adanya: tanpa ini isian nomor
-        // rekening yang sempat terisi sebelum mahasiswa beralih ke jalur
-        // e-wallet akan ikut tersimpan, dan admin membacanya sebagai nomor
-        // e-wallet yang bukan pernah diberikan siapa pun.
-        if ($lewatEwallet) {
-            $validated['nomor'] = null;
-        }
+        unset($validated['penyedia_lain'], $validated['penyedia_ewallet']);
 
         // Dikunci menyeluruh, bukan per periode: cashback melekat pada
         // pemakaian kode referal saat mendaftar, yang terjadi satu kali.
@@ -186,86 +182,18 @@ class CashbackController extends Controller
             'jumlah' => $periode->nominal_cashback,
         ]);
 
-        // Jalur pencairannya ikut dicatat di log, bukan hanya di barisnya:
-        // kalau nanti ada yang bertanya mengapa satu pengajuan diurus manual,
-        // jawabannya terbaca di riwayatnya sendiri.
+        // Jalur pencairannya ikut dicatat di log, bukan hanya di barisnya,
+        // supaya riwayat tiap pengajuan bisa dibaca utuh tanpa menengok
+        // barisnya — termasuk setelah barisnya berubah.
         LogCashback::catat(
             $pengajuan, 'diajukan', $user->id, null, 'menunggu',
             $pengajuan->metodeLabel() . ' — ' . $pengajuan->tujuan,
         );
 
-        if ($pengajuan->isEwallet()) {
-            // Tombolnya sudah membuka WhatsApp di tab lain sebelum formulir
-            // ini terkirim, dan mengabarkannya lewat isian tersembunyi. Tanpa
-            // kabar itu pembukaannya tidak terlacak sama sekali, sebab yang
-            // terjadi di tab WhatsApp tidak pernah sampai ke server.
-            if ($request->boolean('wa_dibuka')) {
-                $this->tandaiWaDibuka($pengajuan);
-
-                return redirect()->route('cashback.index')
-                    ->with('success', 'Pengajuan cashback lewat ' . $pengajuan->penyedia
-                        . ' sudah tercatat, dan chat WhatsApp sudah dibuka di tab lain. '
-                        . 'Jangan lupa menekan kirim di WhatsApp — tanpa itu admin belum '
-                        . 'menerima permintaan Anda.');
-            }
-
-            // Pengajuannya tetap tercatat, jadi admin tahu siapa yang meminta
-            // lewat e-wallet walaupun chat-nya tidak pernah dibuka. Tautannya
-            // dititipkan ke sesi supaya tombolnya bisa ditampilkan besar di
-            // halaman berikutnya, bukan sekadar disebut di kalimat.
-            return redirect()->route('cashback.index')
-                ->with('success', 'Pengajuan cashback lewat ' . $pengajuan->penyedia
-                    . ' sudah tercatat. Satu langkah lagi: kirim pesan ke admin lewat WhatsApp '
-                    . 'agar nomor ' . $pengajuan->penyedia . ' Anda bisa ditanyakan.')
-                ->with('waCashback', route('cashback.wa', $pengajuan->id));
-        }
-
         return redirect()->route('cashback.index')->with('success',
             'Pengajuan cashback terkirim dan menunggu verifikasi admin. '
             . 'Perlu diingat, biaya transfer ditanggung penerima sehingga jumlah yang masuk '
             . 'sedikit lebih kecil dari ' . $periode->nominal_rupiah . '.');
-    }
-
-    /**
-     * Menandai chat WhatsApp sudah dibuka, lalu meneruskan ke WhatsApp.
-     *
-     * Penandaannya dikerjakan di server, bukan dengan skrip di peramban,
-     * supaya tombol ini tetap bekerja seutuhnya tanpa JavaScript — dan supaya
-     * yang tercatat benar-benar permintaan yang sampai ke server, bukan
-     * sekadar klik yang mungkin tidak berujung ke mana-mana.
-     */
-    public function bukaWa(PengajuanCashback $cashback)
-    {
-        abort_unless($cashback->user_id === Auth::id(), 403);
-        abort_unless($cashback->isEwallet(), 404);
-
-        $this->tandaiWaDibuka($cashback);
-
-        // away(), bukan to(): tujuannya di luar situs ini, dan redirect
-        // bawaan Laravel menolak host asing.
-        return redirect()->away($cashback->tautanWa());
-    }
-
-    /**
-     * Dicatat sekali saja, pada pembukaan pertama.
-     *
-     * Yang berguna bagi admin adalah "sejak kapan mahasiswa ini tahu harus
-     * menghubungi", bukan kapan terakhir ia menekan tombolnya — menimpanya
-     * tiap kali justru menghapus informasi itu.
-     */
-    private function tandaiWaDibuka(PengajuanCashback $cashback): void
-    {
-        if ($cashback->waSudahDibuka()) {
-            return;
-        }
-
-        $cashback->forceFill(['wa_dibuka_pada' => now()])->save();
-
-        LogCashback::catat(
-            $cashback, 'wa_dibuka', $cashback->user_id,
-            $cashback->status, $cashback->status,
-            'Chat dibuka untuk pencairan lewat ' . $cashback->penyedia,
-        );
     }
 
     public function batal(PengajuanCashback $cashback)

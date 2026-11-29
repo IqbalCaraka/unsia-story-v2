@@ -7,12 +7,11 @@ use Tests\TestCase;
 class KontakTest extends TestCase
 {
     /**
-     * Nomor CS tersimpan dua kali: satu untuk dibaca pengunjung dan satu
-     * untuk tautan wa.me. Keduanya pernah tidak sinkron sebesar satu digit
-     * tanpa terdeteksi, sehingga setiap tombol WhatsApp di situs mengarah
-     * ke nomor yang bukan milik kami. Tes ini mengunci keduanya.
-     */
-    /**
+     * Nomor tersimpan dua kali: satu untuk dibaca pengunjung dan satu untuk
+     * tautan wa.me. Keduanya pernah tidak sinkron sebesar satu digit tanpa
+     * terdeteksi, sehingga setiap tombol WhatsApp di situs mengarah ke nomor
+     * yang bukan milik kami.
+     *
      * Diperiksa untuk SEMUA kontak yang punya dua bentuk, bukan hanya CS.
      * Nomor baru yang ditambahkan nanti ikut terjaga tanpa perlu menulis tes
      * lagi — dan bahaya tidak sinkronnya persis sama untuk nomor mana pun.
@@ -54,17 +53,6 @@ class KontakTest extends TestCase
             $this->assertMatchesRegularExpression('/^[0-9]+$/', $data['wa'],
                 "Nomor wa \"{$kunci}\" tidak boleh memuat selain angka");
         }
-    }
-
-    /**
-     * Nomor cashback sengaja berbeda dari nomor CS: yang menghubunginya adalah
-     * mahasiswa yang tidak punya rekening atas nama sendiri, dan urusannya
-     * perlu ditangani orang yang memegang pembayaran. Kalau keduanya pernah
-     * disamakan tanpa sengaja, pemisahan itu hilang tanpa ada yang sadar.
-     */
-    public function test_nomor_cashback_terpisah_dari_nomor_cs(): void
-    {
-        $this->assertNotSame(config('kontak.cs.wa'), config('kontak.cashback.wa'));
     }
 
     public function test_email_bisnis_valid(): void

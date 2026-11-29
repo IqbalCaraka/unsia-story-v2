@@ -97,20 +97,18 @@ class LogCashbackTest extends TestCase
         preg_match('#<div class="alert alert-danger.*?</div>\s*</div>\s*</div>#s', $html, $blok);
 
         $this->assertNotEmpty($blok, 'Blok peringatan nama penerima tidak ditemukan');
-        $this->assertStringContainsString('Pilih nama bank dan isi nomor rekening', $blok[0]);
+        $this->assertStringContainsString('Baik rekening bank maupun e-wallet', $blok[0]);
         $this->assertStringContainsString('Budi Santoso', $blok[0]);
     }
 
     /**
-     * Peringatan itu sendiri harus menunjukkan jalan keluarnya.
+     * Peringatannya berlaku untuk kedua jalur, bukan bank saja.
      *
-     * Mahasiswa yang rekeningnya atas nama orang tua, atau belum punya
-     * rekening, berhenti tepat di situ: ia baru saja dibilangi rekeningnya
-     * akan ditolak, sementara pilihan e-wallet tersembunyi di balik tombol
-     * yang belum ia tekan. Tanpa petunjuk ini ia tidak punya alasan untuk
-     * menekannya.
+     * E-wallet pun harus terdaftar atas nama mahasiswa sendiri, dan peringatan
+     * yang hanya menyebut "rekening bank" akan terbaca seolah jalur e-wallet
+     * bebas dari aturan itu.
      */
-    public function test_peringatan_menunjukkan_jalan_keluar_ke_ewallet(): void
+    public function test_peringatan_nama_berlaku_untuk_bank_dan_ewallet(): void
     {
         $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
             ->get(route('cashback.index'))
@@ -120,52 +118,18 @@ class LogCashbackTest extends TestCase
         preg_match('#<div class="alert alert-danger.*?</div>\s*</div>\s*</div>#s', $html, $blok);
 
         $this->assertNotEmpty($blok, 'Blok peringatan nama penerima tidak ditemukan');
-
-        // Diperiksa di dalam blok peringatannya: kalimat serupa juga ada di
-        // dalam modal, jadi asersi selebar halaman akan lolos meski petunjuk
-        // di sini dihapus.
-        $this->assertStringContainsString('beda nama, atau belum punya', $blok[0]);
-        $this->assertStringContainsString('boleh dibiarkan kosong', $blok[0]);
-        $this->assertStringContainsString('Kirim Pengajuan', $blok[0]);
-        $this->assertStringContainsString('Ajukan lewat E-Wallet', $blok[0]);
-
-        // E-wallet yang disebut harus yang benar-benar dilayani, bukan nama
-        // yang ditulis tetap lalu ketinggalan saat daftarnya berubah.
-        foreach (\App\Models\PengajuanCashback::daftarEwallet() as $ewallet) {
-            $this->assertStringContainsString($ewallet, $blok[0]);
-        }
+        $this->assertStringContainsString('Baik rekening bank maupun e-wallet', $blok[0]);
+        $this->assertStringContainsString('atas nama orang lain akan ditolak', $blok[0]);
     }
 
     /**
-     * Pilihan e-wallet memang bisa dicapai tanpa mengisi apa pun — tombol
-     * pembuka modal bertipe "button", jadi peramban tidak memvalidasi
-     * formulirnya. Petunjuk di atas bergantung pada hal itu: kalau tombolnya
-     * suatu saat diubah menjadi "submit", petunjuknya jadi bohong dan
-     * mahasiswa benar-benar terjegal isian bank yang kosong.
-     */
-    public function test_modal_bisa_dibuka_tanpa_mengisi_isian_bank(): void
-    {
-        $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
-            ->get(route('cashback.index'))
-            ->assertStatus(200)
-            ->getContent();
-
-        preg_match('#<button[^>]*data-bs-target="\#konfirmasiCashback"[^>]*>#s', $html, $tombol);
-
-        $this->assertNotEmpty($tombol, 'Tombol pembuka modal tidak ditemukan');
-        $this->assertStringContainsString('type="button"', $tombol[0],
-            'Tombol pembuka modal harus bertipe button, kalau tidak isian bank yang '
-            .'kosong akan menjegal jalur e-wallet');
-    }
-
-    /**
-     * Peringatannya harus berada SEBELUM isian bank.
+     * Peringatannya harus berada SEBELUM pilihan metode dan isiannya.
      *
      * Ia syarat yang menentukan rekening mana yang boleh ditulis, jadi
      * membacanya setelah formulir terisi sudah terlambat — mahasiswa sudah
      * merasa selesai dan tidak akan memeriksanya lagi.
      */
-    public function test_peringatan_nama_berada_di_atas_isian_bank(): void
+    public function test_peringatan_nama_berada_di_atas_isian(): void
     {
         $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
             ->get(route('cashback.index'))
@@ -173,13 +137,17 @@ class LogCashbackTest extends TestCase
             ->getContent();
 
         $peringatan = strpos($html, 'Rekening harus atas nama Anda sendiri.');
+        $pilihMetode = strpos($html, 'id="pilihMetode"');
         $isianBank = strpos($html, 'id="penyedia"');
 
         $this->assertNotFalse($peringatan, 'Peringatan nama tidak ditemukan');
+        $this->assertNotFalse($pilihMetode, 'Pilihan metode tidak ditemukan');
         $this->assertNotFalse($isianBank, 'Isian bank tidak ditemukan');
 
+        $this->assertLessThan($pilihMetode, $peringatan,
+            'Peringatan nama harus muncul sebelum pilihan metode');
         $this->assertLessThan($isianBank, $peringatan,
-            'Peringatan nama harus muncul sebelum isian bank, bukan sesudahnya');
+            'Peringatan nama harus muncul sebelum isian bank');
     }
 
     // ---------- Log ----------

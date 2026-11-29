@@ -42,36 +42,6 @@
 
 @section('content')
 
-{{-- Langkah lanjutan setelah pengajuan e-wallet tercatat.
-
-     Dipisah dari pesan sukses biasa dan dibuat besar: pengajuannya memang
-     sudah tersimpan, tetapi admin belum punya nomor e-wallet mahasiswa, jadi
-     pencairannya tidak bisa berjalan sampai pesan ini terkirim. Tombolnya
-     tetap tersedia di baris riwayat, supaya yang melewatkannya di sini masih
-     bisa mengirim nanti. --}}
-@if (session('waCashback'))
-    <div class="alert alert-success border-0 d-flex flex-wrap align-items-center gap-3 mb-3">
-        <div class="flex-grow-1">
-            <div class="fw-bold mb-1">
-                <i class="fas fa-circle-check me-1"></i>Satu langkah lagi
-            </div>
-            <div class="small mb-0">
-                Kirim pesan ke admin agar nomor e-wallet Anda bisa ditanyakan. Pesannya
-                sudah tertulis, Anda hanya perlu menekan kirim di WhatsApp.
-            </div>
-        </div>
-        {{-- Lewat formulir, bukan tautan biasa: server menandai chat-nya sudah
-             dibuka lalu meneruskan ke WhatsApp. Dengan begitu statusnya tetap
-             tercatat meski jendela WhatsApp tadi diblokir peramban. --}}
-        <form action="{{ session('waCashback') }}" method="POST" target="_blank" class="flex-shrink-0">
-            @csrf
-            <button type="submit" class="btn btn-success">
-                <i class="fab fa-whatsapp me-1"></i>Kirim Pesan ke Admin
-            </button>
-        </form>
-    </div>
-@endif
-
 <div class="row g-3">
     {{-- Form pengajuan --}}
     <div class="col-lg-5">
@@ -118,11 +88,6 @@
                     <form id="formCashback" action="{{ route('cashback.store') }}" method="POST">
                         @csrf
 
-                        {{-- Penanda jalur pencairan. Formulir ini selalu jalur bank;
-                             jalur e-wallet punya formulirnya sendiri di dalam modal,
-                             karena ia tidak menanyakan isian bank sama sekali. --}}
-                        <input type="hidden" name="metode" value="bank">
-
                         {{-- Periode ditampilkan, bukan dipilih. Ia sudah tertentu dari data
                              pendaftaran mahasiswa, jadi dropdown hanya membuka peluang salah
                              pilih tanpa memberi manfaat apa pun. --}}
@@ -137,52 +102,74 @@
                             </div>
                         </div>
 
-                        {{-- Pencairan hanya lewat transfer bank, jadi tidak ada lagi
-                             pilihan metode: menanyakan sesuatu yang jawabannya cuma
-                             satu hanya menambah langkah tanpa memberi pilihan apa pun. --}}
+                        @php
+                            // Jalur yang sedang terpilih. Tanpa nilai bawaan, kembali ke
+                            // halaman setelah validasi gagal akan menampilkan kedua blok
+                            // sekaligus — isian bank dan isian e-wallet berdampingan,
+                            // yang justru membingungkan.
+                            $metodeTerpilih = old('metode', \App\Models\PengajuanCashback::METODE_BANK);
+                        @endphp
+
                         {{-- Nama pemilik rekening tidak ditanyakan — ia pasti harus nama
                              mahasiswa sendiri, jadi diambil langsung dari data
                              pendaftaran. Tetapi justru karena tidak diketik, namanya
                              harus terpampang mencolok.
 
-                             Diletakkan SEBELUM isian bank, bukan sesudahnya: ini syarat
-                             yang menentukan rekening mana yang boleh ditulis, jadi harus
-                             terbaca sebelum mahasiswa memilih — bukan setelah ia selesai
-                             mengisi dan merasa sudah benar. --}}
+                             Diletakkan SEBELUM pilihan metode, bukan sesudahnya: ini
+                             syarat yang menentukan rekening mana yang boleh ditulis, jadi
+                             harus terbaca sebelum mahasiswa memilih — bukan setelah ia
+                             selesai mengisi dan merasa sudah benar. --}}
                         <div class="alert alert-danger border-0 d-flex gap-2 mb-3">
                             <i class="fas fa-triangle-exclamation mt-1"></i>
                             <div>
                                 <div class="fw-bold">Rekening harus atas nama Anda sendiri.</div>
                                 <div class="small mb-2">
-                                    Pilih nama bank dan isi nomor rekening milik Anda, atas nama ini:
+                                    Baik rekening bank maupun e-wallet, pastikan terdaftar atas nama ini:
                                 </div>
                                 <div class="bg-white text-dark rounded px-3 py-2 fw-bold text-center"
                                      style="font-size: 1.05rem; letter-spacing: .3px;">
                                     {{ $namaPenerima }}
                                 </div>
-                                <div class="small mt-2 mb-2">
+                                <div class="small mt-2 mb-0">
                                     Rekening atas nama orang lain akan ditolak saat diverifikasi.
                                     Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
-                                </div>
-
-                                {{-- Jalan keluarnya disebut DI SINI, bukan hanya di dalam
-                                     modal. Mahasiswa yang rekeningnya atas nama orang tua
-                                     atau belum punya rekening akan berhenti di isian bank
-                                     ini dan tidak berani menekan apa pun — ia tidak tahu
-                                     bahwa pilihan e-wallet menunggu di langkah berikutnya,
-                                     dan dari sini pilihan itu tidak kelihatan sama sekali. --}}
-                                <div class="bg-white text-dark rounded px-3 py-2 small">
-                                    <strong>Nomor rekening Anda beda nama, atau belum punya
-                                    rekening?</strong>
-                                    Isian bank di bawah boleh dibiarkan kosong. Langsung tekan
-                                    <strong>Kirim Pengajuan</strong>, lalu pada jendela yang
-                                    muncul pilih <strong>Ajukan lewat E-Wallet</strong>
-                                    ({{ implode(' atau ', $daftarEwallet) }}).
                                 </div>
                             </div>
                         </div>
 
-                        {{-- Dipilih dari daftar, bukan diketik bebas: nama yang ditulis
+                        {{-- Jalur pencairan. Keduanya setara, jadi ditampilkan
+                             berdampingan sebagai dua kartu, bukan dropdown — pilihan yang
+                             cuma dua lebih cepat dibaca sekaligus daripada dibuka satu
+                             per satu. --}}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Metode Pencairan</label>
+                            <div class="row g-2" id="pilihMetode">
+                                @foreach ([
+                                    \App\Models\PengajuanCashback::METODE_BANK => ['Transfer Bank', 'fa-building-columns', 'Ke nomor rekening Anda'],
+                                    \App\Models\PengajuanCashback::METODE_EWALLET => ['E-Wallet', 'fa-wallet', implode(' atau ', $daftarEwallet)],
+                                ] as $nilai => [$judul, $ikon, $keterangan])
+                                    <div class="col-6">
+                                        <input type="radio" class="btn-check" name="metode"
+                                               id="metode{{ $nilai }}" value="{{ $nilai }}"
+                                               {{ $metodeTerpilih === $nilai ? 'checked' : '' }} required>
+                                        <label class="btn btn-outline-secondary w-100 text-start py-2"
+                                               for="metode{{ $nilai }}">
+                                            <span class="fw-semibold d-block">
+                                                <i class="fas {{ $ikon }} me-1"></i>{{ $judul }}
+                                            </span>
+                                            <span class="small text-muted">{{ $keterangan }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('metode')
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        {{-- Blok bank.
+
+                             Dipilih dari daftar, bukan diketik bebas: nama yang ditulis
                              sendiri melahirkan "BCA", "bca", dan "Bank Central Asia"
                              untuk bank yang sama, dan admin harus menebaknya saat
                              mentransfer.
@@ -192,56 +179,105 @@
                              menuliskan pilihannya kembali ke <select> ini. Dengan begitu
                              old('penyedia'), pesan galat, dan keadaan tanpa JavaScript
                              semuanya tetap berjalan tanpa penanganan terpisah. --}}
-                        <div class="mb-3" data-cari-dropdown>
-                            <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
-                            <select class="form-select @error('penyedia') is-invalid @enderror"
-                                    id="penyedia" name="penyedia" required>
-                                <option value="">— Pilih bank —</option>
-                                @foreach ($daftarBank as $bank)
-                                    <option value="{{ $bank }}" {{ old('penyedia') === $bank ? 'selected' : '' }}>
-                                        {{ $bank }}
+                        <div data-blok-metode="bank"
+                             class="{{ $metodeTerpilih === \App\Models\PengajuanCashback::METODE_BANK ? '' : 'd-none' }}">
+                            <div class="mb-3" data-cari-dropdown>
+                                <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
+                                <select class="form-select @error('penyedia') is-invalid @enderror"
+                                        id="penyedia" name="penyedia">
+                                    <option value="">— Pilih bank —</option>
+                                    @foreach ($daftarBank as $bank)
+                                        <option value="{{ $bank }}" {{ old('penyedia') === $bank ? 'selected' : '' }}>
+                                            {{ $bank }}
+                                        </option>
+                                    @endforeach
+                                    <option value="{{ $bankLainnya }}" {{ old('penyedia') === $bankLainnya ? 'selected' : '' }}>
+                                        {{ $bankLainnya }} (tulis sendiri)
                                     </option>
+                                </select>
+                                @error('penyedia')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            {{-- Muncul hanya saat "Bank lainnya" dipilih. Daftar bank mustahil
+                                 lengkap selamanya, dan tanpa jalan keluar ini mahasiswa yang
+                                 banknya belum tercantum tidak bisa mengajukan sama sekali. --}}
+                            <div class="mb-3 {{ old('penyedia') === $bankLainnya ? '' : 'd-none' }}"
+                                 id="kotakBankLain">
+                                <label for="penyedia_lain" class="form-label fw-semibold">Tulis Nama Bank</label>
+                                <input type="text" class="form-control @error('penyedia_lain') is-invalid @enderror"
+                                       id="penyedia_lain" name="penyedia_lain" value="{{ old('penyedia_lain') }}"
+                                       placeholder="Contoh: Bank Sahabat Sampoerna" maxlength="50">
+                                @error('penyedia_lain')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        {{-- Blok e-wallet.
+
+                             Namanya penyedia_ewallet, bukan penyedia: kedua blok selalu
+                             ikut terkirim — yang tidak terpakai hanya disembunyikan, dan
+                             tanpa JavaScript keduanya tetap ada. Kalau namanya sama,
+                             isian yang tersembunyi akan menimpa yang terpilih. --}}
+                        <div data-blok-metode="ewallet" class="mb-3
+                             {{ $metodeTerpilih === \App\Models\PengajuanCashback::METODE_EWALLET ? '' : 'd-none' }}">
+                            <label class="form-label fw-semibold">Pilih E-Wallet</label>
+                            <div class="d-flex gap-2">
+                                @foreach ($daftarEwallet as $i => $ewallet)
+                                    <div class="flex-fill">
+                                        <input type="radio" class="btn-check" name="penyedia_ewallet"
+                                               id="ewallet{{ $i }}" value="{{ $ewallet }}"
+                                               {{ old('penyedia_ewallet') === $ewallet ? 'checked' : '' }}>
+                                        <label class="btn btn-outline-secondary w-100" for="ewallet{{ $i }}">
+                                            {{ $ewallet }}
+                                        </label>
+                                    </div>
                                 @endforeach
-                                <option value="{{ $bankLainnya }}" {{ old('penyedia') === $bankLainnya ? 'selected' : '' }}>
-                                    {{ $bankLainnya }} (tulis sendiri)
-                                </option>
-                            </select>
-                            @error('penyedia')
+                            </div>
+                            @error('penyedia_ewallet')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
-                        {{-- Muncul hanya saat "Bank lainnya" dipilih. Daftar bank mustahil
-                             lengkap selamanya, dan tanpa jalan keluar ini mahasiswa yang
-                             banknya belum tercantum tidak bisa mengajukan sama sekali. --}}
-                        <div class="mb-3 {{ old('penyedia') === $bankLainnya ? '' : 'd-none' }}"
-                             id="kotakBankLain">
-                            <label for="penyedia_lain" class="form-label fw-semibold">Tulis Nama Bank</label>
-                            <input type="text" class="form-control @error('penyedia_lain') is-invalid @enderror"
-                                   id="penyedia_lain" name="penyedia_lain" value="{{ old('penyedia_lain') }}"
-                                   placeholder="Contoh: Bank Sahabat Sampoerna" maxlength="50">
-                            @error('penyedia_lain')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
+                        {{-- Satu isian untuk kedua jalur, labelnya yang berganti.
 
+                             Dua isian terpisah akan membuat salah satunya tersembunyi
+                             sambil tetap bertanda required, dan peramban menolak
+                             mengirim formulir dengan galat "not focusable" — ia tidak
+                             bisa menyorot kolom yang tidak terlihat. --}}
                         <div class="mb-3">
-                            <label for="nomor" class="form-label fw-semibold">Nomor Rekening</label>
+                            <label for="nomor" class="form-label fw-semibold"
+                                   data-label-bank="Nomor Rekening"
+                                   data-label-ewallet="Nomor Telepon E-Wallet">
+                                {{ $metodeTerpilih === \App\Models\PengajuanCashback::METODE_EWALLET
+                                    ? 'Nomor Telepon E-Wallet' : 'Nomor Rekening' }}
+                            </label>
                             {{-- inputmode hanya memunculkan papan angka di ponsel, ia tidak
                                  menghalangi pengetikan huruf. Penyaringnya ada di skrip
                                  bawah, dan aturan sebenarnya ditegakkan di server. --}}
                             <input type="text" inputmode="numeric" autocomplete="off"
                                    class="form-control @error('nomor') is-invalid @enderror"
                                    id="nomor" name="nomor" value="{{ old('nomor') }}"
-                                   placeholder="1234567890" maxlength="20" required
-                                   data-hanya-angka>
+                                   data-placeholder-bank="1234567890"
+                                   data-placeholder-ewallet="081234567890"
+                                   placeholder="{{ $metodeTerpilih === \App\Models\PengajuanCashback::METODE_EWALLET
+                                        ? '081234567890' : '1234567890' }}"
+                                   maxlength="20" required data-hanya-angka>
                             @error('nomor')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                            <div class="form-text">
+                            <div class="form-text" id="bantuanNomor"
+                                 data-bantuan-bank="Nomor rekening bank Anda."
+                                 data-bantuan-ewallet="Nomor telepon yang terdaftar di e-wallet tersebut.">
+                                <span id="bantuanNomorTeks">
+                                    {{ $metodeTerpilih === \App\Models\PengajuanCashback::METODE_EWALLET
+                                        ? 'Nomor telepon yang terdaftar di e-wallet tersebut.'
+                                        : 'Nomor rekening bank Anda.' }}
+                                </span>
                                 <strong>Angka saja.</strong> Jangan dipisah dengan spasi
-                                atau tanda hubung — tulis <code>1234567890</code>,
-                                bukan <code>123-456-7890</code>.
+                                atau tanda hubung.
                             </div>
                         </div>
 
@@ -306,20 +342,6 @@
                                             <i class="fas fa-wallet me-1"></i>{{ $p->metodeLabel() }}
                                         </span>
 
-                                        {{-- Status chat ditampilkan ke mahasiswa juga, bukan
-                                             hanya ke admin: selama ia belum membuka chat,
-                                             pengajuannya tidak bisa diproses, dan ia perlu
-                                             tahu bahwa bola masih di tangannya. --}}
-                                        @if ($p->waSudahDibuka())
-                                            <span class="badge bg-success-subtle text-success fw-normal">
-                                                <i class="fab fa-whatsapp me-1"></i>Chat sudah dibuka
-                                                {{ \App\Support\Waktu::jam($p->wa_dibuka_pada) }}
-                                            </span>
-                                        @else
-                                            <span class="badge bg-danger-subtle text-danger fw-normal">
-                                                <i class="fab fa-whatsapp me-1"></i>Chat belum dibuka
-                                            </span>
-                                        @endif
                                     </div>
                                 @endif
                             </div>
@@ -347,21 +369,6 @@
                             </small>
 
                             <div class="d-flex gap-2">
-                                {{-- Tombol WhatsApp cadangan. Pengajuan e-wallet tidak
-                                     bisa dicairkan sampai admin tahu nomornya, jadi
-                                     mahasiswa yang melewatkan pesan sesudah mengajukan
-                                     harus tetap bisa mengirimnya dari sini. --}}
-                                @if ($p->isEwallet() && $p->isMenunggu())
-                                    <form action="{{ route('cashback.wa', $p->id) }}" method="POST"
-                                          target="_blank">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-outline-success">
-                                            <i class="fab fa-whatsapp me-1"></i>
-                                            {{ $p->waSudahDibuka() ? 'Buka Chat Lagi' : 'Kirim Pesan' }}
-                                        </button>
-                                    </form>
-                                @endif
-
                                 @if ($p->isDibayar() && $p->bukti_path)
                                     {{-- Membuka pratinjau, bukan mengunduh. Unduhan tetap
                                          tersedia dari dalam modalnya. --}}
@@ -503,90 +510,22 @@
                         </div>
                     </div>
 
-                    <div class="alert alert-warning border-0 small mb-3 d-flex gap-2">
+                    <div class="alert alert-warning border-0 small mb-0 d-flex gap-2">
                         <i class="fas fa-circle-exclamation mt-1"></i>
                         <div>
                             <strong>Biaya transfer ditanggung penerima.</strong>
                             Jumlah yang masuk sedikit lebih kecil dari
-                            {{ $periode->nominal_rupiah }}, besarnya tergantung tarif banknya.
+                            {{ $periode->nominal_rupiah }}, besarnya tergantung tarif
+                            bank atau e-wallet-nya.
                         </div>
-                    </div>
-
-                    {{-- Jalur e-wallet, untuk mahasiswa yang tidak punya rekening atas
-                         nama sendiri — biasanya rekeningnya masih atas nama orang tua.
-                         Tanpa ini aturan "harus atas nama sendiri" menjadi jalan buntu
-                         baginya: pengajuannya pasti ditolak tanpa ia tahu harus apa.
-
-                         Formulirnya tersendiri dan tidak memuat isian bank, sebab orang
-                         yang memilih jalur ini memang tidak bisa mengisinya. Pilihannya
-                         tetap tercatat di basis data, jadi admin tahu siapa yang perlu
-                         ditangani manual walaupun pesan WhatsApp-nya tidak pernah
-                         terkirim. --}}
-                    <div class="border rounded bg-light p-3">
-                        <div class="small fw-bold mb-1">
-                            Tidak punya rekening bank atas nama sendiri?
-                        </div>
-                        <p class="small text-muted mb-2">
-                            Kalau Anda tidak punya rekening, atau rekening Anda atas nama
-                            orang lain, pilih jalur ini — isian bank tadi tidak dipakai.
-                            Admin akan menghubungi Anda untuk menanyakan nomor e-wallet-nya.
-                        </p>
-
-                        {{-- Tombol kirimnya ada di footer, sejajar dengan tombol jalur
-                             bank — dua pilihan yang setara memang pantas tampil
-                             berdampingan. Yang tinggal di sini hanya pilihan
-                             e-wallet-nya, karena ia bagian dari penjelasan. --}}
-                        <form id="formEwallet" action="{{ route('cashback.store') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="metode" value="ewallet">
-
-                            {{-- Diisi skrip saat WhatsApp berhasil dibuka. Tanpa kabar
-                                 ini pembukaannya tidak terlacak sama sekali: apa pun
-                                 yang terjadi di tab WhatsApp tidak sampai ke server. --}}
-                            <input type="hidden" name="wa_dibuka" id="waDibuka" value="0">
-
-                            <div class="d-flex gap-3">
-                                @foreach ($daftarEwallet as $i => $ewallet)
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio"
-                                               name="penyedia" id="ewallet{{ $i }}"
-                                               value="{{ $ewallet }}" {{ $i === 0 ? 'checked' : '' }}
-                                               data-wa="{{ $tautanWaEwallet[$ewallet] }}"
-                                               required>
-                                        <label class="form-check-label small" for="ewallet{{ $i }}">
-                                            {{ $ewallet }}
-                                        </label>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </form>
                     </div>
                 </div>
 
-                <div class="modal-footer d-block">
-                    {{-- Dua jalur, dua tombol sejajar. Yang jalur bank diberi warna
-                         utama karena itu jalur yang dipakai hampir semua orang;
-                         yang e-wallet tetap sama menonjolnya, bukan tersembunyi
-                         sebagai tautan kecil. --}}
-                    <div class="d-flex gap-2 mb-2">
-                        <button type="submit" form="formEwallet" id="tombolAjukanEwallet"
-                                class="btn btn-outline-success flex-fill">
-                            <i class="fab fa-whatsapp me-1"></i>Ajukan lewat E-Wallet
-                        </button>
-                        <button type="submit" form="formCashback" id="tombolAjukanBank"
-                                class="btn btn-gold flex-fill">
-                            <i class="fas fa-paper-plane me-1"></i>Lanjutkan dengan Nomor Rekening
-                        </button>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                        <span class="small text-muted">
-                            WhatsApp akan terbuka dengan pesan yang sudah tertulis.
-                            Anda tinggal menekan kirim.
-                        </span>
-                        <button type="button" class="btn btn-sm btn-light flex-shrink-0"
-                                data-bs-dismiss="modal">Batal</button>
-                    </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" form="formCashback" id="tombolAjukanBank" class="btn btn-gold">
+                        <i class="fas fa-paper-plane me-1"></i>Ya, Ajukan
+                    </button>
                 </div>
             </div>
         </div>
@@ -779,35 +718,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Membuka WhatsApp pada saat tombol e-wallet ditekan.
+// Menampilkan isian yang sesuai dengan metode pencairan yang dipilih.
 //
-// Harus saat itu juga, bukan setelah pengajuannya tersimpan: peramban hanya
-// mengizinkan jendela baru yang dibuka sebagai akibat langsung dari tindakan
-// pengguna. Menunggu sampai halaman berpindah akan membuat jendelanya
-// diblokir diam-diam, dan mahasiswa mengira tidak terjadi apa-apa.
-//
-// Karena itu tautannya sudah disiapkan untuk tiap e-wallet sejak halaman
-// dirender, menempel pada pilihannya masing-masing.
+// Kedua blok tetap ada di halaman dan tetap ikut terkirim — yang disembunyikan
+// hanya tampilannya. Server memilih isian mana yang dipakai berdasarkan
+// metodenya, bukan berdasarkan isian mana yang kebetulan terisi, sehingga
+// formulir ini tetap benar walaupun skrip di bawah tidak pernah berjalan.
 document.addEventListener('DOMContentLoaded', function () {
-    var tombol = document.getElementById('tombolAjukanEwallet');
-    var penanda = document.getElementById('waDibuka');
+    var pilihan = document.querySelectorAll('input[name="metode"]');
+    var blok = document.querySelectorAll('[data-blok-metode]');
+    var labelNomor = document.querySelector('label[for="nomor"]');
+    var isianNomor = document.getElementById('nomor');
+    var bantuanKotak = document.getElementById('bantuanNomor');
+    var bantuanTeks = document.getElementById('bantuanNomorTeks');
 
-    if (! tombol || ! penanda) return;
+    if (! pilihan.length || ! blok.length) return;
 
-    tombol.addEventListener('click', function () {
-        var terpilih = document.querySelector('input[name="penyedia"][type="radio"]:checked');
+    function terapkan(metode) {
+        blok.forEach(function (b) {
+            b.classList.toggle('d-none', b.dataset.blokMetode !== metode);
+        });
 
-        if (! terpilih || ! terpilih.dataset.wa) return;
-
-        var jendela = window.open(terpilih.dataset.wa, '_blank');
-
-        // Diberi tahu ke server hanya kalau jendelanya benar-benar terbuka.
-        // Kalau diblokir, pengajuannya tetap tersimpan dan halaman berikutnya
-        // menampilkan tombol WhatsApp yang bisa ditekan manual — status
-        // "sudah dibuka" tidak boleh dicatat untuk sesuatu yang tidak terjadi.
-        if (jendela) {
-            penanda.value = '1';
+        // Label dan contoh isinya ikut berganti: "Nomor Rekening" di sebelah
+        // kotak yang sebenarnya menunggu nomor telepon akan membuat orang
+        // mengisi yang keliru, lalu pengajuannya ditolak tanpa ia paham sebabnya.
+        if (labelNomor) {
+            labelNomor.textContent = labelNomor.dataset['label' + (metode === 'ewallet' ? 'Ewallet' : 'Bank')];
         }
+
+        if (isianNomor) {
+            isianNomor.placeholder = isianNomor.dataset['placeholder' + (metode === 'ewallet' ? 'Ewallet' : 'Bank')];
+        }
+
+        if (bantuanKotak && bantuanTeks) {
+            bantuanTeks.textContent = bantuanKotak.dataset['bantuan' + (metode === 'ewallet' ? 'Ewallet' : 'Bank')];
+        }
+    }
+
+    pilihan.forEach(function (p) {
+        p.addEventListener('change', function () {
+            if (p.checked) terapkan(p.value);
+        });
     });
 });
 

@@ -373,7 +373,7 @@ class CashbackSekaliTest extends TestCase
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->assertSee('<select class="form-select ', false)
-            ->assertSee('id="penyedia" name="penyedia" required', false);
+            ->assertSee('id="penyedia" name="penyedia"', false);
     }
 
     public function test_bank_di_luar_daftar_ditolak(): void
@@ -464,6 +464,15 @@ class CashbackSekaliTest extends TestCase
 
     // ---------- Jalur pencairan: bank atau e-wallet ----------
 
+    protected function dataEwallet(array $ganti = []): array
+    {
+        return array_merge([
+            'metode' => 'ewallet',
+            'penyedia_ewallet' => 'DANA',
+            'nomor' => '081234567890',
+        ], $ganti);
+    }
+
     public function test_jalur_bank_tersimpan_sebagai_bank(): void
     {
         $user = $this->mahasiswa();
@@ -472,96 +481,60 @@ class CashbackSekaliTest extends TestCase
             ->post(route('cashback.store'), $this->dataPengajuan($this->ganjil))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('bank', PengajuanCashback::where('user_id', $user->id)->value('metode'));
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->assertSame('bank', $pengajuan->metode);
+        $this->assertSame('BCA', $pengajuan->penyedia);
+        $this->assertSame('1234567890', $pengajuan->nomor);
     }
 
-    /**
-     * Inti permintaannya: jalurnya ditandai di basis data, supaya admin tahu
-     * siapa yang mengajukan lewat e-wallet. Tanpa penanda ini, pengajuan
-     * e-wallet tidak bisa dibedakan dari pengajuan bank yang nomornya kosong.
-     */
-    public function test_jalur_ewallet_ditandai_di_basis_data(): void
+    public function test_jalur_ewallet_tersimpan_beserta_nomor_teleponnya(): void
     {
         $user = $this->mahasiswa();
 
         $this->actingAs($user)
-            ->post(route('cashback.store'), [
-                'metode' => 'ewallet',
-                'penyedia' => 'GoPay',
-            ])
+            ->post(route('cashback.store'), $this->dataEwallet())
             ->assertSessionHasNoErrors();
 
         $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
 
         $this->assertSame('ewallet', $pengajuan->metode);
-        $this->assertSame('GoPay', $pengajuan->penyedia);
+        $this->assertSame('DANA', $pengajuan->penyedia);
+        $this->assertSame('081234567890', $pengajuan->nomor);
         $this->assertTrue($pengajuan->isEwallet());
 
         // Nama penerima tetap diambil dari data mahasiswa.
         $this->assertSame('Budi', $pengajuan->atas_nama);
     }
 
-    /**
-     * Jalur e-wallet tidak menanyakan nomor — admin menanyakannya lewat
-     * WhatsApp. Memaksanya terisi hanya akan menyimpan nilai palsu yang nanti
-     * terbaca admin seolah-olah nomor sungguhan.
-     */
-    public function test_jalur_ewallet_tidak_butuh_nomor(): void
+    /** Yang diminta: DANA dan OVO. */
+    public function test_ewallet_yang_dilayani_dana_dan_ovo(): void
     {
-        $user = $this->mahasiswa();
+        $this->assertSame(['DANA', 'OVO'], PengajuanCashback::daftarEwallet());
 
-        $this->actingAs($user)
-            ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia' => 'DANA'])
-            ->assertSessionHasNoErrors();
-
-        $this->assertNull(PengajuanCashback::where('user_id', $user->id)->value('nomor'));
-    }
-
-    /**
-     * Nomor rekening yang sempat terisi sebelum mahasiswa beralih ke jalur
-     * e-wallet tidak boleh ikut tersimpan: admin akan membacanya sebagai nomor
-     * e-wallet yang tidak pernah diberikan siapa pun.
-     */
-    public function test_nomor_rekening_dibuang_pada_jalur_ewallet(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)
-            ->post(route('cashback.store'), [
-                'metode' => 'ewallet',
-                'penyedia' => 'GoPay',
-                'nomor' => '1234567890',
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertNull(PengajuanCashback::where('user_id', $user->id)->value('nomor'));
-    }
-
-    public function test_jalur_ewallet_hanya_menerima_ewallet_yang_dilayani(): void
-    {
-        foreach (['GoPay', 'DANA'] as $ewallet) {
+        foreach (['DANA', 'OVO'] as $ewallet) {
             $user = $this->mahasiswa();
 
             $this->actingAs($user)
-                ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia' => $ewallet])
+                ->post(route('cashback.store'), $this->dataEwallet(['penyedia_ewallet' => $ewallet]))
                 ->assertSessionHasNoErrors();
 
             $this->assertSame($ewallet, PengajuanCashback::where('user_id', $user->id)->value('penyedia'));
         }
+    }
 
-        // Bank tidak boleh menyelinap lewat jalur e-wallet, dan sebaliknya.
-        foreach (['ShopeePay', 'OVO', 'BCA', ''] as $bukan) {
+    public function test_ewallet_di_luar_daftar_ditolak(): void
+    {
+        foreach (['GoPay', 'ShopeePay', 'LinkAja', 'BCA'] as $bukan) {
             $this->actingAs($this->mahasiswa())
-                ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia' => $bukan])
-                ->assertSessionHasErrors('penyedia');
+                ->post(route('cashback.store'), $this->dataEwallet(['penyedia_ewallet' => $bukan]))
+                ->assertSessionHasErrors('penyedia_ewallet');
         }
 
-        $this->actingAs($this->mahasiswa())
-            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
-                'penyedia' => 'GoPay',
-            ]))
-            ->assertSessionHasErrors('penyedia');
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
     }
+
+    // ---------- Isian wajib ----------
 
     public function test_metode_wajib_dan_harus_dikenali(): void
     {
@@ -577,287 +550,164 @@ class CashbackSekaliTest extends TestCase
         $this->assertDatabaseCount('pengajuan_cashback', 0);
     }
 
-    public function test_halaman_menyebut_kedua_jalur(): void
+    public function test_jalur_bank_wajib_memilih_bank_dan_mengisi_norek(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'bank'])
+            ->assertSessionHasErrors(['penyedia', 'nomor']);
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'bank', 'penyedia' => 'BCA'])
+            ->assertSessionHasErrors('nomor')
+            ->assertSessionDoesntHaveErrors('penyedia');
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'bank', 'nomor' => '1234567890'])
+            ->assertSessionHasErrors('penyedia')
+            ->assertSessionDoesntHaveErrors('nomor');
+
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
+    }
+
+    public function test_jalur_ewallet_wajib_memilih_ewallet_dan_mengisi_nomor(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'ewallet'])
+            ->assertSessionHasErrors(['penyedia_ewallet', 'nomor']);
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia_ewallet' => 'DANA'])
+            ->assertSessionHasErrors('nomor');
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), ['metode' => 'ewallet', 'nomor' => '081234567890'])
+            ->assertSessionHasErrors('penyedia_ewallet');
+
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
+    }
+
+    /**
+     * Isian bank tidak ikut terpakai pada jalur e-wallet, dan sebaliknya.
+     *
+     * Kedua blok selalu ikut terkirim — yang tidak terpakai hanya
+     * disembunyikan, dan tanpa JavaScript keduanya tetap ada. Server memilih
+     * berdasarkan metodenya, bukan berdasarkan isian mana yang kebetulan
+     * terisi; kalau tidak, mahasiswa mengajukan ke tujuan yang bukan ia maksud.
+     */
+    public function test_isian_jalur_lain_diabaikan(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)
+            ->post(route('cashback.store'), $this->dataEwallet(['penyedia' => 'BCA']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('DANA', PengajuanCashback::where('user_id', $user->id)->value('penyedia'));
+
+        $lain = $this->mahasiswa();
+
+        $this->actingAs($lain)
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                'penyedia_ewallet' => 'OVO',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('BCA', PengajuanCashback::where('user_id', $lain->id)->value('penyedia'));
+    }
+
+    // ---------- Nomor ----------
+
+    /**
+     * Nomor telepon dibatasi 9-15 digit, bukan 6-20 seperti nomor rekening.
+     * Memakai satu rentang untuk keduanya akan meloloskan nomor telepon yang
+     * jelas-jelas keliru.
+     */
+    public function test_nomor_telepon_ewallet_punya_rentang_sendiri(): void
+    {
+        foreach (['12345678', str_repeat('8', 16)] as $nomor) {
+            $this->actingAs($this->mahasiswa())
+                ->post(route('cashback.store'), $this->dataEwallet(['nomor' => $nomor]))
+                ->assertSessionHasErrors('nomor');
+        }
+
+        $this->assertDatabaseCount('pengajuan_cashback', 0);
+
+        // 9 digit adalah batas bawahnya, dan harus diterima.
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)
+            ->post(route('cashback.store'), $this->dataEwallet(['nomor' => '812345678']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('812345678', PengajuanCashback::where('user_id', $user->id)->value('nomor'));
+    }
+
+    public function test_pesan_galat_nomor_mengikuti_jalurnya(): void
+    {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), $this->dataEwallet(['nomor' => '0812-3456-7890']))
+            ->assertInvalid(['nomor' => 'Nomor telepon hanya boleh berisi angka, 9 sampai 15 digit.']);
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), [
+                'nomor' => '123-456-7890',
+            ]))
+            ->assertInvalid(['nomor' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit.']);
+    }
+
+    // ---------- Tampilan formulir ----------
+
+    public function test_halaman_menawarkan_kedua_metode(): void
     {
         $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
             ->assertStatus(200)
+            ->assertSee('Metode Pencairan')
+            ->assertSee('name="metode"', false)
+            ->assertSee('value="bank"', false)
+            ->assertSee('value="ewallet"', false)
             ->assertSee('Nama Bank')
-            ->assertSee('Nomor Rekening')
-            // Jalur bank ditandai di formulir utama.
-            ->assertSee('name="metode" value="bank"', false)
-            // Jalur e-wallet punya formulirnya sendiri di dalam modal.
-            ->assertSee('id="formEwallet"', false)
-            ->assertSee('name="metode" value="ewallet"', false)
-            ->assertSee('Tidak punya rekening bank atas nama sendiri?')
-            ->assertSee('Lanjutkan dengan Nomor Rekening');
+            ->assertSee('Pilih E-Wallet')
+            // Jalur WhatsApp sudah tidak ada lagi.
+            ->assertDontSee('wa.me', false)
+            ->assertDontSee('Ajukan lewat E-Wallet');
     }
 
     /**
-     * Pilihan e-wallet di modal harus sama dengan yang diterima server.
+     * Pilihan e-wallet di formulir harus sama dengan yang diterima server.
      * Daftar kembar pasti berbeda suatu saat, dan akibatnya mahasiswa memilih
      * e-wallet yang justru ditolak.
      */
-    public function test_pilihan_ewallet_di_modal_diterima_server(): void
+    public function test_pilihan_ewallet_di_formulir_diterima_server(): void
     {
         $html = $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->getContent();
 
-        preg_match('#<form id="formEwallet".*?</form>#s', $html, $formulir);
-        $this->assertNotEmpty($formulir, 'Formulir e-wallet tidak ditemukan');
-
-        preg_match_all('#name="penyedia" id="ewallet[0-9]+"\s+value="([^"]+)"#', $formulir[0], $cocok);
+        preg_match_all('#name="penyedia_ewallet"[^>]*value="([^"]+)"#', $html, $cocok);
 
         $this->assertSame(
             PengajuanCashback::daftarEwallet(),
             array_map('html_entity_decode', $cocok[1]),
-            'Pilihan e-wallet di modal harus sama dengan config'
-        );
-    }
-
-    /** Yang diminta: GoPay dan DANA. */
-    public function test_ewallet_yang_dilayani_gopay_dan_dana(): void
-    {
-        $this->assertSame(['GoPay', 'DANA'], PengajuanCashback::daftarEwallet());
-    }
-
-    // ---------- Pesan WhatsApp ----------
-
-    /**
-     * Pesannya sudah terisi, jadi mahasiswa tidak perlu menyusun sendiri dan
-     * admin menerima permintaan yang seragam — lengkap dengan NIM dan prodi,
-     * supaya ia tidak perlu bertanya balik siapa pengirimnya.
-     */
-    public function test_pesan_wa_memuat_identitas_dan_ewallet_pilihan(): void
-    {
-        $user = $this->mahasiswa();
-
-        $pengajuan = PengajuanCashback::create($this->dataPengajuan($this->ganjil) + [
-            'user_id' => $user->id, 'jumlah' => 100000, 'status' => 'menunggu',
-        ]);
-
-        $pengajuan->forceFill(['metode' => 'ewallet', 'penyedia' => 'DANA', 'nomor' => null])->save();
-
-        $pesan = rawurldecode(parse_url($pengajuan->fresh()->tautanWa(), PHP_URL_QUERY));
-
-        $this->assertStringContainsString('Hai Admin UNSIA Story', $pesan);
-        $this->assertStringContainsString('saya Budi', $pesan);
-        $this->assertStringContainsString('NIM '.$user->nim, $pesan);
-        $this->assertStringContainsString('prodi Akuntansi', $pesan);
-        $this->assertStringContainsString('tidak memiliki akun bank dengan atas nama pribadi saya', $pesan);
-        $this->assertStringContainsString('pada e-wallet DANA saya', $pesan);
-
-        // Nomornya dari config, bukan ditulis langsung — nomor yang ditulis di
-        // tampilan pernah beda satu digit dari nomor di tautannya selama
-        // berbulan-bulan tanpa terdeteksi.
-        $this->assertStringStartsWith(
-            'https://wa.me/'.config('kontak.cashback.wa'),
-            $pengajuan->tautanWa()
+            'Pilihan e-wallet di formulir harus sama dengan config'
         );
     }
 
     /**
-     * Pengajuan e-wallet tidak bisa dicairkan sampai admin tahu nomornya, jadi
-     * tombol kirim pesan harus tetap ada di riwayat — bukan hanya sekali
-     * sesudah mengajukan, yang mudah terlewat.
+     * Nama isian nomor hanya satu untuk kedua jalur. Dua isian terpisah akan
+     * membuat salah satunya tersembunyi sambil tetap bertanda required, dan
+     * peramban menolak mengirim formulir dengan galat "not focusable".
      */
-    public function test_tombol_wa_tetap_ada_di_riwayat_pengajuan_ewallet(): void
+    public function test_isian_nomor_hanya_satu(): void
     {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)
-            ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia' => 'GoPay'])
-            ->assertSessionHas('waCashback');
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $this->actingAs($user)
-            ->get(route('cashback.index'))
-            ->assertStatus(200)
-            ->assertSee(route('cashback.wa', $pengajuan->id), false);
-    }
-
-    /** Pengajuan bank tidak perlu — dan tidak boleh — menawarkan tombol itu. */
-    public function test_tidak_ada_tombol_wa_pada_pengajuan_bank(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)
-            ->post(route('cashback.store'), $this->dataPengajuan($this->ganjil))
-            ->assertSessionMissing('waCashback');
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $this->actingAs($user)
-            ->get(route('cashback.index'))
-            ->assertStatus(200)
-            ->assertDontSee(route('cashback.wa', $pengajuan->id), false);
-    }
-
-    // ---------- Status chat WhatsApp ----------
-
-    /**
-     * Pengajuan e-wallet tidak bisa diproses sampai admin tahu nomornya, dan
-     * nomor itu hanya didapat lewat chat. Tanpa penanda ini admin tidak bisa
-     * membedakan "menunggu dihubungi" dari "mahasiswanya belum menghubungi
-     * sama sekali" — padahal yang pertama menunggu admin, yang kedua
-     * menunggu mahasiswanya.
-     */
-    public function test_membuka_chat_menandai_pengajuan_dan_meneruskan_ke_whatsapp(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'DANA',
-        ]);
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $this->assertFalse($pengajuan->waSudahDibuka());
-
-        $this->actingAs($user)
-            ->post(route('cashback.wa', $pengajuan->id))
-            ->assertRedirect($pengajuan->tautanWa());
-
-        $this->assertTrue($pengajuan->fresh()->waSudahDibuka());
-    }
-
-    /**
-     * Dicatat sekali saja. Yang berguna bagi admin adalah sejak kapan
-     * mahasiswa tahu harus menghubungi, bukan kapan terakhir ia menekan
-     * tombolnya — menimpanya tiap kali justru menghapus informasi itu.
-     */
-    public function test_waktu_pembukaan_pertama_tidak_tertimpa(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'GoPay',
-        ]);
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $pertama = now()->subDays(3);
-        $pengajuan->forceFill(['wa_dibuka_pada' => $pertama])->save();
-
-        $this->actingAs($user)->post(route('cashback.wa', $pengajuan->id));
-
-        $this->assertSame(
-            $pertama->toDateTimeString(),
-            $pengajuan->fresh()->wa_dibuka_pada->toDateTimeString()
-        );
-    }
-
-    /**
-     * Tombol di modal membuka WhatsApp lebih dulu lalu mengabarkannya lewat
-     * isian tersembunyi. Tanpa kabar itu pembukaannya tidak terlacak sama
-     * sekali: apa pun yang terjadi di tab WhatsApp tidak sampai ke server.
-     */
-    public function test_pengajuan_yang_sekaligus_membuka_chat_langsung_ditandai(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'GoPay', 'wa_dibuka' => '1',
-        ])->assertSessionHasNoErrors();
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $this->assertTrue($pengajuan->waSudahDibuka());
-
-        // Tombol besar "kirim pesan" tidak ditawarkan lagi — chat-nya sudah
-        // terbuka, dan menyuruhnya mengulang hanya membingungkan.
-        $this->assertNull(session('waCashback'));
-    }
-
-    public function test_pengajuan_tanpa_membuka_chat_belum_ditandai(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'GoPay',
-        ]);
-
-        $this->assertFalse(
-            PengajuanCashback::where('user_id', $user->id)->first()->waSudahDibuka()
-        );
-    }
-
-    public function test_status_chat_tampil_di_riwayat(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'GoPay',
-        ]);
-
-        $this->actingAs($user)->get(route('cashback.index'))
-            ->assertSee('Chat belum dibuka');
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-        $this->actingAs($user)->post(route('cashback.wa', $pengajuan->id));
-
-        $this->actingAs($user)->get(route('cashback.index'))
-            ->assertSee('Chat sudah dibuka')
-            ->assertDontSee('Chat belum dibuka');
-    }
-
-    public function test_chat_orang_lain_tidak_bisa_ditandai(): void
-    {
-        $pemilik = $this->mahasiswa();
-
-        $this->actingAs($pemilik)->post(route('cashback.store'), [
-            'metode' => 'ewallet', 'penyedia' => 'GoPay',
-        ]);
-
-        $pengajuan = PengajuanCashback::where('user_id', $pemilik->id)->first();
-
-        $this->actingAs($this->mahasiswa())
-            ->post(route('cashback.wa', $pengajuan->id))
-            ->assertForbidden();
-
-        $this->assertFalse($pengajuan->fresh()->waSudahDibuka());
-    }
-
-    /** Pengajuan bank tidak punya chat untuk dibuka. */
-    public function test_pengajuan_bank_tidak_punya_tombol_chat(): void
-    {
-        $user = $this->mahasiswa();
-
-        $this->actingAs($user)->post(route('cashback.store'), $this->dataPengajuan($this->ganjil));
-
-        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
-
-        $this->actingAs($user)
-            ->post(route('cashback.wa', $pengajuan->id))
-            ->assertNotFound();
-    }
-
-    /**
-     * Tautan WhatsApp untuk tiap e-wallet sudah menempel pada pilihannya
-     * sejak halaman dirender. Tombolnya harus memegangnya pada saat ditekan:
-     * peramban memblokir jendela baru yang dibuka setelah halaman berpindah.
-     */
-    public function test_tautan_wa_menempel_pada_tiap_pilihan_ewallet(): void
-    {
-        $user = $this->mahasiswa();
-
-        $html = $this->actingAs($user)
+        $html = $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->getContent();
 
-        foreach (PengajuanCashback::daftarEwallet() as $ewallet) {
-            $tautan = PengajuanCashback::tautanWaUntuk($user, $ewallet);
-
-            $this->assertStringContainsString(
-                'data-wa="'.e($tautan).'"',
-                $html,
-                "Pilihan {$ewallet} harus membawa tautan WhatsApp-nya sendiri"
-            );
-        }
+        $this->assertSame(1, substr_count($html, 'name="nomor"'),
+            'Harus ada tepat satu isian nomor, labelnya saja yang berganti');
     }
 
     /**

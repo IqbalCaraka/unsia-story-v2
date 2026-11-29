@@ -24,15 +24,16 @@
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'nomor';
 
 
--- 2. Kolom `wa_dibuka_pada` harus muncul, bertipe timestamp, Null = YES.
+-- 2. Kolom `wa_dibuka_pada` harus TIDAK muncul sama sekali.
 --
---    Tidak muncul sama sekali -> belum; jalankan migrasi-produksi-...sql.
+--    Jalur WhatsApp sudah dihapus, jadi kolomnya ikut dibuang. Kalau ia
+--    masih ada, jalankan migrasi-produksi-2026-11-29.sql versi terbaru.
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'wa_dibuka_pada';
 
 
 -- 3. Migrasi yang sudah tercatat, lima terbaru.
 --
---    Kedua baris 2026_11_29_000001 dan 2026_11_29_000002 harus ada, dan
+--    Ketiga baris 2026_11_29_000001, 000002, dan 000003 harus ada, dan
 --    masing-masing hanya SATU kali. Kalau ada yang muncul dua kali, hapus
 --    salah satunya lewat tab Browse pada tabel `migrations`.
 SELECT `id`, `migration`, `batch`

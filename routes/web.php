@@ -125,10 +125,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/cashback', [CashbackController::class, 'store'])->name('cashback.store');
     Route::delete('/cashback/{cashback}', [CashbackController::class, 'batal'])->name('cashback.batal');
     Route::get('/cashback/{cashback}/bukti', [CashbackController::class, 'bukti'])->name('cashback.bukti');
-    // Menandai chat WhatsApp sudah dibuka, lalu meneruskan ke WhatsApp.
-    // POST, bukan GET: ia mengubah data, dan tautan yang mengubah data bisa
-    // ikut terpicu oleh pemindai tautan atau pramuat peramban.
-    Route::post('/cashback/{cashback}/wa', [CashbackController::class, 'bukaWa'])->name('cashback.wa');
 });
 
 /*

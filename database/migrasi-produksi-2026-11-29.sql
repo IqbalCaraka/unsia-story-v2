@@ -1,20 +1,17 @@
 -- =====================================================================
 -- Migrasi produksi 29 November 2026
 --
--- Dua perubahan pada tabel pengajuan_cashback, keduanya untuk jalur
--- pencairan lewat e-wallet:
+-- Perubahan pada tabel pengajuan_cashback untuk jalur pencairan e-wallet.
 --
---   1. Kolom `nomor` boleh kosong. Pengajuan e-wallet tidak punya nomor
---      tujuan — nomornya ditanyakan admin lewat WhatsApp — dan memaksa
---      kolom ini terisi hanya akan membuat jalur itu menyimpan nilai
---      palsu seperti "0" atau "-", yang nanti terbaca seolah-olah nomor
---      sungguhan.
+-- HASIL AKHIRNYA cuma satu: kolom `nomor` boleh kosong. Kolom
+-- `wa_dibuka_pada` ditambahkan lalu dibuang lagi di berkas yang sama,
+-- sebab jalur WhatsApp sempat dipakai sebentar lalu diganti — e-wallet
+-- kini menanyakan nomor teleponnya langsung di formulir.
 --
---   2. Kolom baru `wa_dibuka_pada`, menandai kapan mahasiswa membuka
---      chat WhatsApp-nya. Tanpa penanda ini admin tidak bisa membedakan
---      "menunggu dihubungi" dari "mahasiswanya belum menghubungi sama
---      sekali", padahal yang pertama menunggu admin dan yang kedua
---      menunggu mahasiswanya.
+-- Keduanya tetap dijalankan berurutan, tidak disederhanakan menjadi
+-- "tidak melakukan apa-apa", supaya basis data yang sudah terlanjur
+-- menjalankan versi sebelumnya berakhir sama persis dengan yang baru
+-- menjalankannya sekarang.
 --
 -- CARA MENJALANKAN (tanpa Terminal)
 --   1. cPanel > phpMyAdmin
@@ -22,7 +19,7 @@
 --      Jangan dilewati: kalau yang terpilih masih information_schema atau
 --      belum ada yang terpilih, tabel-tabelnya tidak akan ditemukan.
 --   3. Tab "SQL", tempel SELURUH isi berkas ini, tekan "Go"
---   4. Periksa hasil kedua pemeriksaan di bagian akhir
+--   4. Periksa hasil ketiga pemeriksaan di bagian akhir
 --
 -- Aman dijalankan ulang: perubahannya diperiksa dulu sebelum dikerjakan,
 -- jadi menjalankannya dua kali tidak menimbulkan galat.
@@ -87,7 +84,38 @@ DEALLOCATE PREPARE jalankan;
 
 
 -- ---------------------------------------------------------------------
--- 3. Catat migrasinya supaya `artisan migrate` tidak mengulanginya
+-- 3. Buang kembali kolom wa_dibuka_pada
+--
+-- Jalur WhatsApp untuk pencairan e-wallet dihapus: e-wallet kini
+-- menanyakan nomor teleponnya langsung di formulir, sama seperti bank
+-- menanyakan nomor rekening, jadi tidak ada lagi yang perlu ditanyakan
+-- lewat chat.
+--
+-- Kolomnya tetap ditambahkan di bagian 2 lalu dibuang di sini, bukan
+-- dihapus dari berkas ini, supaya urutannya sama persis dengan urutan
+-- migrasi Laravel — kalau tidak, basis data yang sudah menjalankan
+-- bagian 2 akan berbeda isi dari yang baru menjalankannya sekarang.
+-- ---------------------------------------------------------------------
+SET @masih_ada := (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'pengajuan_cashback'
+      AND column_name = 'wa_dibuka_pada'
+);
+
+SET @sql := IF(
+    @masih_ada = 1,
+    'ALTER TABLE `pengajuan_cashback` DROP COLUMN `wa_dibuka_pada`',
+    'DO 0'
+);
+
+PREPARE jalankan FROM @sql;
+EXECUTE jalankan;
+DEALLOCATE PREPARE jalankan;
+
+
+-- ---------------------------------------------------------------------
+-- 4. Catat migrasinya supaya `artisan migrate` tidak mengulanginya
 --
 -- Nomor batch-nya diambil dari batch tertinggi yang ada ditambah satu,
 -- sama seperti yang dilakukan Laravel sendiri.
@@ -103,6 +131,7 @@ INSERT INTO `migrations` (`migration`, `batch`)
 SELECT baru.m, @batch FROM (
               SELECT '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback' AS m
     UNION ALL SELECT '2026_11_29_000002_add_wa_dibuka_to_pengajuan_cashback'
+    UNION ALL SELECT '2026_11_29_000003_drop_wa_dibuka_from_pengajuan_cashback'
 ) AS baru
 WHERE NOT EXISTS (
     SELECT 1 FROM `migrations` AS m2 WHERE m2.`migration` = baru.m
@@ -110,7 +139,7 @@ WHERE NOT EXISTS (
 
 
 -- ---------------------------------------------------------------------
--- 4. Periksa hasilnya
+-- 5. Periksa hasilnya
 --
 -- Dua pernyataan terpisah, bukan satu UNION, dan tanpa menyentuh
 -- information_schema.
@@ -126,18 +155,19 @@ WHERE NOT EXISTS (
 -- di basis data sendiri. Jangan digabung lagi dengan information_schema.
 -- ---------------------------------------------------------------------
 
--- 4a. Kolom `nomor` harus menunjukkan Null = YES.
+-- 5a. Kolom `nomor` harus menunjukkan Null = YES.
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'nomor';
 
--- 4b. Harus muncul satu baris: kolom wa_dibuka_pada, timestamp, Null = YES.
+-- 5b. Harus KOSONG: kolom wa_dibuka_pada sudah dibuang lagi di bagian 3.
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'wa_dibuka_pada';
 
--- 4c. Harus menunjukkan 2. Kalau kurang, bagian 3 belum berjalan.
+-- 5c. Harus menunjukkan 3. Kalau kurang, bagian 4 belum berjalan.
 SELECT COUNT(*) AS migrasi_tercatat
 FROM `migrations`
 WHERE `migration` IN (
     '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback',
-    '2026_11_29_000002_add_wa_dibuka_to_pengajuan_cashback'
+    '2026_11_29_000002_add_wa_dibuka_to_pengajuan_cashback',
+    '2026_11_29_000003_drop_wa_dibuka_from_pengajuan_cashback'
 );
 
 

@@ -17,7 +17,6 @@ class PengajuanCashback extends Model
         'user_id', 'tahun_ajar_id', 'metode', 'penyedia', 'nomor', 'atas_nama',
         'catatan', 'jumlah', 'status', 'catatan_admin', 'bukti_path', 'bukti_nama',
         'diverifikasi_oleh', 'diverifikasi_pada', 'dibayar_oleh', 'dibayar_pada',
-        'wa_dibuka_pada',
     ];
 
     protected function casts(): array
@@ -26,18 +25,13 @@ class PengajuanCashback extends Model
             'jumlah' => 'decimal:2',
             'diverifikasi_pada' => 'datetime',
             'dibayar_pada' => 'datetime',
-            'wa_dibuka_pada' => 'datetime',
         ];
     }
 
     /**
-     * Jalur pencairan. 'bank' jalur biasa; 'ewallet' untuk mahasiswa yang
-     * tidak punya rekening atas nama sendiri dan pencairannya diurus manual
-     * lewat WhatsApp.
-     *
-     * Dicatat supaya admin tahu pengajuan mana yang perlu ditangani manual —
-     * tanpa penanda ini, pengajuan e-wallet tidak bisa dibedakan dari
-     * pengajuan bank yang nomornya belum terisi.
+     * Jalur pencairan, dipilih mahasiswa. Keduanya setara dan sama-sama
+     * dicairkan langsung oleh admin; yang berbeda hanya nomor tujuannya —
+     * nomor rekening untuk bank, nomor telepon untuk e-wallet.
      */
     public const METODE_BANK = 'bank';
     public const METODE_EWALLET = 'ewallet';
@@ -48,7 +42,10 @@ class PengajuanCashback extends Model
         return [self::METODE_BANK, self::METODE_EWALLET];
     }
 
-    /** E-wallet yang dilayani untuk pencairan manual. */
+    /**
+     * E-wallet yang dilayani. Nomor tujuannya nomor telepon yang terdaftar di
+     * e-wallet itu, bukan nomor rekening.
+     */
     public static function daftarEwallet(): array
     {
         return config('pencairan.ewallet', []);
@@ -64,55 +61,10 @@ class PengajuanCashback extends Model
         return $this->isEwallet() ? 'E-Wallet' : 'Transfer Bank';
     }
 
-    /**
-     * Tautan WhatsApp berisi pesan siap kirim untuk pengajuan e-wallet.
-     *
-     * Dirakit di server, bukan di peramban: isinya memuat nama, NIM, dan prodi
-     * mahasiswa, dan merakitnya di sisi peramban berarti nilai-nilai itu harus
-     * disisipkan ke dalam skrip — satu tempat lagi yang bisa salah kutip.
-     *
-     * Dipakai dua kali: pada pesan sesudah pengajuan terkirim, dan pada baris
-     * riwayatnya. Keduanya memanggil metode yang sama supaya pesan yang
-     * diterima admin tidak pernah berbeda antara kedua tempat itu.
-     */
-    public function tautanWa(): string
+    /** Label isian nomor, yang berbeda arti pada tiap jalur. */
+    public function nomorLabel(): string
     {
-        return static::tautanWaUntuk($this->user, $this->penyedia);
-    }
-
-    /**
-     * Varian yang tidak butuh pengajuan tersimpan.
-     *
-     * Dipakai tombol di modal, yang harus sudah tahu tautannya sebelum
-     * pengajuannya dibuat: WhatsApp hanya boleh dibuka pada saat tombol
-     * ditekan — peramban memblokir jendela baru yang dibuka belakangan,
-     * setelah halaman berpindah.
-     */
-    public static function tautanWaUntuk(User $user, string $penyedia): string
-    {
-        $pesan = sprintf(
-            'Hai Admin UNSIA Story, saya %s, NIM %s, prodi %s, tidak memiliki akun bank '
-            . 'dengan atas nama pribadi saya, mohon kirimkan cashback pada e-wallet %s saya. '
-            . 'Terima kasih.',
-            $user->nama_lengkap,
-            $user->nim ?: '-',
-            $user->prodi->nama_prodi ?? '-',
-            $penyedia,
-        );
-
-        return 'https://wa.me/'.config('kontak.cashback.wa').'?text='.rawurlencode($pesan);
-    }
-
-    /**
-     * Apakah mahasiswa sudah membuka chat WhatsApp-nya.
-     *
-     * "Dibuka", bukan "terkirim": wa.me hanya membuka WhatsApp dengan pesan
-     * sudah terketik, dan tombol kirimnya tetap ditekan manusia di aplikasi
-     * yang tidak bisa kita pantau.
-     */
-    public function waSudahDibuka(): bool
-    {
-        return $this->wa_dibuka_pada !== null;
+        return $this->isEwallet() ? 'Nomor Telepon' : 'Nomor Rekening';
     }
 
     /**
@@ -294,21 +246,14 @@ class PengajuanCashback extends Model
     }
 
     /**
-     * "BCA 1234567890 a.n. Budi Santoso", atau untuk e-wallet
-     * "GoPay (nomor lewat WhatsApp) a.n. Budi Santoso".
+     * "BCA 1234567890 a.n. Budi Santoso", atau "DANA 081234567890 a.n. ...".
      *
-     * Nama tetap ditampilkan meski tidak lagi diketik mahasiswa: admin perlu
+     * Nama tetap ditampilkan meski tidak diketik mahasiswa: admin perlu
      * membacanya untuk mencocokkan dengan nama pemilik rekening sebenarnya.
-     *
-     * Pengajuan e-wallet memang tidak punya nomor — nomornya ditanyakan admin
-     * lewat WhatsApp. Keterangannya ditulis tegas, bukan dibiarkan kosong,
-     * supaya tidak terbaca seperti data yang hilang.
      */
     public function getTujuanAttribute(): string
     {
-        $nomor = $this->nomor ?: ($this->isEwallet() ? '(nomor lewat WhatsApp)' : '—');
-
-        return "{$this->penyedia} {$nomor} a.n. {$this->atas_nama}";
+        return "{$this->penyedia} {$this->nomor} a.n. {$this->atas_nama}";
     }
 
     public function getJumlahRupiahAttribute(): string

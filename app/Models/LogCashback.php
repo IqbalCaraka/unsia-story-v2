@@ -24,7 +24,6 @@ class LogCashback extends Model
         'dibayar' => 'Dibayar admin',
         'ditolak' => 'Ditolak admin',
         'dibatalkan' => 'Dibatalkan mahasiswa',
-        'wa_dibuka' => 'Chat WhatsApp dibuka mahasiswa',
     ];
 
     public function pengajuan(): BelongsTo

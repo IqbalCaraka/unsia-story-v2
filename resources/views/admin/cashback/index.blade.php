@@ -153,40 +153,17 @@
                             </td>
                             <td class="fw-semibold" data-label="Jumlah">{{ $p->jumlah_rupiah }}</td>
                             <td class="small">
-                                {{-- Pengajuan e-wallet ditandai mencolok, bukan dengan
-                                     lencana abu-abu seperti jalur bank: ia tidak punya
-                                     nomor tujuan dan harus diurus lewat WhatsApp, jadi
-                                     perbedaannya menentukan apa yang harus admin
-                                     lakukan — bukan sekadar keterangan tambahan. --}}
-                                <span class="badge {{ $p->isEwallet() ? 'bg-warning text-dark' : 'bg-light text-dark border' }} me-1">
-                                    {{ $p->isEwallet() ? 'E-Wallet · urus manual' : 'Bank' }}
+                                {{-- Jalurnya disebut, sebab ia menentukan ke mana
+                                     uangnya dikirim: nomor rekening bank atau nomor
+                                     telepon e-wallet. Angkanya sendiri mirip, jadi
+                                     tanpa penanda ini keduanya mudah tertukar. --}}
+                                <span class="badge {{ $p->isEwallet() ? 'bg-info-subtle text-info-emphasis' : 'bg-light text-dark border' }} me-1">
+                                    {{ $p->metodeLabel() }}
                                 </span>
-                                <strong>{{ $p->penyedia }}</strong>
-                                @if ($p->nomor)
-                                    {{ $p->nomor }}
-                                @elseif ($p->isEwallet())
-                                    <span class="text-muted">— nomor ditanyakan lewat WhatsApp</span>
-                                @endif
-                                <div class="text-muted">a.n. {{ $p->atas_nama }}</div>
-
-                                {{-- Membedakan "menunggu dihubungi" dari "mahasiswanya
-                                     belum menghubungi sama sekali". Keduanya terlihat
-                                     sama di daftar ini, padahal yang pertama menunggu
-                                     Anda dan yang kedua menunggu dia. --}}
-                                @if ($p->isEwallet())
-                                    <div class="mt-1">
-                                        @if ($p->waSudahDibuka())
-                                            <span class="badge bg-success-subtle text-success fw-normal">
-                                                <i class="fab fa-whatsapp me-1"></i>Chat dibuka
-                                                {{ \App\Support\Waktu::jam($p->wa_dibuka_pada) }}
-                                            </span>
-                                        @else
-                                            <span class="badge bg-danger-subtle text-danger fw-normal">
-                                                <i class="fab fa-whatsapp me-1"></i>Belum membuka chat
-                                            </span>
-                                        @endif
-                                    </div>
-                                @endif
+                                <strong>{{ $p->penyedia }}</strong> {{ $p->nomor }}
+                                <div class="text-muted">
+                                    {{ $p->nomorLabel() }} a.n. {{ $p->atas_nama }}
+                                </div>
 
                                 @if ($p->catatan)
                                     <div class="text-muted mt-1"><em>{{ $p->catatan }}</em></div>
