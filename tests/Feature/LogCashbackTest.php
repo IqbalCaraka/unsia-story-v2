@@ -102,6 +102,63 @@ class LogCashbackTest extends TestCase
     }
 
     /**
+     * Peringatan itu sendiri harus menunjukkan jalan keluarnya.
+     *
+     * Mahasiswa yang rekeningnya atas nama orang tua, atau belum punya
+     * rekening, berhenti tepat di situ: ia baru saja dibilangi rekeningnya
+     * akan ditolak, sementara pilihan e-wallet tersembunyi di balik tombol
+     * yang belum ia tekan. Tanpa petunjuk ini ia tidak punya alasan untuk
+     * menekannya.
+     */
+    public function test_peringatan_menunjukkan_jalan_keluar_ke_ewallet(): void
+    {
+        $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<div class="alert alert-danger.*?</div>\s*</div>\s*</div>#s', $html, $blok);
+
+        $this->assertNotEmpty($blok, 'Blok peringatan nama penerima tidak ditemukan');
+
+        // Diperiksa di dalam blok peringatannya: kalimat serupa juga ada di
+        // dalam modal, jadi asersi selebar halaman akan lolos meski petunjuk
+        // di sini dihapus.
+        $this->assertStringContainsString('beda nama, atau belum punya', $blok[0]);
+        $this->assertStringContainsString('boleh dibiarkan kosong', $blok[0]);
+        $this->assertStringContainsString('Kirim Pengajuan', $blok[0]);
+        $this->assertStringContainsString('Ajukan lewat E-Wallet', $blok[0]);
+
+        // E-wallet yang disebut harus yang benar-benar dilayani, bukan nama
+        // yang ditulis tetap lalu ketinggalan saat daftarnya berubah.
+        foreach (\App\Models\PengajuanCashback::daftarEwallet() as $ewallet) {
+            $this->assertStringContainsString($ewallet, $blok[0]);
+        }
+    }
+
+    /**
+     * Pilihan e-wallet memang bisa dicapai tanpa mengisi apa pun — tombol
+     * pembuka modal bertipe "button", jadi peramban tidak memvalidasi
+     * formulirnya. Petunjuk di atas bergantung pada hal itu: kalau tombolnya
+     * suatu saat diubah menjadi "submit", petunjuknya jadi bohong dan
+     * mahasiswa benar-benar terjegal isian bank yang kosong.
+     */
+    public function test_modal_bisa_dibuka_tanpa_mengisi_isian_bank(): void
+    {
+        $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<button[^>]*data-bs-target="\#konfirmasiCashback"[^>]*>#s', $html, $tombol);
+
+        $this->assertNotEmpty($tombol, 'Tombol pembuka modal tidak ditemukan');
+        $this->assertStringContainsString('type="button"', $tombol[0],
+            'Tombol pembuka modal harus bertipe button, kalau tidak isian bank yang '
+            .'kosong akan menjegal jalur e-wallet');
+    }
+
+    /**
      * Peringatannya harus berada SEBELUM isian bank.
      *
      * Ia syarat yang menentukan rekening mana yang boleh ditulis, jadi

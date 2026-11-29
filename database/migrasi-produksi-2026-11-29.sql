@@ -1,11 +1,20 @@
 -- =====================================================================
 -- Migrasi produksi 29 November 2026
 --
--- Satu perubahan saja: kolom `nomor` di tabel pengajuan_cashback boleh
--- kosong. Pengajuan lewat e-wallet tidak punya nomor tujuan — nomornya
--- ditanyakan admin lewat WhatsApp — dan memaksa kolom ini terisi hanya
--- akan membuat jalur itu menyimpan nilai palsu seperti "0" atau "-",
--- yang nanti terbaca admin seolah-olah nomor sungguhan.
+-- Dua perubahan pada tabel pengajuan_cashback, keduanya untuk jalur
+-- pencairan lewat e-wallet:
+--
+--   1. Kolom `nomor` boleh kosong. Pengajuan e-wallet tidak punya nomor
+--      tujuan — nomornya ditanyakan admin lewat WhatsApp — dan memaksa
+--      kolom ini terisi hanya akan membuat jalur itu menyimpan nilai
+--      palsu seperti "0" atau "-", yang nanti terbaca seolah-olah nomor
+--      sungguhan.
+--
+--   2. Kolom baru `wa_dibuka_pada`, menandai kapan mahasiswa membuka
+--      chat WhatsApp-nya. Tanpa penanda ini admin tidak bisa membedakan
+--      "menunggu dihubungi" dari "mahasiswanya belum menghubungi sama
+--      sekali", padahal yang pertama menunggu admin dan yang kedua
+--      menunggu mahasiswanya.
 --
 -- CARA MENJALANKAN (tanpa Terminal)
 --   1. cPanel > phpMyAdmin
@@ -50,7 +59,35 @@ DEALLOCATE PREPARE jalankan;
 
 
 -- ---------------------------------------------------------------------
--- 2. Catat migrasinya supaya `artisan migrate` tidak mengulanginya
+-- 2. Kolom baru pengajuan_cashback.wa_dibuka_pada
+--
+-- Namanya "dibuka", bukan "terkirim", dan itu disengaja: wa.me hanya
+-- membuka WhatsApp dengan pesan sudah terketik — tombol kirimnya tetap
+-- ditekan manusia, dan situs tidak punya cara mengetahui apakah itu
+-- terjadi. Menamainya "terkirim" akan membuat kita memercayai sesuatu
+-- yang tidak pernah diketahui.
+-- ---------------------------------------------------------------------
+SET @sudah_ada := (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'pengajuan_cashback'
+      AND column_name = 'wa_dibuka_pada'
+);
+
+SET @sql := IF(
+    @sudah_ada = 0,
+    'ALTER TABLE `pengajuan_cashback`
+       ADD COLUMN `wa_dibuka_pada` TIMESTAMP NULL DEFAULT NULL AFTER `bukti_nama`',
+    'DO 0'
+);
+
+PREPARE jalankan FROM @sql;
+EXECUTE jalankan;
+DEALLOCATE PREPARE jalankan;
+
+
+-- ---------------------------------------------------------------------
+-- 3. Catat migrasinya supaya `artisan migrate` tidak mengulanginya
 --
 -- Nomor batch-nya diambil dari batch tertinggi yang ada ditambah satu,
 -- sama seperti yang dilakukan Laravel sendiri.
@@ -64,7 +101,8 @@ SET @batch := (SELECT COALESCE(MAX(`batch`), 0) + 1 FROM `migrations`);
 
 INSERT INTO `migrations` (`migration`, `batch`)
 SELECT baru.m, @batch FROM (
-    SELECT '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback' AS m
+              SELECT '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback' AS m
+    UNION ALL SELECT '2026_11_29_000002_add_wa_dibuka_to_pengajuan_cashback'
 ) AS baru
 WHERE NOT EXISTS (
     SELECT 1 FROM `migrations` AS m2 WHERE m2.`migration` = baru.m
@@ -72,7 +110,7 @@ WHERE NOT EXISTS (
 
 
 -- ---------------------------------------------------------------------
--- 3. Periksa hasilnya
+-- 4. Periksa hasilnya
 --
 -- Dua pernyataan terpisah, bukan satu UNION, dan tanpa menyentuh
 -- information_schema.
@@ -88,13 +126,19 @@ WHERE NOT EXISTS (
 -- di basis data sendiri. Jangan digabung lagi dengan information_schema.
 -- ---------------------------------------------------------------------
 
--- 3a. Kolom `nomor` harus menunjukkan Null = YES.
+-- 4a. Kolom `nomor` harus menunjukkan Null = YES.
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'nomor';
 
--- 3b. Harus menunjukkan 1. Kalau 0, bagian 2 belum berjalan.
+-- 4b. Harus muncul satu baris: kolom wa_dibuka_pada, timestamp, Null = YES.
+SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'wa_dibuka_pada';
+
+-- 4c. Harus menunjukkan 2. Kalau kurang, bagian 3 belum berjalan.
 SELECT COUNT(*) AS migrasi_tercatat
 FROM `migrations`
-WHERE `migration` = '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback';
+WHERE `migration` IN (
+    '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback',
+    '2026_11_29_000002_add_wa_dibuka_to_pengajuan_cashback'
+);
 
 
 -- =====================================================================

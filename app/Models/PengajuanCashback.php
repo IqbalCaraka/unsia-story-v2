@@ -17,6 +17,7 @@ class PengajuanCashback extends Model
         'user_id', 'tahun_ajar_id', 'metode', 'penyedia', 'nomor', 'atas_nama',
         'catatan', 'jumlah', 'status', 'catatan_admin', 'bukti_path', 'bukti_nama',
         'diverifikasi_oleh', 'diverifikasi_pada', 'dibayar_oleh', 'dibayar_pada',
+        'wa_dibuka_pada',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class PengajuanCashback extends Model
             'jumlah' => 'decimal:2',
             'diverifikasi_pada' => 'datetime',
             'dibayar_pada' => 'datetime',
+            'wa_dibuka_pada' => 'datetime',
         ];
     }
 
@@ -75,8 +77,19 @@ class PengajuanCashback extends Model
      */
     public function tautanWa(): string
     {
-        $user = $this->user;
+        return static::tautanWaUntuk($this->user, $this->penyedia);
+    }
 
+    /**
+     * Varian yang tidak butuh pengajuan tersimpan.
+     *
+     * Dipakai tombol di modal, yang harus sudah tahu tautannya sebelum
+     * pengajuannya dibuat: WhatsApp hanya boleh dibuka pada saat tombol
+     * ditekan — peramban memblokir jendela baru yang dibuka belakangan,
+     * setelah halaman berpindah.
+     */
+    public static function tautanWaUntuk(User $user, string $penyedia): string
+    {
         $pesan = sprintf(
             'Hai Admin UNSIA Story, saya %s, NIM %s, prodi %s, tidak memiliki akun bank '
             . 'dengan atas nama pribadi saya, mohon kirimkan cashback pada e-wallet %s saya. '
@@ -84,10 +97,22 @@ class PengajuanCashback extends Model
             $user->nama_lengkap,
             $user->nim ?: '-',
             $user->prodi->nama_prodi ?? '-',
-            $this->penyedia,
+            $penyedia,
         );
 
         return 'https://wa.me/'.config('kontak.cashback.wa').'?text='.rawurlencode($pesan);
+    }
+
+    /**
+     * Apakah mahasiswa sudah membuka chat WhatsApp-nya.
+     *
+     * "Dibuka", bukan "terkirim": wa.me hanya membuka WhatsApp dengan pesan
+     * sudah terketik, dan tombol kirimnya tetap ditekan manusia di aplikasi
+     * yang tidak bisa kita pantau.
+     */
+    public function waSudahDibuka(): bool
+    {
+        return $this->wa_dibuka_pada !== null;
     }
 
     /**

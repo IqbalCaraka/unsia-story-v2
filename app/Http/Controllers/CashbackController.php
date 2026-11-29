@@ -47,6 +47,16 @@ class CashbackController extends Controller
             'daftarBank' => PengajuanCashback::daftarBank(),
             'bankLainnya' => PengajuanCashback::bankLainnya(),
             'daftarEwallet' => PengajuanCashback::daftarEwallet(),
+            // Tautan WhatsApp untuk tiap e-wallet, disiapkan sejak halaman
+            // dirender. Tombol di modal harus sudah memegangnya pada saat
+            // ditekan: peramban memblokir jendela baru yang dibuka belakangan,
+            // setelah halaman berpindah — jadi tidak bisa menunggu sampai
+            // pengajuannya tersimpan.
+            'tautanWaEwallet' => collect(PengajuanCashback::daftarEwallet())
+                ->mapWithKeys(fn (string $e) => [
+                    $e => PengajuanCashback::tautanWaUntuk($user, $e),
+                ])
+                ->all(),
         ]);
     }
 
@@ -185,21 +195,77 @@ class CashbackController extends Controller
         );
 
         if ($pengajuan->isEwallet()) {
-            // Pengajuannya sudah tercatat, jadi admin tahu siapa yang meminta
-            // lewat e-wallet walaupun pesan WhatsApp-nya tidak pernah dikirim.
-            // Tautannya dititipkan ke sesi supaya tombolnya bisa ditampilkan
-            // besar di halaman berikutnya, bukan sekadar disebut di kalimat.
+            // Tombolnya sudah membuka WhatsApp di tab lain sebelum formulir
+            // ini terkirim, dan mengabarkannya lewat isian tersembunyi. Tanpa
+            // kabar itu pembukaannya tidak terlacak sama sekali, sebab yang
+            // terjadi di tab WhatsApp tidak pernah sampai ke server.
+            if ($request->boolean('wa_dibuka')) {
+                $this->tandaiWaDibuka($pengajuan);
+
+                return redirect()->route('cashback.index')
+                    ->with('success', 'Pengajuan cashback lewat ' . $pengajuan->penyedia
+                        . ' sudah tercatat, dan chat WhatsApp sudah dibuka di tab lain. '
+                        . 'Jangan lupa menekan kirim di WhatsApp — tanpa itu admin belum '
+                        . 'menerima permintaan Anda.');
+            }
+
+            // Pengajuannya tetap tercatat, jadi admin tahu siapa yang meminta
+            // lewat e-wallet walaupun chat-nya tidak pernah dibuka. Tautannya
+            // dititipkan ke sesi supaya tombolnya bisa ditampilkan besar di
+            // halaman berikutnya, bukan sekadar disebut di kalimat.
             return redirect()->route('cashback.index')
                 ->with('success', 'Pengajuan cashback lewat ' . $pengajuan->penyedia
                     . ' sudah tercatat. Satu langkah lagi: kirim pesan ke admin lewat WhatsApp '
                     . 'agar nomor ' . $pengajuan->penyedia . ' Anda bisa ditanyakan.')
-                ->with('waCashback', $pengajuan->tautanWa());
+                ->with('waCashback', route('cashback.wa', $pengajuan->id));
         }
 
         return redirect()->route('cashback.index')->with('success',
             'Pengajuan cashback terkirim dan menunggu verifikasi admin. '
             . 'Perlu diingat, biaya transfer ditanggung penerima sehingga jumlah yang masuk '
             . 'sedikit lebih kecil dari ' . $periode->nominal_rupiah . '.');
+    }
+
+    /**
+     * Menandai chat WhatsApp sudah dibuka, lalu meneruskan ke WhatsApp.
+     *
+     * Penandaannya dikerjakan di server, bukan dengan skrip di peramban,
+     * supaya tombol ini tetap bekerja seutuhnya tanpa JavaScript — dan supaya
+     * yang tercatat benar-benar permintaan yang sampai ke server, bukan
+     * sekadar klik yang mungkin tidak berujung ke mana-mana.
+     */
+    public function bukaWa(PengajuanCashback $cashback)
+    {
+        abort_unless($cashback->user_id === Auth::id(), 403);
+        abort_unless($cashback->isEwallet(), 404);
+
+        $this->tandaiWaDibuka($cashback);
+
+        // away(), bukan to(): tujuannya di luar situs ini, dan redirect
+        // bawaan Laravel menolak host asing.
+        return redirect()->away($cashback->tautanWa());
+    }
+
+    /**
+     * Dicatat sekali saja, pada pembukaan pertama.
+     *
+     * Yang berguna bagi admin adalah "sejak kapan mahasiswa ini tahu harus
+     * menghubungi", bukan kapan terakhir ia menekan tombolnya — menimpanya
+     * tiap kali justru menghapus informasi itu.
+     */
+    private function tandaiWaDibuka(PengajuanCashback $cashback): void
+    {
+        if ($cashback->waSudahDibuka()) {
+            return;
+        }
+
+        $cashback->forceFill(['wa_dibuka_pada' => now()])->save();
+
+        LogCashback::catat(
+            $cashback, 'wa_dibuka', $cashback->user_id,
+            $cashback->status, $cashback->status,
+            'Chat dibuka untuk pencairan lewat ' . $cashback->penyedia,
+        );
     }
 
     public function batal(PengajuanCashback $cashback)

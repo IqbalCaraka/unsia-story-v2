@@ -143,6 +143,25 @@
                                 @endif
                                 <div class="text-muted">a.n. {{ $p->atas_nama }}</div>
 
+                                {{-- Membedakan "menunggu dihubungi" dari "mahasiswanya
+                                     belum menghubungi sama sekali". Keduanya terlihat
+                                     sama di daftar ini, padahal yang pertama menunggu
+                                     Anda dan yang kedua menunggu dia. --}}
+                                @if ($p->isEwallet())
+                                    <div class="mt-1">
+                                        @if ($p->waSudahDibuka())
+                                            <span class="badge bg-success-subtle text-success fw-normal">
+                                                <i class="fab fa-whatsapp me-1"></i>Chat dibuka
+                                                {{ $p->wa_dibuka_pada->format('d M Y H:i') }}
+                                            </span>
+                                        @else
+                                            <span class="badge bg-danger-subtle text-danger fw-normal">
+                                                <i class="fab fa-whatsapp me-1"></i>Belum membuka chat
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
+
                                 @if ($p->catatan)
                                     <div class="text-muted mt-1"><em>{{ $p->catatan }}</em></div>
                                 @endif

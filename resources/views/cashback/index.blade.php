@@ -60,10 +60,15 @@
                 sudah tertulis, Anda hanya perlu menekan kirim di WhatsApp.
             </div>
         </div>
-        <a href="{{ session('waCashback') }}" target="_blank" rel="noopener"
-           class="btn btn-success flex-shrink-0">
-            <i class="fab fa-whatsapp me-1"></i>Kirim Pesan ke Admin
-        </a>
+        {{-- Lewat formulir, bukan tautan biasa: server menandai chat-nya sudah
+             dibuka lalu meneruskan ke WhatsApp. Dengan begitu statusnya tetap
+             tercatat meski jendela WhatsApp tadi diblokir peramban. --}}
+        <form action="{{ session('waCashback') }}" method="POST" target="_blank" class="flex-shrink-0">
+            @csrf
+            <button type="submit" class="btn btn-success">
+                <i class="fab fa-whatsapp me-1"></i>Kirim Pesan ke Admin
+            </button>
+        </form>
     </div>
 @endif
 
@@ -155,9 +160,24 @@
                                      style="font-size: 1.05rem; letter-spacing: .3px;">
                                     {{ $namaPenerima }}
                                 </div>
-                                <div class="small mt-2 mb-0">
+                                <div class="small mt-2 mb-2">
                                     Rekening atas nama orang lain akan ditolak saat diverifikasi.
                                     Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
+                                </div>
+
+                                {{-- Jalan keluarnya disebut DI SINI, bukan hanya di dalam
+                                     modal. Mahasiswa yang rekeningnya atas nama orang tua
+                                     atau belum punya rekening akan berhenti di isian bank
+                                     ini dan tidak berani menekan apa pun — ia tidak tahu
+                                     bahwa pilihan e-wallet menunggu di langkah berikutnya,
+                                     dan dari sini pilihan itu tidak kelihatan sama sekali. --}}
+                                <div class="bg-white text-dark rounded px-3 py-2 small">
+                                    <strong>Nomor rekening Anda beda nama, atau belum punya
+                                    rekening?</strong>
+                                    Isian bank di bawah boleh dibiarkan kosong. Langsung tekan
+                                    <strong>Kirim Pengajuan</strong>, lalu pada jendela yang
+                                    muncul pilih <strong>Ajukan lewat E-Wallet</strong>
+                                    ({{ implode(' atau ', $daftarEwallet) }}).
                                 </div>
                             </div>
                         </div>
@@ -281,9 +301,26 @@
                                      diurus manual, jadi mahasiswa perlu tahu bahwa
                                      yang ia lihat bukan pengajuan bank biasa. --}}
                                 @if ($p->isEwallet())
-                                    <span class="badge bg-light text-muted fw-normal mt-1">
-                                        <i class="fas fa-wallet me-1"></i>{{ $p->metodeLabel() }}
-                                    </span>
+                                    <div class="mt-1 d-flex flex-wrap gap-1">
+                                        <span class="badge bg-light text-muted fw-normal">
+                                            <i class="fas fa-wallet me-1"></i>{{ $p->metodeLabel() }}
+                                        </span>
+
+                                        {{-- Status chat ditampilkan ke mahasiswa juga, bukan
+                                             hanya ke admin: selama ia belum membuka chat,
+                                             pengajuannya tidak bisa diproses, dan ia perlu
+                                             tahu bahwa bola masih di tangannya. --}}
+                                        @if ($p->waSudahDibuka())
+                                            <span class="badge bg-success-subtle text-success fw-normal">
+                                                <i class="fab fa-whatsapp me-1"></i>Chat sudah dibuka
+                                                {{ $p->wa_dibuka_pada->format('d M Y') }}
+                                            </span>
+                                        @else
+                                            <span class="badge bg-danger-subtle text-danger fw-normal">
+                                                <i class="fab fa-whatsapp me-1"></i>Chat belum dibuka
+                                            </span>
+                                        @endif
+                                    </div>
                                 @endif
                             </div>
                             <span class="badge bg-{{ $p->statusWarna() }} {{ $p->statusWarna() === 'warning' ? 'text-dark' : '' }}">
@@ -311,10 +348,14 @@
                                      mahasiswa yang melewatkan pesan sesudah mengajukan
                                      harus tetap bisa mengirimnya dari sini. --}}
                                 @if ($p->isEwallet() && $p->isMenunggu())
-                                    <a href="{{ $p->tautanWa() }}" target="_blank" rel="noopener"
-                                       class="btn btn-sm btn-outline-success">
-                                        <i class="fab fa-whatsapp me-1"></i>Kirim Pesan
-                                    </a>
+                                    <form action="{{ route('cashback.wa', $p->id) }}" method="POST"
+                                          target="_blank">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="fab fa-whatsapp me-1"></i>
+                                            {{ $p->waSudahDibuka() ? 'Buka Chat Lagi' : 'Kirim Pesan' }}
+                                        </button>
+                                    </form>
                                 @endif
 
                                 @if ($p->isDibayar() && $p->bukti_path)
@@ -477,26 +518,36 @@
                          tetap tercatat di basis data, jadi admin tahu siapa yang perlu
                          ditangani manual walaupun pesan WhatsApp-nya tidak pernah
                          terkirim. --}}
-                    <div class="border-top pt-3">
-                        <div class="small fw-semibold mb-1">
+                    <div class="border rounded bg-light p-3">
+                        <div class="small fw-bold mb-1">
                             Tidak punya rekening bank atas nama sendiri?
                         </div>
                         <p class="small text-muted mb-2">
                             Kalau Anda tidak punya rekening, atau rekening Anda atas nama
-                            orang lain, ajukan lewat e-wallet. Admin akan menghubungi Anda
-                            untuk menanyakan nomornya.
+                            orang lain, pilih jalur ini — isian bank tadi tidak dipakai.
+                            Admin akan menghubungi Anda untuk menanyakan nomor e-wallet-nya.
                         </p>
 
+                        {{-- Tombol kirimnya ada di footer, sejajar dengan tombol jalur
+                             bank — dua pilihan yang setara memang pantas tampil
+                             berdampingan. Yang tinggal di sini hanya pilihan
+                             e-wallet-nya, karena ia bagian dari penjelasan. --}}
                         <form id="formEwallet" action="{{ route('cashback.store') }}" method="POST">
                             @csrf
                             <input type="hidden" name="metode" value="ewallet">
 
-                            <div class="d-flex gap-3 mb-2">
+                            {{-- Diisi skrip saat WhatsApp berhasil dibuka. Tanpa kabar
+                                 ini pembukaannya tidak terlacak sama sekali: apa pun
+                                 yang terjadi di tab WhatsApp tidak sampai ke server. --}}
+                            <input type="hidden" name="wa_dibuka" id="waDibuka" value="0">
+
+                            <div class="d-flex gap-3">
                                 @foreach ($daftarEwallet as $i => $ewallet)
                                     <div class="form-check">
                                         <input class="form-check-input" type="radio"
                                                name="penyedia" id="ewallet{{ $i }}"
                                                value="{{ $ewallet }}" {{ $i === 0 ? 'checked' : '' }}
+                                               data-wa="{{ $tautanWaEwallet[$ewallet] }}"
                                                required>
                                         <label class="form-check-label small" for="ewallet{{ $i }}">
                                             {{ $ewallet }}
@@ -504,24 +555,33 @@
                                     </div>
                                 @endforeach
                             </div>
-
-                            <button type="submit" class="btn btn-sm btn-outline-success w-100">
-                                <i class="fab fa-whatsapp me-1"></i>Ajukan lewat E-Wallet
-                            </button>
                         </form>
                     </div>
                 </div>
 
                 <div class="modal-footer d-block">
-                    <div class="small text-muted mb-2">
-                        Punya rekening bank atas nama sendiri? Lanjutkan dengan nomor
-                        rekening yang sudah Anda isi.
-                    </div>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-light flex-shrink-0" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" form="formCashback" class="btn btn-gold flex-grow-1">
+                    {{-- Dua jalur, dua tombol sejajar. Yang jalur bank diberi warna
+                         utama karena itu jalur yang dipakai hampir semua orang;
+                         yang e-wallet tetap sama menonjolnya, bukan tersembunyi
+                         sebagai tautan kecil. --}}
+                    <div class="d-flex gap-2 mb-2">
+                        <button type="submit" form="formEwallet" id="tombolAjukanEwallet"
+                                class="btn btn-outline-success flex-fill">
+                            <i class="fab fa-whatsapp me-1"></i>Ajukan lewat E-Wallet
+                        </button>
+                        <button type="submit" form="formCashback" id="tombolAjukanBank"
+                                class="btn btn-gold flex-fill">
                             <i class="fas fa-paper-plane me-1"></i>Lanjutkan dengan Nomor Rekening
                         </button>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="small text-muted">
+                            WhatsApp akan terbuka dengan pesan yang sudah tertulis.
+                            Anda tinggal menekan kirim.
+                        </span>
+                        <button type="button" class="btn btn-sm btn-light flex-shrink-0"
+                                data-bs-dismiss="modal">Batal</button>
                     </div>
                 </div>
             </div>
@@ -712,6 +772,78 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         gambar('');
+    });
+});
+
+// Membuka WhatsApp pada saat tombol e-wallet ditekan.
+//
+// Harus saat itu juga, bukan setelah pengajuannya tersimpan: peramban hanya
+// mengizinkan jendela baru yang dibuka sebagai akibat langsung dari tindakan
+// pengguna. Menunggu sampai halaman berpindah akan membuat jendelanya
+// diblokir diam-diam, dan mahasiswa mengira tidak terjadi apa-apa.
+//
+// Karena itu tautannya sudah disiapkan untuk tiap e-wallet sejak halaman
+// dirender, menempel pada pilihannya masing-masing.
+document.addEventListener('DOMContentLoaded', function () {
+    var tombol = document.getElementById('tombolAjukanEwallet');
+    var penanda = document.getElementById('waDibuka');
+
+    if (! tombol || ! penanda) return;
+
+    tombol.addEventListener('click', function () {
+        var terpilih = document.querySelector('input[name="penyedia"][type="radio"]:checked');
+
+        if (! terpilih || ! terpilih.dataset.wa) return;
+
+        var jendela = window.open(terpilih.dataset.wa, '_blank');
+
+        // Diberi tahu ke server hanya kalau jendelanya benar-benar terbuka.
+        // Kalau diblokir, pengajuannya tetap tersimpan dan halaman berikutnya
+        // menampilkan tombol WhatsApp yang bisa ditekan manual — status
+        // "sudah dibuka" tidak boleh dicatat untuk sesuatu yang tidak terjadi.
+        if (jendela) {
+            penanda.value = '1';
+        }
+    });
+});
+
+// Modal ditutup lebih dulu kalau isian banknya belum lengkap.
+//
+// Tanpa ini mahasiswa menemui jalan buntu yang tidak bisa ia pahami: peramban
+// menolak mengirim formulir dan menyorot isian yang kosong, tetapi isian itu
+// berada di belakang modal — jadi pesannya tidak terlihat dan tombolnya
+// seolah-olah tidak berfungsi. Sering terjadi pada orang yang membuka modal
+// dengan isian bank masih kosong karena hendak memakai jalur e-wallet, lalu
+// salah menekan tombol.
+document.addEventListener('DOMContentLoaded', function () {
+    var tombol = document.getElementById('tombolAjukanBank');
+    var formulir = document.getElementById('formCashback');
+    var modalEl = document.getElementById('konfirmasiCashback');
+
+    if (! tombol || ! formulir || ! modalEl) return;
+
+    tombol.addEventListener('click', function (e) {
+        // Lengkap: biarkan terkirim seperti biasa.
+        if (formulir.checkValidity()) return;
+
+        e.preventDefault();
+
+        var modal = window.bootstrap && window.bootstrap.Modal.getInstance(modalEl);
+
+        if (! modal) {
+            formulir.reportValidity();
+            return;
+        }
+
+        // Pesannya ditampilkan setelah modal benar-benar tertutup, bukan
+        // bersamaan: kalau dipanggil sekarang, pesannya muncul di balik
+        // lapisan modal yang masih memudar.
+        modalEl.addEventListener('hidden.bs.modal', function sekali() {
+            modalEl.removeEventListener('hidden.bs.modal', sekali);
+            formulir.reportValidity();
+        });
+
+        modal.hide();
     });
 });
 

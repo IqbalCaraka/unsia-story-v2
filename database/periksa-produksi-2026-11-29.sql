@@ -24,11 +24,17 @@
 SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'nomor';
 
 
--- 2. Migrasi yang sudah tercatat, lima terbaru.
+-- 2. Kolom `wa_dibuka_pada` harus muncul, bertipe timestamp, Null = YES.
 --
---    Baris '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback'
---    harus ada, dan hanya SATU kali. Kalau muncul dua kali, hapus salah
---    satunya lewat tab Browse pada tabel `migrations`.
+--    Tidak muncul sama sekali -> belum; jalankan migrasi-produksi-...sql.
+SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'wa_dibuka_pada';
+
+
+-- 3. Migrasi yang sudah tercatat, lima terbaru.
+--
+--    Kedua baris 2026_11_29_000001 dan 2026_11_29_000002 harus ada, dan
+--    masing-masing hanya SATU kali. Kalau ada yang muncul dua kali, hapus
+--    salah satunya lewat tab Browse pada tabel `migrations`.
 SELECT `id`, `migration`, `batch`
 FROM `migrations`
 ORDER BY `id` DESC

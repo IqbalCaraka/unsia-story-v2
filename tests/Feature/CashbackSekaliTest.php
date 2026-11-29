@@ -671,16 +671,12 @@ class CashbackSekaliTest extends TestCase
             ->post(route('cashback.store'), ['metode' => 'ewallet', 'penyedia' => 'GoPay'])
             ->assertSessionHas('waCashback');
 
-        $html = $this->actingAs($user)
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->actingAs($user)
             ->get(route('cashback.index'))
             ->assertStatus(200)
-            ->getContent();
-
-        $this->assertStringContainsString(
-            'https://wa.me/'.config('kontak.cashback.wa'),
-            $html,
-            'Riwayat pengajuan e-wallet harus memuat tombol kirim pesan'
-        );
+            ->assertSee(route('cashback.wa', $pengajuan->id), false);
     }
 
     /** Pengajuan bank tidak perlu — dan tidak boleh — menawarkan tombol itu. */
@@ -692,12 +688,176 @@ class CashbackSekaliTest extends TestCase
             ->post(route('cashback.store'), $this->dataPengajuan($this->ganjil))
             ->assertSessionMissing('waCashback');
 
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->actingAs($user)
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertDontSee(route('cashback.wa', $pengajuan->id), false);
+    }
+
+    // ---------- Status chat WhatsApp ----------
+
+    /**
+     * Pengajuan e-wallet tidak bisa diproses sampai admin tahu nomornya, dan
+     * nomor itu hanya didapat lewat chat. Tanpa penanda ini admin tidak bisa
+     * membedakan "menunggu dihubungi" dari "mahasiswanya belum menghubungi
+     * sama sekali" — padahal yang pertama menunggu admin, yang kedua
+     * menunggu mahasiswanya.
+     */
+    public function test_membuka_chat_menandai_pengajuan_dan_meneruskan_ke_whatsapp(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'DANA',
+        ]);
+
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->assertFalse($pengajuan->waSudahDibuka());
+
+        $this->actingAs($user)
+            ->post(route('cashback.wa', $pengajuan->id))
+            ->assertRedirect($pengajuan->tautanWa());
+
+        $this->assertTrue($pengajuan->fresh()->waSudahDibuka());
+    }
+
+    /**
+     * Dicatat sekali saja. Yang berguna bagi admin adalah sejak kapan
+     * mahasiswa tahu harus menghubungi, bukan kapan terakhir ia menekan
+     * tombolnya — menimpanya tiap kali justru menghapus informasi itu.
+     */
+    public function test_waktu_pembukaan_pertama_tidak_tertimpa(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'GoPay',
+        ]);
+
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $pertama = now()->subDays(3);
+        $pengajuan->forceFill(['wa_dibuka_pada' => $pertama])->save();
+
+        $this->actingAs($user)->post(route('cashback.wa', $pengajuan->id));
+
+        $this->assertSame(
+            $pertama->toDateTimeString(),
+            $pengajuan->fresh()->wa_dibuka_pada->toDateTimeString()
+        );
+    }
+
+    /**
+     * Tombol di modal membuka WhatsApp lebih dulu lalu mengabarkannya lewat
+     * isian tersembunyi. Tanpa kabar itu pembukaannya tidak terlacak sama
+     * sekali: apa pun yang terjadi di tab WhatsApp tidak sampai ke server.
+     */
+    public function test_pengajuan_yang_sekaligus_membuka_chat_langsung_ditandai(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'GoPay', 'wa_dibuka' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->assertTrue($pengajuan->waSudahDibuka());
+
+        // Tombol besar "kirim pesan" tidak ditawarkan lagi — chat-nya sudah
+        // terbuka, dan menyuruhnya mengulang hanya membingungkan.
+        $this->assertNull(session('waCashback'));
+    }
+
+    public function test_pengajuan_tanpa_membuka_chat_belum_ditandai(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'GoPay',
+        ]);
+
+        $this->assertFalse(
+            PengajuanCashback::where('user_id', $user->id)->first()->waSudahDibuka()
+        );
+    }
+
+    public function test_status_chat_tampil_di_riwayat(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'GoPay',
+        ]);
+
+        $this->actingAs($user)->get(route('cashback.index'))
+            ->assertSee('Chat belum dibuka');
+
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+        $this->actingAs($user)->post(route('cashback.wa', $pengajuan->id));
+
+        $this->actingAs($user)->get(route('cashback.index'))
+            ->assertSee('Chat sudah dibuka')
+            ->assertDontSee('Chat belum dibuka');
+    }
+
+    public function test_chat_orang_lain_tidak_bisa_ditandai(): void
+    {
+        $pemilik = $this->mahasiswa();
+
+        $this->actingAs($pemilik)->post(route('cashback.store'), [
+            'metode' => 'ewallet', 'penyedia' => 'GoPay',
+        ]);
+
+        $pengajuan = PengajuanCashback::where('user_id', $pemilik->id)->first();
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.wa', $pengajuan->id))
+            ->assertForbidden();
+
+        $this->assertFalse($pengajuan->fresh()->waSudahDibuka());
+    }
+
+    /** Pengajuan bank tidak punya chat untuk dibuka. */
+    public function test_pengajuan_bank_tidak_punya_tombol_chat(): void
+    {
+        $user = $this->mahasiswa();
+
+        $this->actingAs($user)->post(route('cashback.store'), $this->dataPengajuan($this->ganjil));
+
+        $pengajuan = PengajuanCashback::where('user_id', $user->id)->first();
+
+        $this->actingAs($user)
+            ->post(route('cashback.wa', $pengajuan->id))
+            ->assertNotFound();
+    }
+
+    /**
+     * Tautan WhatsApp untuk tiap e-wallet sudah menempel pada pilihannya
+     * sejak halaman dirender. Tombolnya harus memegangnya pada saat ditekan:
+     * peramban memblokir jendela baru yang dibuka setelah halaman berpindah.
+     */
+    public function test_tautan_wa_menempel_pada_tiap_pilihan_ewallet(): void
+    {
+        $user = $this->mahasiswa();
+
         $html = $this->actingAs($user)
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->getContent();
 
-        $this->assertStringNotContainsString('wa.me/', $html);
+        foreach (PengajuanCashback::daftarEwallet() as $ewallet) {
+            $tautan = PengajuanCashback::tautanWaUntuk($user, $ewallet);
+
+            $this->assertStringContainsString(
+                'data-wa="'.e($tautan).'"',
+                $html,
+                "Pilihan {$ewallet} harus membawa tautan WhatsApp-nya sendiri"
+            );
+        }
     }
 
     /**
