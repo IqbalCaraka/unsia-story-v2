@@ -205,7 +205,7 @@
                                         <strong>{{ $pengajuanMenunggu->nim_baru }}</strong>
                                     </div>
                                     <div class="small text-muted mt-1">
-                                        Diajukan {{ $pengajuanMenunggu->created_at->format('d M Y H:i') }}
+                                        Diajukan {{ \App\Support\Waktu::lengkap($pengajuanMenunggu->created_at) }}
                                     </div>
                                 </div>
 
@@ -274,7 +274,7 @@
                                 <tbody>
                                     @foreach ($riwayatPengajuan as $p)
                                         <tr>
-                                            <td class="text-muted">{{ $p->created_at->format('d M Y') }}</td>
+                                            <td class="text-muted">{{ \App\Support\Waktu::lengkap($p->created_at) }}</td>
                                             <td>{{ $p->nim_lama ?? '—' }} &rarr; <strong>{{ $p->nim_baru }}</strong></td>
                                             <td>
                                                 @if ($p->status === 'disetujui')

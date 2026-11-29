@@ -46,7 +46,7 @@
                                     <span class="badge bg-success">Contacted</span>
                                 @endif
                             </td>
-                            <td class="text-muted small" data-label="Masuk">{{ $cb->created_at->format('d M Y H:i') }}</td>
+                            <td class="text-muted small" data-label="Masuk">{{ \App\Support\Waktu::lengkap($cb->created_at) }}</td>
                             <td class="text-end pe-3 sel-aksi">
                                 @if ($cb->status === 'pending')
                                     <form action="{{ route('admin.callback.contacted', $cb->id) }}" method="POST" class="d-inline">

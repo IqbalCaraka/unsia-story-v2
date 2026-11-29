@@ -313,7 +313,7 @@
                                         @if ($p->waSudahDibuka())
                                             <span class="badge bg-success-subtle text-success fw-normal">
                                                 <i class="fab fa-whatsapp me-1"></i>Chat sudah dibuka
-                                                {{ $p->wa_dibuka_pada->format('d M Y') }}
+                                                {{ \App\Support\Waktu::jam($p->wa_dibuka_pada) }}
                                             </span>
                                         @else
                                             <span class="badge bg-danger-subtle text-danger fw-normal">
@@ -335,10 +335,14 @@
                         @endif
 
                         <div class="d-flex justify-content-between align-items-center">
+                            {{-- Sampai ke detik. Pengajuan cashback hanya boleh sekali,
+                                 jadi saat ada pertanyaan tentang urutan atau waktu
+                                 pengajuan, "29 Nov 2026" saja tidak cukup untuk
+                                 menjawabnya. --}}
                             <small class="text-muted">
-                                Diajukan {{ $p->created_at->format('d M Y') }}
+                                Diajukan {{ \App\Support\Waktu::lengkap($p->created_at) }}
                                 @if ($p->dibayar_pada)
-                                    · dibayar {{ $p->dibayar_pada->format('d M Y') }}
+                                    · dibayar {{ \App\Support\Waktu::jam($p->dibayar_pada) }}
                                 @endif
                             </small>
 
@@ -400,7 +404,7 @@
                     <div>
                         <h6 class="modal-title fw-bold">Bukti Transfer</h6>
                         <small class="text-muted">
-                            {{ $p->jumlah_rupiah }} · {{ $p->dibayar_pada?->format('d M Y') }}
+                            {{ $p->jumlah_rupiah }} · {{ \App\Support\Waktu::jam($p->dibayar_pada) }}
                         </small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>

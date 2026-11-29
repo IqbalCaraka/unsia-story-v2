@@ -140,7 +140,17 @@
                                     {{ $p->user->nim ?? '—' }} · {{ $p->user->prodi->nama_prodi ?? '—' }}
                                 </small>
                             </td>
-                            <td class="small" data-label="Periode">{{ $p->tahunAjar->label }}</td>
+                            {{-- Waktu pengajuan sebelumnya tidak ditampilkan sama
+                                 sekali di sini, padahal itu yang menentukan mana yang
+                                 harus dikerjakan lebih dulu. Sampai ke detik, sebab
+                                 pengajuan yang masuk di hari yang sama tidak bisa
+                                 diurutkan hanya dengan tanggal. --}}
+                            <td class="small" data-label="Periode">
+                                {{ $p->tahunAjar->label }}
+                                <div class="text-muted" style="font-size: .8rem;">
+                                    Diajukan {{ \App\Support\Waktu::lengkap($p->created_at) }}
+                                </div>
+                            </td>
                             <td class="fw-semibold" data-label="Jumlah">{{ $p->jumlah_rupiah }}</td>
                             <td class="small">
                                 {{-- Pengajuan e-wallet ditandai mencolok, bukan dengan
@@ -168,7 +178,7 @@
                                         @if ($p->waSudahDibuka())
                                             <span class="badge bg-success-subtle text-success fw-normal">
                                                 <i class="fab fa-whatsapp me-1"></i>Chat dibuka
-                                                {{ $p->wa_dibuka_pada->format('d M Y H:i') }}
+                                                {{ \App\Support\Waktu::jam($p->wa_dibuka_pada) }}
                                             </span>
                                         @else
                                             <span class="badge bg-danger-subtle text-danger fw-normal">
@@ -209,7 +219,7 @@
                                         <i class="fas fa-file-invoice-dollar me-1"></i>Bukti
                                     </a>
                                     <div class="text-muted small mt-1 w-100">
-                                        {{ $p->dibayar_pada?->format('d M Y') }}
+                                        {{ \App\Support\Waktu::jam($p->dibayar_pada) }}
                                     </div>
                                 @else
                                     <span class="badge bg-danger">Ditolak</span>
@@ -254,6 +264,7 @@
                 <div class="modal-body">
                     <div class="alert alert-light border small">
                         <div><strong>{{ $p->user->nama ?? $p->user->name }}</strong> · {{ $p->tahunAjar->label }}</div>
+                        <div class="text-muted">Diajukan {{ \App\Support\Waktu::lengkap($p->created_at) }}</div>
                         <div class="mt-1">Transfer <strong>{{ $p->jumlah_rupiah }}</strong> ke:</div>
                         <div class="mt-1">{{ $p->tujuan }}</div>
                     </div>

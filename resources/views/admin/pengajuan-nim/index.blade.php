@@ -57,7 +57,7 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="text-muted small" data-label="Diajukan">{{ $p->created_at->format('d M Y') }}</td>
+                            <td class="text-muted small" data-label="Diajukan">{{ \App\Support\Waktu::lengkap($p->created_at) }}</td>
                             <td class="text-end pe-3 sel-aksi">
                                 @if ($p->isMenunggu())
                                     <form action="{{ route('admin.pengajuan-nim.setujui', $p->id) }}" method="POST"

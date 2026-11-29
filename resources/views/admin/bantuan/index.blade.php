@@ -115,7 +115,7 @@
                                     </select>
                                 </form>
                             </td>
-                            <td class="text-muted small" data-label="Masuk">{{ $p->created_at->format('d M Y H:i') }}</td>
+                            <td class="text-muted small" data-label="Masuk">{{ \App\Support\Waktu::lengkap($p->created_at) }}</td>
                             <td class="text-end pe-3 sel-aksi">
                                 <form action="{{ route('admin.bantuan.destroy', $p->id) }}" method="POST"
                                       class="d-inline" onsubmit="return confirm('Hapus pengajuan ini beserta berkasnya?')">
