@@ -9,9 +9,11 @@
 --
 -- CARA MENJALANKAN (tanpa Terminal)
 --   1. cPanel > phpMyAdmin
---   2. Pilih basis data unsia.my.id di panel kiri
+--   2. KLIK nama basis data unsia.my.id di panel kiri lebih dulu.
+--      Jangan dilewati: kalau yang terpilih masih information_schema atau
+--      belum ada yang terpilih, tabel-tabelnya tidak akan ditemukan.
 --   3. Tab "SQL", tempel SELURUH isi berkas ini, tekan "Go"
---   4. Periksa hasil SELECT di bagian akhir
+--   4. Periksa hasil kedua pemeriksaan di bagian akhir
 --
 -- Aman dijalankan ulang: perubahannya diperiksa dulu sebelum dikerjakan,
 -- jadi menjalankannya dua kali tidak menimbulkan galat.
@@ -72,16 +74,25 @@ WHERE NOT EXISTS (
 -- ---------------------------------------------------------------------
 -- 3. Periksa hasilnya
 --
--- Kedua baris harus menunjukkan 1.
+-- Dua pernyataan terpisah, bukan satu UNION, dan tanpa menyentuh
+-- information_schema.
+--
+-- Versi sebelumnya menggabungkan keduanya dengan UNION dan gagal dengan
+-- "#1109 Unknown table 'migrations' in information_schema". Penyebabnya
+-- bukan datanya: phpMyAdmin menambahkan LIMIT sendiri pada SELECT
+-- terakhir lalu menjalankannya ulang, dan basis data yang ia pakai
+-- disimpulkan dari klausa FROM pertama — yaitu information_schema, tempat
+-- tabel `migrations` memang tidak ada.
+--
+-- Karena itu pernyataan terakhir di berkas ini harus menunjuk tabel biasa
+-- di basis data sendiri. Jangan digabung lagi dengan information_schema.
 -- ---------------------------------------------------------------------
-SELECT 'nomor boleh kosong' AS pemeriksaan, COUNT(*) AS harus_1
-FROM information_schema.columns
-WHERE table_schema = DATABASE()
-  AND table_name = 'pengajuan_cashback'
-  AND column_name = 'nomor'
-  AND is_nullable = 'YES'
-UNION ALL
-SELECT 'migrasi tercatat', COUNT(*)
+
+-- 3a. Kolom `nomor` harus menunjukkan Null = YES.
+SHOW COLUMNS FROM `pengajuan_cashback` LIKE 'nomor';
+
+-- 3b. Harus menunjukkan 1. Kalau 0, bagian 2 belum berjalan.
+SELECT COUNT(*) AS migrasi_tercatat
 FROM `migrations`
 WHERE `migration` = '2026_11_29_000001_make_nomor_nullable_on_pengajuan_cashback';
 
