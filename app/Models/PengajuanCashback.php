@@ -29,22 +29,14 @@ class PengajuanCashback extends Model
     }
 
     /**
-     * Daftar bank yang bisa dipilih. Tambah atau kurangi di sini saja.
+     * Pencairan cashback hanya lewat transfer bank, jadi metodenya selalu ini.
      *
-     * @return array<int, string>
+     * Kolom `metode` tetap dipertahankan beserta nilai 'ewallet'-nya karena
+     * pengajuan lama masih memakainya dan riwayatnya harus tetap terbaca apa
+     * adanya; yang berubah hanya pilihan untuk pengajuan baru.
      */
-    /**
-     * Pencairan cashback hanya lewat e-wallet, jadi metodenya selalu ini.
-     *
-     * Kolom `metode` tetap dipertahankan beserta nilai 'bank'-nya karena
-     * pengajuan lama mungkin masih memakainya; yang berubah hanya pilihan
-     * untuk pengajuan baru.
-     */
-    public const METODE = 'ewallet';
+    public const METODE = 'bank';
 
-    /**
-     * @return array<int, string>
-     */
     /** Jenis berkas bukti yang bisa ditampilkan langsung di halaman. */
     private const GAMBAR = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -65,12 +57,6 @@ class PengajuanCashback extends Model
     public function buktiPdf(): bool
     {
         return $this->buktiEkstensi() === 'pdf';
-    }
-
-    /** E-wallet yang dilayani untuk pencairan cashback. */
-    public static function daftarEwallet(): array
-    {
-        return ['DANA', 'GoPay', 'ShopeePay'];
     }
 
     /**
@@ -126,23 +112,16 @@ class PengajuanCashback extends Model
     }
 
     /**
-     * Apakah nama pemilik rekening sama dengan nama mahasiswa.
+     * Nama pemilik rekening tidak lagi ditanyakan maupun dicocokkan.
      *
-     * Dibandingkan setelah dirapikan: huruf besar-kecil disamakan dan spasi
-     * ganda dipadatkan. Keduanya hanya soal cara menulis, bukan nama yang
-     * berbeda — "Budi  Santoso" dan "budi santoso" tetap orang yang sama.
-     *
-     * Selain itu dituntut sama persis, sesuai aturan yang berlaku: rekening
-     * e-wallet harus atas nama mahasiswa sendiri.
+     * Sebelumnya mahasiswa mengetiknya sendiri dan isiannya dibandingkan
+     * dengan nama di data akademik. Pemeriksaan itu menolak banyak pengajuan
+     * yang sebenarnya benar — nama di data akademik sering berbeda sedikit
+     * dari yang diingat orangnya — sementara penulisan yang cocok pun tidak
+     * membuktikan rekeningnya benar milik dia. Sekarang namanya langsung
+     * diambil dari data mahasiswa, dan kecocokan rekeningnya diperiksa admin
+     * saat akan mentransfer, satu-satunya saat hal itu memang bisa diketahui.
      */
-    public static function namaCocok(?string $atasNama, ?string $namaMahasiswa): bool
-    {
-        $rapikan = static fn (?string $n): string => mb_strtolower(
-            preg_replace('/\s+/', ' ', trim((string) $n))
-        );
-
-        return $rapikan($atasNama) !== '' && $rapikan($atasNama) === $rapikan($namaMahasiswa);
-    }
 
     public function log(): HasMany
     {
@@ -213,6 +192,9 @@ class PengajuanCashback extends Model
 
     /**
      * "BCA 1234567890 a.n. Budi Santoso"
+     *
+     * Nama tetap ditampilkan meski tidak lagi diketik mahasiswa: admin perlu
+     * membacanya untuk mencocokkan dengan nama pemilik rekening sebenarnya.
      */
     public function getTujuanAttribute(): string
     {

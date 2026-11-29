@@ -65,55 +65,61 @@
                             </div>
                         </div>
 
-                        {{-- Pencairan hanya lewat e-wallet, jadi tidak ada lagi pilihan
-                             metode: menanyakan sesuatu yang jawabannya cuma satu hanya
-                             menambah langkah tanpa memberi pilihan apa pun. --}}
+                        {{-- Pencairan hanya lewat transfer bank, jadi tidak ada lagi
+                             pilihan metode: menanyakan sesuatu yang jawabannya cuma
+                             satu hanya menambah langkah tanpa memberi pilihan apa pun. --}}
                         <div class="mb-3">
-                            <label for="penyedia" class="form-label fw-semibold">E-Wallet</label>
-                            <select class="form-select @error('penyedia') is-invalid @enderror"
-                                    id="penyedia" name="penyedia" required>
-                                <option value="">— Pilih —</option>
-                                @foreach ($daftarEwallet as $nama)
-                                    <option value="{{ $nama }}" {{ old('penyedia') === $nama ? 'selected' : '' }}>
-                                        {{ $nama }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <label for="penyedia" class="form-label fw-semibold">Nama Bank</label>
+                            {{-- Diisi bebas, bukan dipilih dari daftar: bank di Indonesia
+                                 ada ratusan termasuk BPD dan bank daerah, dan daftar
+                                 tertutup pasti ketinggalan — mahasiswa yang banknya tidak
+                                 tercantum lalu tidak bisa mengajukan sama sekali. --}}
+                            <input type="text" class="form-control @error('penyedia') is-invalid @enderror"
+                                   id="penyedia" name="penyedia" value="{{ old('penyedia') }}"
+                                   placeholder="Contoh: BCA, Mandiri, BRI, BNI, Bank Jateng"
+                                   maxlength="50" required>
                             @error('penyedia')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                            <div class="form-text">
-                                Pencairan hanya melalui {{ implode(', ', $daftarEwallet) }}.
-                            </div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="nomor" class="form-label fw-semibold">Nomor E-Wallet</label>
+                            <label for="nomor" class="form-label fw-semibold">Nomor Rekening</label>
                             {{-- inputmode hanya memunculkan papan angka di ponsel, ia tidak
                                  menghalangi pengetikan huruf. Penyaringnya ada di skrip
                                  bawah, dan aturan sebenarnya ditegakkan di server. --}}
-                            <input type="text" inputmode="numeric" autocomplete="tel"
+                            <input type="text" inputmode="numeric" autocomplete="off"
                                    class="form-control @error('nomor') is-invalid @enderror"
                                    id="nomor" name="nomor" value="{{ old('nomor') }}"
-                                   placeholder="08xxxxxxxxxx" maxlength="20" required
+                                   placeholder="1234567890" maxlength="20" required
                                    data-hanya-angka>
                             @error('nomor')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                            <div class="form-text">
-                                Nomor HP yang terdaftar di e-wallet tersebut. Angka saja.
-                            </div>
+                            <div class="form-text">Angka saja, tanpa spasi atau tanda hubung.</div>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="atas_nama" class="form-label fw-semibold">Atas Nama</label>
-                            <input type="text" class="form-control @error('atas_nama') is-invalid @enderror"
-                                   id="atas_nama" name="atas_nama" value="{{ old('atas_nama') }}" required>
-                            @error('atas_nama')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                            <div class="form-text">
-                                Harus sama dengan nama Anda sendiri. Pengajuan dengan nama berbeda akan ditolak.
+                        {{-- Nama pemilik rekening tidak lagi ditanyakan — ia pasti harus
+                             nama mahasiswa sendiri, jadi diambil langsung dari data
+                             pendaftaran. Tetapi justru karena tidak diketik, namanya
+                             harus terpampang mencolok: mahasiswa perlu melihat nama mana
+                             yang akan dicocokkan admin sebelum menulis rekeningnya,
+                             bukan baru tahu setelah pengajuannya ditolak. --}}
+                        <div class="alert alert-danger border-0 d-flex gap-2 mb-3">
+                            <i class="fas fa-triangle-exclamation mt-1"></i>
+                            <div>
+                                <div class="fw-bold">Rekening harus atas nama Anda sendiri.</div>
+                                <div class="small mb-2">
+                                    Pastikan nama bank dan nomor rekening di atas sesuai dengan nama ini:
+                                </div>
+                                <div class="bg-white text-dark rounded px-3 py-2 fw-bold text-center"
+                                     style="font-size: 1.05rem; letter-spacing: .3px;">
+                                    {{ $namaPenerima }}
+                                </div>
+                                <div class="small mt-2 mb-0">
+                                    Rekening atas nama orang lain akan ditolak saat diverifikasi.
+                                    Kalau nama di atas keliru, hubungi admin dulu sebelum mengajukan.
+                                </div>
                             </div>
                         </div>
 
@@ -136,8 +142,8 @@
                             <div>
                                 <strong>Biaya transfer ditanggung penerima.</strong>
                                 Cashback periode ini {{ $periode->nominal_rupiah }}, dan biaya
-                                transfer dipotong dari jumlah itu — jadi yang masuk ke e-wallet
-                                Anda sedikit lebih kecil, besarnya tergantung tarif penyedia.
+                                transfer dipotong dari jumlah itu — jadi yang masuk ke rekening
+                                Anda sedikit lebih kecil, besarnya tergantung tarif banknya.
                             </div>
                         </div>
 
@@ -319,12 +325,24 @@
                         <strong class="fs-5 text-success">{{ $periode->nominal_rupiah }}</strong>
                     </div>
 
+                    {{-- Diulang di sini, bukan hanya di formulir: ini kesempatan terakhir
+                         mahasiswa membatalkan sebelum pengajuannya terkirim, dan nama
+                         penerima adalah hal yang paling sering jadi sebab penolakan. --}}
+                    <div class="alert alert-danger border-0 small mb-2 d-flex gap-2">
+                        <i class="fas fa-triangle-exclamation mt-1"></i>
+                        <div>
+                            Rekening yang Anda tulis harus atas nama
+                            <strong>{{ $namaPenerima }}</strong>. Rekening atas nama orang
+                            lain akan ditolak saat diverifikasi.
+                        </div>
+                    </div>
+
                     <div class="alert alert-warning border-0 small mb-0 d-flex gap-2">
                         <i class="fas fa-circle-exclamation mt-1"></i>
                         <div>
                             <strong>Biaya transfer ditanggung penerima.</strong>
-                            Jumlah yang masuk ke e-wallet Anda sedikit lebih kecil dari
-                            {{ $periode->nominal_rupiah }}, besarnya tergantung tarif penyedia.
+                            Jumlah yang masuk ke rekening Anda sedikit lebih kecil dari
+                            {{ $periode->nominal_rupiah }}, besarnya tergantung tarif banknya.
                         </div>
                     </div>
                 </div>

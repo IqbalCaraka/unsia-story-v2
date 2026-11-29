@@ -51,54 +51,54 @@ class LogCashbackTest extends TestCase
     {
         return array_merge([
             'tahun_ajar_id' => $this->periode->id,
-            'metode' => 'ewallet',
-            'penyedia' => 'GoPay',
-            'nomor' => '081200000001',
-            'atas_nama' => 'Budi Santoso',
+            'metode' => 'bank',
+            'penyedia' => 'BCA',
+            'nomor' => '1234567890',
         ], $ganti);
     }
 
-    // ---------- Pencocokan nama ----------
+    // ---------- Nama penerima ----------
 
-    public function test_nama_rekening_harus_sama_dengan_nama_mahasiswa(): void
+    /**
+     * Nama pemilik rekening tidak lagi ditanyakan ke mahasiswa; ia diambil
+     * dari data pendaftaran. Kiriman form apa pun tidak boleh mengubahnya,
+     * kalau tidak mahasiswa bisa mengaku-aku nama orang lain.
+     */
+    public function test_nama_penerima_diambil_dari_data_mahasiswa(): void
     {
-        $this->actingAs($this->mahasiswa('Budi Santoso'))
+        $user = $this->mahasiswa('Budi Santoso');
+
+        $this->actingAs($user)
             ->post(route('cashback.store'), $this->data(['atas_nama' => 'Siti Aminah']))
-            ->assertSessionHasErrors('atas_nama');
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('pengajuan_cashback', 0);
-    }
-
-    public function test_nama_yang_disingkat_juga_ditolak(): void
-    {
-        $this->actingAs($this->mahasiswa('Budi Santoso'))
-            ->post(route('cashback.store'), $this->data(['atas_nama' => 'Budi S']))
-            ->assertSessionHasErrors('atas_nama');
+        $this->assertSame(
+            'Budi Santoso',
+            PengajuanCashback::where('user_id', $user->id)->value('atas_nama'),
+            'Nama penerima harus mengikuti data mahasiswa, bukan isian form'
+        );
     }
 
     /**
-     * Huruf besar-kecil dan spasi ganda hanya soal cara menulis, bukan nama
-     * yang berbeda — keduanya tidak boleh menjegal mahasiswa yang benar.
+     * Karena namanya tidak diketik sendiri, mahasiswa harus melihat nama mana
+     * yang akan dicocokkan admin — sebelum menulis rekeningnya, bukan setelah
+     * pengajuannya ditolak.
      */
-    public function test_beda_huruf_besar_dan_spasi_tetap_diterima(): void
+    public function test_formulir_memampang_nama_penerima(): void
     {
-        foreach (['budi santoso', 'BUDI SANTOSO', '  Budi   Santoso  '] as $tulisan) {
-            $user = $this->mahasiswa('Budi Santoso');
+        $html = $this->actingAs($this->mahasiswa('Budi Santoso'))
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
 
-            $this->actingAs($user)
-                ->post(route('cashback.store'), $this->data(['atas_nama' => $tulisan]))
-                ->assertSessionHasNoErrors();
-        }
+        // Diperiksa di dalam blok peringatannya, bukan di seluruh halaman:
+        // nama mahasiswa juga muncul di bilah navigasi, sehingga asersi
+        // selebar halaman akan lolos meski peringatannya dihapus.
+        preg_match('#<div class="alert alert-danger.*?</div>\s*</div>\s*</div>#s', $html, $blok);
 
-        $this->assertDatabaseCount('pengajuan_cashback', 3);
-    }
-
-    public function test_pencocokan_nama_sebagai_fungsi(): void
-    {
-        $this->assertTrue(PengajuanCashback::namaCocok('Budi Santoso', 'budi  santoso'));
-        $this->assertFalse(PengajuanCashback::namaCocok('Budi S', 'Budi Santoso'));
-        $this->assertFalse(PengajuanCashback::namaCocok('', 'Budi Santoso'));
-        $this->assertFalse(PengajuanCashback::namaCocok('   ', '   '));
+        $this->assertNotEmpty($blok, 'Blok peringatan nama penerima tidak ditemukan');
+        $this->assertStringContainsString('Pastikan nama bank dan nomor rekening', $blok[0]);
+        $this->assertStringContainsString('Budi Santoso', $blok[0]);
     }
 
     // ---------- Log ----------

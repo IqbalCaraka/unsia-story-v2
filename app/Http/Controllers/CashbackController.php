@@ -7,7 +7,6 @@ use App\Models\PengajuanCashback;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CashbackController extends Controller
@@ -40,7 +39,10 @@ class CashbackController extends Controller
             'periode' => $periode,
             'periodeDibuka' => $periode?->cashbackDibuka() ?? false,
             'klaimPengunci' => $klaimPengunci,
-            'daftarEwallet' => PengajuanCashback::daftarEwallet(),
+            // Ditampilkan menonjol di formulir: mahasiswa perlu memastikan
+            // rekening yang ia tulis memang atas nama ini, karena namanya
+            // tidak lagi ia ketik sendiri.
+            'namaPenerima' => $user->nama_lengkap,
         ]);
     }
 
@@ -65,8 +67,8 @@ class CashbackController extends Controller
                 "Cashback untuk periode {$periode->label} belum dibuka. Hubungi admin bila Anda merasa seharusnya sudah bisa mengajukan.");
         }
 
-        // Pemisah yang biasa ikut saat nomor disalin dirapikan dulu, jadi
-        // "0812-3456-7890" dan "+62 812 3456 7890" tetap diterima dan sama-sama
+        // Pemisah yang biasa ikut saat nomor rekening disalin dirapikan dulu,
+        // jadi "123-456-7890" dan "1234 5678 90" tetap diterima dan sama-sama
         // tersimpan sebagai angka saja. Huruf dan tanda lain tidak dibuang —
         // isian seperti itu memang keliru dan harus ditolak, bukan dibersihkan
         // diam-diam sampai menjadi nomor yang bukan dimaksud penggunanya.
@@ -75,29 +77,21 @@ class CashbackController extends Controller
         ]);
 
         $validated = $request->validate([
-            'penyedia' => ['required', Rule::in(PengajuanCashback::daftarEwallet())],
-            // Hanya angka. Batas 8-20 digit menjaring salah ketik yang kentara
-            // tanpa memaksakan pola nomor tertentu, karena tiap penyedia punya
-            // aturannya sendiri dan nomor yang sah tidak boleh ikut tertolak.
-            'nomor' => ['required', 'string', 'regex:/^[0-9]{8,20}$/'],
-            // Rekening harus atas nama mahasiswa sendiri. Dicegat di sini,
-            // bukan dibiarkan sampai admin menolaknya, supaya mahasiswa tahu
-            // penyebabnya saat itu juga dan tidak menunggu sia-sia.
-            'atas_nama' => [
-                'required', 'string', 'max:150',
-                function (string $atribut, mixed $nilai, callable $gagal) use ($user) {
-                    if (! PengajuanCashback::namaCocok($nilai, $user->nama ?? $user->name)) {
-                        $gagal('Nama pemilik rekening harus sama dengan nama Anda: '
-                            . ($user->nama ?? $user->name) . '.');
-                    }
-                },
-            ],
+            // Nama bank diisi bebas, tidak dipilih dari daftar. Bank di
+            // Indonesia ada ratusan termasuk BPD dan bank daerah, dan daftar
+            // tertutup pasti ketinggalan — mahasiswa yang banknya tidak
+            // tercantum lalu tidak bisa mengajukan sama sekali.
+            'penyedia' => ['required', 'string', 'max:50'],
+            // Hanya angka. Batas 6-20 digit menjaring salah ketik yang kentara
+            // tanpa memaksakan pola tertentu, karena panjang nomor rekening
+            // berbeda antarbank dan nomor yang sah tidak boleh ikut tertolak.
+            'nomor' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
             'catatan' => ['nullable', 'string', 'max:500'],
         ], [
-            'penyedia.in' => 'Pilih e-wallet dari daftar yang tersedia.',
-            'nomor.regex' => 'Nomor e-wallet hanya boleh berisi angka, 8 sampai 20 digit.',
+            'nomor.regex' => 'Nomor rekening hanya boleh berisi angka, 6 sampai 20 digit.',
         ], [
-            'atas_nama' => 'nama pemilik rekening',
+            'penyedia' => 'nama bank',
+            'nomor' => 'nomor rekening',
         ]);
 
         // Dikunci menyeluruh, bukan per periode: cashback melekat pada
@@ -115,8 +109,13 @@ class CashbackController extends Controller
         $pengajuan = PengajuanCashback::create($validated + [
             'user_id' => $user->id,
             'tahun_ajar_id' => $periode->id,
-            // Hanya e-wallet yang dilayani, jadi tidak ditanyakan ke mahasiswa.
+            // Hanya transfer bank yang dilayani, jadi tidak ditanyakan.
             'metode' => PengajuanCashback::METODE,
+            // Diambil dari data mahasiswa, tidak diketik olehnya dan tidak
+            // diterima dari form. Rekening wajib atas nama mahasiswa sendiri,
+            // jadi menanyakannya hanya membuka peluang salah tulis — dan,
+            // kalau diambil dari kiriman form, peluang dipalsukan.
+            'atas_nama' => $user->nama_lengkap,
             // Nominal dibekukan saat pengajuan dibuat.
             'jumlah' => $periode->nominal_cashback,
         ]);

@@ -59,9 +59,12 @@ class CashbackSekaliTest extends TestCase
     {
         return [
             'tahun_ajar_id' => $periode->id,
-            'metode' => 'ewallet',
-            'penyedia' => 'GoPay',
-            'nomor' => '081200000001',
+            'metode' => 'bank',
+            'penyedia' => 'BCA',
+            'nomor' => '1234567890',
+            // Hanya dibutuhkan oleh tes yang memanggil PengajuanCashback::create()
+            // langsung, karena kolomnya wajib. Pada pengiriman form nilainya
+            // diabaikan — lihat LogCashbackTest::test_nama_penerima_diambil_dari_data_mahasiswa.
             'atas_nama' => 'Budi',
         ];
     }
@@ -171,7 +174,7 @@ class CashbackSekaliTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Cashback Anda sudah disetujui')
             // Formulirnya tidak ditampilkan, bukan hanya ditolak saat dikirim.
-            ->assertDontSee('name="atas_nama"', false);
+            ->assertDontSee('name="nomor"', false);
     }
 
     public function test_halaman_memberi_tahu_saat_masih_diproses(): void
@@ -188,7 +191,7 @@ class CashbackSekaliTest extends TestCase
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->assertSee('sedang diproses')
-            ->assertDontSee('name="atas_nama"', false);
+            ->assertDontSee('name="nomor"', false);
     }
 
     public function test_formulir_tampil_untuk_yang_belum_pernah(): void
@@ -196,7 +199,7 @@ class CashbackSekaliTest extends TestCase
         $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
             ->assertStatus(200)
-            ->assertSee('name="atas_nama"', false);
+            ->assertSee('name="nomor"', false);
     }
 
     /**
@@ -258,31 +261,36 @@ class CashbackSekaliTest extends TestCase
     }
 
     /**
-     * Pencairan hanya lewat tiga e-wallet ini. Daftar sebelumnya memuat OVO,
-     * LinkAja, Sakuku, dan puluhan bank — semuanya tidak lagi dilayani.
+     * Nama bank diisi bebas, tidak dipilih dari daftar tertutup.
+     *
+     * Bank di Indonesia ada ratusan termasuk BPD dan bank daerah; daftar
+     * tertutup pasti ketinggalan, dan mahasiswa yang banknya tidak tercantum
+     * lalu tidak bisa mengajukan sama sekali.
      */
-    public function test_hanya_tiga_ewallet_yang_dilayani(): void
+    public function test_nama_bank_diisi_bebas(): void
     {
-        $this->assertSame(['DANA', 'GoPay', 'ShopeePay'], PengajuanCashback::daftarEwallet());
+        $bank = ['BCA', 'Mandiri', 'Bank Jateng', 'BPD Kalimantan Barat', 'Seabank'];
 
-        foreach (['DANA', 'GoPay', 'ShopeePay'] as $penyedia) {
+        foreach ($bank as $nama) {
             $user = $this->mahasiswa();
 
             $this->actingAs($user)
-                ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['penyedia' => $penyedia]))
+                ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['penyedia' => $nama]))
                 ->assertSessionHasNoErrors();
+
+            $this->assertSame($nama, PengajuanCashback::where('user_id', $user->id)->value('penyedia'));
         }
 
-        $this->assertSame(3, PengajuanCashback::count());
+        $this->assertSame(count($bank), PengajuanCashback::count());
     }
 
-    public function test_penyedia_di_luar_daftar_ditolak(): void
+    public function test_nama_bank_wajib_diisi(): void
     {
-        foreach (['OVO', 'LinkAja', 'Sakuku', 'BCA', 'Mandiri'] as $penyedia) {
+        foreach (['', '   '] as $kosong) {
             $this->actingAs($this->mahasiswa())
                 ->post(route('cashback.store'), array_merge(
                     $this->dataPengajuan($this->ganjil),
-                    ['penyedia' => $penyedia]
+                    ['penyedia' => $kosong]
                 ))
                 ->assertSessionHasErrors('penyedia');
         }
@@ -292,34 +300,37 @@ class CashbackSekaliTest extends TestCase
 
     /**
      * Metode tidak lagi ditanyakan ke mahasiswa, jadi kiriman form apa pun
-     * tidak boleh mengubahnya.
+     * tidak boleh mengubahnya. Nilai 'ewallet' masih sah di kolomnya karena
+     * pengajuan lama memakainya, jadi penjagaan ini tidak boleh diandalkan
+     * pada batasan enum di basis data.
      */
-    public function test_metode_selalu_ewallet(): void
+    public function test_metode_selalu_bank(): void
     {
         $user = $this->mahasiswa();
 
         $this->actingAs($user)
-            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['metode' => 'bank']))
+            ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['metode' => 'ewallet']))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('ewallet', PengajuanCashback::where('user_id', $user->id)->value('metode'));
+        $this->assertSame('bank', PengajuanCashback::where('user_id', $user->id)->value('metode'));
     }
 
-    public function test_halaman_tidak_lagi_menanyakan_metode(): void
+    public function test_halaman_menanyakan_bank_bukan_metode_atau_ewallet(): void
     {
-        $response = $this->actingAs($this->mahasiswa())
+        $this->actingAs($this->mahasiswa())
             ->get(route('cashback.index'))
             ->assertStatus(200)
             ->assertDontSee('name="metode"', false)
-            ->assertDontSee('Transfer Bank');
-
-        foreach (['DANA', 'GoPay', 'ShopeePay'] as $penyedia) {
-            $response->assertSee($penyedia);
-        }
+            ->assertSee('Nama Bank')
+            ->assertSee('Nomor Rekening')
+            // Peninggalan masa pencairan lewat e-wallet tidak boleh tersisa.
+            ->assertDontSee('E-Wallet')
+            ->assertDontSee('GoPay')
+            ->assertDontSee('ShopeePay');
     }
 
     /**
-     * Mahasiswa harus tahu bahwa yang masuk ke e-wallet lebih kecil dari
+     * Mahasiswa harus tahu bahwa yang masuk ke rekeningnya lebih kecil dari
      * nominal cashback, karena biaya transfer dipotong dari jumlah itu.
      */
     public function test_pemberitahuan_biaya_transfer_memakai_nominal_periode(): void
@@ -352,14 +363,10 @@ class CashbackSekaliTest extends TestCase
                 && str_contains($p, $this->ganjil->nominal_rupiah));
     }
 
-    /**
-     * Nomor e-wallet adalah nomor HP, jadi hanya angka. Aturan sebelumnya
-     * masih mengizinkan spasi dan tanda hubung — peninggalan masa nomor
-     * rekening bank, yang sudah tidak berlaku sejak pencairan khusus e-wallet.
-     */
+    /** Nomor rekening hanya angka. */
     public function test_nomor_dengan_huruf_atau_tanda_ditolak(): void
     {
-        foreach (['08abc123456', '0812/3456/789', 'nol812345678', '0812#345678', '08 12 ab'] as $nomor) {
+        foreach (['12abc3456', '1234/5678/9', 'satu2345678', '1234#5678', '12 34 ab'] as $nomor) {
             $this->actingAs($this->mahasiswa())
                 ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['nomor' => $nomor]))
                 ->assertSessionHasErrors('nomor');
@@ -375,10 +382,10 @@ class CashbackSekaliTest extends TestCase
     public function test_pemisah_dirapikan_jadi_angka_saja(): void
     {
         $contoh = [
-            '0812-3456-7890' => '081234567890',
-            '0812 3456 7890' => '081234567890',
-            '+62 812 3456 7890' => '6281234567890',
-            '(0812) 3456.7890' => '081234567890',
+            '123-456-7890' => '1234567890',
+            '1234 5678 90' => '1234567890',
+            '1234.5678.90' => '1234567890',
+            '(123) 4567.890' => '1234567890',
         ];
 
         foreach ($contoh as $masukan => $harapan) {
@@ -396,9 +403,14 @@ class CashbackSekaliTest extends TestCase
         }
     }
 
+    /**
+     * Batas bawahnya 6 digit, bukan 8 seperti aturan nomor HP sebelumnya:
+     * sebagian bank daerah memakai nomor rekening yang lebih pendek, dan
+     * nomor yang sah tidak boleh ikut tertolak.
+     */
     public function test_nomor_terlalu_pendek_atau_panjang_ditolak(): void
     {
-        foreach (['0812345', str_repeat('8', 21)] as $nomor) {
+        foreach (['12345', str_repeat('8', 21)] as $nomor) {
             $this->actingAs($this->mahasiswa())
                 ->post(route('cashback.store'), array_merge($this->dataPengajuan($this->ganjil), ['nomor' => $nomor]))
                 ->assertSessionHasErrors('nomor');

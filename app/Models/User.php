@@ -100,11 +100,25 @@ class User extends Authenticatable
     }
 
     /**
+     * Nama yang dipakai menyapa dan mencocokkan pengguna.
+     *
+     * Kolom `nama` diisi saat impor data akademik, sedangkan `name` berasal
+     * dari tabel bawaan Laravel dan selalu terisi. Keduanya dipertahankan,
+     * jadi urutan ini perlu disepakati di satu tempat — kalau tidak, satu
+     * halaman bisa menampilkan nama impor sementara halaman lain menampilkan
+     * nama bawaan untuk orang yang sama.
+     */
+    public function getNamaLengkapAttribute(): string
+    {
+        return trim($this->nama ?? $this->name ?? '');
+    }
+
+    /**
      * Inisial untuk avatar cadangan saat belum ada foto.
      */
     public function getInisialAttribute(): string
     {
-        $nama = trim($this->nama ?? $this->name ?? '');
+        $nama = $this->nama_lengkap;
 
         if ($nama === '') {
             return '?';
