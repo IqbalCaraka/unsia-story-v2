@@ -458,4 +458,82 @@ class LogCashbackTest extends TestCase
         $this->assertNotNull($log->created_at);
         $this->assertNull(LogCashback::UPDATED_AT);
     }
+
+    // ---------- Jenis nomor di panel admin ----------
+
+    /**
+     * Nomor rekening dan nomor telepon sama-sama deretan angka, jadi kalau
+     * jenisnya tidak disebut, admin bisa mentransfer ke jalur yang keliru.
+     * Mahal sekali salahnya: uangnya sudah telanjur pindah.
+     *
+     * @return array<string, array{array<string, string>, string, string}>
+     */
+    public static function jalurPencairan(): array
+    {
+        return [
+            'bank' => [
+                ['metode' => 'bank', 'penyedia' => 'BCA', 'nomor' => '1234567890'],
+                'Transfer Bank',
+                'Nomor Rekening',
+            ],
+            'e-wallet' => [
+                ['metode' => 'ewallet', 'penyedia_ewallet' => 'DANA', 'nomor' => '081234567890'],
+                'E-Wallet',
+                'Nomor Telepon',
+            ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('jalurPencairan')]
+    public function test_panel_admin_menyebut_jalur_dan_jenis_nomornya(
+        array $kiriman,
+        string $metode,
+        string $jenisNomor,
+    ): void {
+        $this->actingAs($this->mahasiswa())
+            ->post(route('cashback.store'), $kiriman)
+            ->assertSessionHasNoErrors();
+
+        $html = $this->actingAs($this->admin())
+            ->get(route('admin.cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Diperiksa di dalam sel tujuannya, bukan di seluruh halaman: kata
+        // "Transfer Bank" juga muncul di tempat lain, sehingga asersi selebar
+        // halaman bisa lolos tanpa sel ini menyebut apa pun.
+        preg_match('#<td class="small">.*?</td>#s', $html, $sel);
+
+        $this->assertNotEmpty($sel, 'Sel tujuan transfer tidak ditemukan');
+        $this->assertStringContainsString($metode, $sel[0]);
+        $this->assertStringContainsString($jenisNomor, $sel[0]);
+        $this->assertStringContainsString($kiriman['nomor'], $sel[0]);
+    }
+
+    /**
+     * Modal validasi adalah layar tempat transfernya benar-benar dikerjakan,
+     * jadi keterangannya tidak boleh lebih miskin daripada baris daftarnya.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('jalurPencairan')]
+    public function test_modal_validasi_menyebut_jalur_dan_jenis_nomornya(
+        array $kiriman,
+        string $metode,
+        string $jenisNomor,
+    ): void {
+        $this->actingAs($this->mahasiswa())->post(route('cashback.store'), $kiriman);
+
+        $pengajuan = PengajuanCashback::firstOrFail();
+
+        $html = $this->actingAs($this->admin())
+            ->get(route('admin.cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<div class="modal fade" id="bayar'.$pengajuan->id.'".*?</div>\s*</div>\s*</div>#s', $html, $modal);
+
+        $this->assertNotEmpty($modal, 'Modal validasi tidak ditemukan');
+        $this->assertStringContainsString($metode, $modal[0]);
+        $this->assertStringContainsString($jenisNomor, $modal[0]);
+        $this->assertStringContainsString($kiriman['nomor'], $modal[0]);
+    }
 }

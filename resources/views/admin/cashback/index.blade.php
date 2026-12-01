@@ -160,10 +160,12 @@
                                 <span class="badge {{ $p->isEwallet() ? 'bg-info-subtle text-info-emphasis' : 'bg-light text-dark border' }} me-1">
                                     {{ $p->metodeLabel() }}
                                 </span>
-                                <strong>{{ $p->penyedia }}</strong> {{ $p->nomor }}
-                                <div class="text-muted">
-                                    {{ $p->nomorLabel() }} a.n. {{ $p->atas_nama }}
-                                </div>
+                                <strong>{{ $p->penyedia }}</strong>
+                                {{-- Nomornya diberi baris sendiri dan dicetak tebal:
+                                     ini satu-satunya isi sel yang benar-benar disalin
+                                     admin saat mentransfer. --}}
+                                <div>{{ $p->nomorLabel() }} <strong>{{ $p->nomor }}</strong></div>
+                                <div class="text-muted">a.n. {{ $p->atas_nama }}</div>
 
                                 @if ($p->catatan)
                                     <div class="text-muted mt-1"><em>{{ $p->catatan }}</em></div>
@@ -242,8 +244,17 @@
                     <div class="alert alert-light border small">
                         <div><strong>{{ $p->user->nama ?? $p->user->name }}</strong> · {{ $p->tahunAjar->label }}</div>
                         <div class="text-muted">Diajukan {{ \App\Support\Waktu::lengkap($p->created_at) }}</div>
-                        <div class="mt-1">Transfer <strong>{{ $p->jumlah_rupiah }}</strong> ke:</div>
-                        <div class="mt-1">{{ $p->tujuan }}</div>
+                        {{-- Jalur dan jenis nomornya disebut tegas di sini, bukan hanya
+                             di baris daftar: ini layar tempat transfernya benar-benar
+                             dikerjakan, jadi tempat paling mahal untuk salah membaca
+                             nomor rekening sebagai nomor telepon atau sebaliknya. --}}
+                        <div class="mt-2">
+                            Transfer <strong>{{ $p->jumlah_rupiah }}</strong>
+                            lewat <strong>{{ $p->metodeLabel() }}</strong>:
+                        </div>
+                        <div>{{ $p->penyedia }} — {{ $p->nomorLabel() }}
+                            <strong>{{ $p->nomor }}</strong></div>
+                        <div class="text-muted">a.n. {{ $p->atas_nama }}</div>
                     </div>
 
                     <div class="mb-3">
