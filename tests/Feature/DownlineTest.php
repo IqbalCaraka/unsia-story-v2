@@ -152,8 +152,10 @@ class DownlineTest extends TestCase
                 'status_downline' => null,
                 'prodi_id' => $prodi->id,
                 'tahun_ajar_id' => $tahun->id,
-                // Gelombang ikut wajib bagi mahasiswa sejak kolom itu ada.
+                // Gelombang dan jalur masuk ikut wajib bagi mahasiswa sejak
+                // kolom-kolom itu ada.
                 'gelombang' => 1,
+                'jalur_masuk' => 'Reguler',
             ]))
             ->assertSessionHasNoErrors();
 

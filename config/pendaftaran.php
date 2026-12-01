@@ -33,6 +33,23 @@ return [
     // karena dropdown-nya memakai peringatan, bukan penolakan.
     'gelombang_dropdown' => 30,
 
+    // Jalur masuk mahasiswa, dicatat pada data tiap mahasiswa dan diisi lewat
+    // impor massal maupun form admin.
+    //
+    // Daftar tertutup, berbeda dari gelombang: jalur masuk ditetapkan kampus
+    // dan jumlahnya memang terbatas, jadi isian bebas hanya akan melahirkan
+    // "Alih Jenjang", "alih jenjang", dan "Alih jenjang" untuk hal yang sama.
+    // Menambah jalur cukup di sini — dropdown template Excel, form admin, dan
+    // aturan validasinya semua membacanya dari daftar ini.
+    //
+    // Urutannya bukan alfabetis melainkan menurut banyaknya pemakai, supaya
+    // yang paling sering dipilih berada paling atas.
+    'jalur_masuk' => [
+        'Reguler',
+        'Alih Jenjang dan Transfer',
+        'Beasiswa',
+    ],
+
     // Tanggal dalam format Y-m-d. Hari terakhir ikut terhitung sebagai buka.
     'mulai' => '2026-11-13',
     'selesai' => '2026-11-26',

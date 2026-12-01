@@ -172,6 +172,13 @@ class UserController extends Controller
                 'integer', 'min:1', 'max:' . config('pendaftaran.gelombang_maksimal'),
             ],
 
+            // Daftar tertutup dari config: jalur masuk ditetapkan kampus, jadi
+            // nilai di luar daftar bukan data yang sah melainkan salah ketik.
+            'jalur_masuk' => [
+                $isMahasiswa ? 'required' : 'nullable',
+                Rule::in(config('pendaftaran.jalur_masuk')),
+            ],
+
             // ID dan kode downline digenerate sistem, jadi yang diisi admin
             // hanya statusnya.
             'status_downline' => [
@@ -205,6 +212,7 @@ class UserController extends Controller
             $data['prodi_id'] = null;
             $data['tahun_ajar_id'] = null;
             $data['gelombang'] = null;
+            $data['jalur_masuk'] = null;
         }
 
         $data['name'] = $data['nama'];
@@ -300,6 +308,8 @@ class UserController extends Controller
             'prodi_id.required' => 'Program studi wajib dipilih untuk akun mahasiswa.',
             'tahun_ajar_id.required' => 'Tahun ajar wajib dipilih untuk akun mahasiswa.',
             'gelombang.required' => 'Gelombang pendaftaran wajib diisi untuk akun mahasiswa.',
+            'jalur_masuk.required' => 'Jalur masuk wajib dipilih untuk akun mahasiswa.',
+            'jalur_masuk.in' => 'Pilih jalur masuk dari daftar yang tersedia.',
             'status_downline.required' => 'Status downline (aktif / tidak aktif) wajib dipilih.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ];
@@ -312,6 +322,7 @@ class UserController extends Controller
             'prodi_id' => 'program studi',
             'tahun_ajar_id' => 'tahun ajar',
             'gelombang' => 'gelombang',
+            'jalur_masuk' => 'jalur masuk',
             'status_downline' => 'status downline',
         ];
     }

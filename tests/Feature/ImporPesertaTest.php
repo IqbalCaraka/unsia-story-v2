@@ -55,7 +55,7 @@ class ImporPesertaTest extends TestCase
      */
     protected function berkas(array $baris, array $header = null): UploadedFile
     {
-        $header ??= ['NIM', 'Nama Lengkap', 'Email (opsional)', 'Program Studi', 'Gelombang', 'Password (opsional)'];
+        $header ??= ['NIM', 'Nama Lengkap', 'Email (opsional)', 'Program Studi', 'Gelombang', 'Jalur Masuk', 'Password (opsional)'];
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -81,8 +81,8 @@ class ImporPesertaTest extends TestCase
     public function test_peserta_terimpor_dengan_tahun_ajar_dari_form(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi Santoso', 'budi@contoh.id', 'Akuntansi', '3', ''],
-            ['2202222222', 'Siti Aminah', 'siti@contoh.id', 'Informatika', '3', ''],
+            ['2201111111', 'Budi Santoso', 'budi@contoh.id', 'Akuntansi', '3', 'Reguler', ''],
+            ['2202222222', 'Siti Aminah', 'siti@contoh.id', 'Informatika', '3', 'Beasiswa', ''],
         ]));
 
         $this->assertDatabaseCount('users', 3); // 2 peserta + superadmin
@@ -102,9 +102,9 @@ class ImporPesertaTest extends TestCase
     public function test_seluruh_baris_memakai_periode_yang_dipilih(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', ''],
-            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '5', ''],
-            ['2203333333', 'Andi', 'andi@contoh.id', 'Informatika', '2', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '5', 'Reguler', ''],
+            ['2203333333', 'Andi', 'andi@contoh.id', 'Informatika', '2', 'Alih Jenjang dan Transfer', ''],
         ]), $this->ganjil->id);
 
         $periode = User::mahasiswa()->pluck('tahun_ajar_id')->unique();
@@ -118,8 +118,8 @@ class ImporPesertaTest extends TestCase
         // Berkas lama yang masih memuat kolom Tahun Ajar tidak boleh membuat
         // sebagian peserta masuk ke periode yang berbeda dari pilihan admin.
         $berkas = $this->berkas(
-            [['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '2026/2027 Ganjil', '3', '']],
-            ['NIM', 'Nama Lengkap', 'Email (opsional)', 'Program Studi', 'Tahun Ajar', 'Gelombang', 'Password (opsional)']
+            [['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '2026/2027 Ganjil', '3', 'Reguler', '']],
+            ['NIM', 'Nama Lengkap', 'Email (opsional)', 'Program Studi', 'Tahun Ajar', 'Gelombang', 'Jalur Masuk', 'Password (opsional)']
         );
 
         $this->unggah($berkas, $this->genap->id);
@@ -134,32 +134,44 @@ class ImporPesertaTest extends TestCase
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.import.store'), [
-                'file' => $this->berkas([['2201111111', 'Budi', '', 'Akuntansi', '3', '']]),
+                'file' => $this->berkas([['2201111111', 'Budi', '', 'Akuntansi', '3', 'Reguler', '']]),
             ])
             ->assertSessionHasErrors('tahun_ajar_id');
 
         $this->assertDatabaseCount('users', 1); // hanya superadmin
     }
 
-    public function test_prodi_dicocokkan_dari_namanya_tanpa_peduli_huruf_besar(): void
+    /**
+     * Prodi dan jalur masuk sama-sama dicocokkan tanpa peduli huruf besar.
+     *
+     * Spreadsheet gampang membuat "reguler" dan "Reguler" bercampur, dan
+     * menyimpan apa adanya akan melahirkan dua jalur berbeda untuk hal yang
+     * sama. Yang tersimpan selalu ejaan resmi dari config.
+     */
+    public function test_prodi_dan_jalur_dicocokkan_tanpa_peduli_huruf_besar(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'akuntansi', '1', ''],
-            ['2202222222', 'Siti', 'siti@contoh.id', 'INFORMATIKA', '1', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'akuntansi', '1', 'reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'INFORMATIKA', '1', 'BEASISWA', ''],
         ]));
 
-        $this->assertDatabaseHas('users', ['nim' => '2201111111', 'prodi_id' => $this->prodi->id]);
+        $this->assertDatabaseHas('users', [
+            'nim' => '2201111111',
+            'prodi_id' => $this->prodi->id,
+            'jalur_masuk' => 'Reguler',
+        ]);
         $this->assertDatabaseHas('users', [
             'nim' => '2202222222',
             'prodi_id' => Prodi::where('nama_prodi', 'Informatika')->value('id'),
+            'jalur_masuk' => 'Beasiswa',
         ]);
     }
 
     public function test_prodi_tak_dikenal_membatalkan_seluruh_impor(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', ''],
-            ['2202222222', 'Siti', 'siti@contoh.id', 'Teknik Mesin', '1', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Teknik Mesin', '1', 'Reguler', ''],
         ]))->assertSessionHas('importErrors');
 
         // Semua-atau-tidak: baris pertama yang benar pun tidak tersimpan.
@@ -171,7 +183,7 @@ class ImporPesertaTest extends TestCase
         $maks = (int) config('pendaftaran.gelombang_maksimal');
 
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', (string) ($maks + 1), ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', (string) ($maks + 1), 'Reguler', ''],
         ]))->assertSessionHas('importErrors');
 
         $this->assertDatabaseCount('users', 1);
@@ -184,8 +196,8 @@ class ImporPesertaTest extends TestCase
     public function test_gelombang_di_atas_sepuluh_diterima(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '12', ''],
-            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '27', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '12', 'Reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '27', 'Reguler', ''],
         ]))->assertSessionMissing('importErrors');
 
         $this->assertDatabaseHas('users', ['nim' => '2201111111', 'gelombang' => 12]);
@@ -195,7 +207,7 @@ class ImporPesertaTest extends TestCase
     public function test_gelombang_boleh_ditulis_dengan_kata(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', 'Gelombang 4', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', 'Gelombang 4', 'Reguler', ''],
         ]));
 
         $this->assertDatabaseHas('users', ['nim' => '2201111111', 'gelombang' => 4]);
@@ -204,8 +216,8 @@ class ImporPesertaTest extends TestCase
     public function test_nim_kembar_di_dalam_berkas_ditolak(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', ''],
-            ['2201111111', 'Siti', 'siti@contoh.id', 'Akuntansi', '1', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
+            ['2201111111', 'Siti', 'siti@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
         ]))->assertSessionHas('importErrors');
 
         $this->assertDatabaseCount('users', 1);
@@ -223,7 +235,7 @@ class ImporPesertaTest extends TestCase
     {
         $baris = [];
         for ($i = 1; $i <= 150; $i++) {
-            $baris[] = ['22' . str_pad((string) $i, 8, '0', STR_PAD_LEFT), "Peserta $i", '', 'Akuntansi', '1', ''];
+            $baris[] = ['22' . str_pad((string) $i, 8, '0', STR_PAD_LEFT), "Peserta $i", '', 'Akuntansi', '1', 'Reguler', ''];
         }
 
         $this->unggah($this->berkas($baris));
@@ -250,7 +262,7 @@ class ImporPesertaTest extends TestCase
     public function test_baris_tanpa_password_tidak_bisa_login_dengan_nim(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', ''],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
         ]));
 
         $user = User::where('nim', '2201111111')->firstOrFail();
@@ -262,7 +274,7 @@ class ImporPesertaTest extends TestCase
     public function test_password_yang_diisi_admin_tetap_berlaku(): void
     {
         $this->unggah($this->berkas([
-            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'rahasia123'],
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', 'rahasia123'],
         ]));
 
         $user = User::where('nim', '2201111111')->firstOrFail();
@@ -282,7 +294,7 @@ class ImporPesertaTest extends TestCase
 
         $baris = [];
         for ($i = 1; $i <= 20; $i++) {
-            $baris[] = ['22' . str_pad((string) $i, 8, '0', STR_PAD_LEFT), "P$i", '', 'Akuntansi', '1', 'rahasia123'];
+            $baris[] = ['22' . str_pad((string) $i, 8, '0', STR_PAD_LEFT), "P$i", '', 'Akuntansi', '1', 'Reguler', 'rahasia123'];
         }
 
         $this->unggah($this->berkas($baris))
@@ -300,7 +312,7 @@ class ImporPesertaTest extends TestCase
 
             $this->actingAs($user)
                 ->post(route('admin.users.import.store'), [
-                    'file' => $this->berkas([['220111111'.$i, 'X', '', 'Akuntansi', '1', '']]),
+                    'file' => $this->berkas([['220111111'.$i, 'X', '', 'Akuntansi', '1', 'Reguler', '']]),
                     'tahun_ajar_id' => $this->genap->id,
                 ])
                 ->assertRedirect();
@@ -317,5 +329,99 @@ class ImporPesertaTest extends TestCase
             ->assertSee('name="tahun_ajar_id"', false)
             ->assertSee($this->genap->label)
             ->assertSee($this->ganjil->label);
+    }
+
+    // ---------- Jalur masuk ----------
+
+    public function test_jalur_masuk_tersimpan_dari_berkas(): void
+    {
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '1', 'Alih Jenjang dan Transfer', ''],
+            ['2203333333', 'Andi', 'andi@contoh.id', 'Akuntansi', '1', 'Beasiswa', ''],
+        ]))->assertSessionHasNoErrors();
+
+        foreach ([
+            '2201111111' => 'Reguler',
+            '2202222222' => 'Alih Jenjang dan Transfer',
+            '2203333333' => 'Beasiswa',
+        ] as $nim => $jalur) {
+            $this->assertDatabaseHas('users', ['nim' => $nim, 'jalur_masuk' => $jalur]);
+        }
+    }
+
+    public function test_jalur_masuk_wajib_diisi(): void
+    {
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', '', ''],
+        ]))->assertSessionHas('importErrors', fn ($galat) => str_contains(
+            implode(' ', $galat), 'Jalur masuk wajib diisi'
+        ));
+
+        $this->assertDatabaseCount('users', 1); // hanya superadmin
+    }
+
+    /**
+     * Daftarnya tertutup: jalur masuk ditetapkan kampus dan jumlahnya memang
+     * terbatas, jadi nilai di luar daftar bukan data yang sah melainkan salah
+     * ketik. Pesannya menyebut pilihan yang tersedia supaya admin tidak perlu
+     * menebak-nebak ejaan yang benar.
+     */
+    public function test_jalur_masuk_di_luar_daftar_membatalkan_impor(): void
+    {
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Reguler', ''],
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', '1', 'Jalur Mandiri', ''],
+        ]))->assertSessionHas('importErrors', function ($galat) {
+            $teks = implode(' ', $galat);
+
+            return str_contains($teks, 'Jalur masuk "Jalur Mandiri" tidak dikenal')
+                && str_contains($teks, 'Reguler');
+        });
+
+        // Semua-atau-tidak: baris pertama yang benar pun tidak tersimpan.
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    /**
+     * Daftarnya dibaca dari config, bukan ditulis di beberapa tempat. Menambah
+     * jalur harus cukup satu baris; daftar kembar pasti berbeda suatu saat,
+     * dan akibatnya admin memilih jalur yang justru ditolak servernya sendiri.
+     */
+    public function test_jalur_masuk_mengikuti_config(): void
+    {
+        config(['pendaftaran.jalur_masuk' => ['Reguler', 'Jalur Khusus']]);
+
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', '1', 'Jalur Khusus', ''],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['nim' => '2201111111', 'jalur_masuk' => 'Jalur Khusus']);
+    }
+
+    public function test_template_memuat_kolom_dan_pilihan_jalur_masuk(): void
+    {
+        $isi = $this->actingAs($this->superadmin())
+            ->get(route('admin.users.import.template'))
+            ->assertStatus(200)
+            ->streamedContent();
+
+        $berkas = tempnam(sys_get_temp_dir(), 'tpl') . '.xlsx';
+        file_put_contents($berkas, $isi);
+
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($berkas);
+
+        $header = $spreadsheet->getSheetByName('Data Peserta')->rangeToArray('A1:G1')[0];
+        $this->assertContains('Jalur Masuk', $header);
+
+        // Pilihannya diambil dari config, bukan ditulis di template.
+        $referensi = $spreadsheet->getSheetByName('Referensi')->toArray();
+        $kolomB = array_column($referensi, 1);
+
+        foreach (config('pendaftaran.jalur_masuk') as $jalur) {
+            $this->assertContains($jalur, $kolomB, "Jalur \"{$jalur}\" tidak ada di sheet Referensi");
+        }
+
+        unlink($berkas);
     }
 }

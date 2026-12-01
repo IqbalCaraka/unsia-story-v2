@@ -43,6 +43,7 @@ class UserImportController extends Controller
         'email' => 'Email (opsional)',
         'prodi' => 'Program Studi',
         'gelombang' => 'Gelombang',
+        'jalur_masuk' => 'Jalur Masuk',
         'password' => 'Password (opsional)',
     ];
 
@@ -255,6 +256,12 @@ class UserImportController extends Controller
         // menerima password lewat email.
         $hashTanpaPassword = Hash::make(Str::random(40));
 
+        // Peta "ejaan apa adanya" -> "ejaan resmi", dibangun sekali di luar
+        // perulangan supaya tidak dirakit ulang untuk tiap baris.
+        $daftarJalur = collect(config('pendaftaran.jalur_masuk'))
+            ->mapWithKeys(fn (string $j) => [mb_strtolower($j) => $j])
+            ->all();
+
         $siap = [];
         $galat = [];
         $sekarang = now();
@@ -307,6 +314,20 @@ class UserImportController extends Controller
                 $pesan[] = "Gelombang \"{$gelombangMentah}\" di luar rentang 1-{$maksGelombang}";
             }
 
+            // Jalur masuk dicocokkan tanpa peduli huruf besar-kecil, lalu
+            // disimpan memakai ejaan resmi dari config. Spreadsheet gampang
+            // membuat "reguler" dan "Reguler" bercampur, dan menyimpan apa
+            // adanya akan melahirkan dua jalur berbeda untuk hal yang sama.
+            $jalurMentah = trim((string) ($data['jalur_masuk'] ?? ''));
+            $jalurMasuk = $daftarJalur[mb_strtolower($jalurMentah)] ?? null;
+
+            if ($jalurMentah === '') {
+                $pesan[] = 'Jalur masuk wajib diisi';
+            } elseif ($jalurMasuk === null) {
+                $pesan[] = "Jalur masuk \"{$jalurMentah}\" tidak dikenal. Pilihannya: "
+                    . implode(', ', config('pendaftaran.jalur_masuk'));
+            }
+
             if ($password !== '' && mb_strlen($password) < 8) {
                 $pesan[] = 'Password minimal 8 karakter';
             }
@@ -332,6 +353,7 @@ class UserImportController extends Controller
                 'prodi_id' => $prodi->get($namaProdi),
                 'tahun_ajar_id' => $tahunAjarId,
                 'gelombang' => $gelombang,
+                'jalur_masuk' => $jalurMasuk,
                 'role' => 'mahasiswa',
                 // Hanya password yang benar-benar diisi admin yang di-hash
                 // sendiri-sendiri; sisanya memakai hash bersama di atas.
@@ -356,7 +378,7 @@ class UserImportController extends Controller
     /** Lebar kolom template, dikunci ke nama field, bukan ke huruf kolom. */
     protected const LEBAR = [
         'nim' => 18, 'nama' => 30, 'email' => 28,
-        'prodi' => 24, 'gelombang' => 14, 'password' => 22,
+        'prodi' => 24, 'gelombang' => 14, 'jalur_masuk' => 26, 'password' => 22,
     ];
 
     protected function tulisHeader(Worksheet $sheet): void
@@ -400,7 +422,16 @@ class UserImportController extends Controller
             $sheet->setCellValue('A' . ($i + 2), $nama);
         }
 
+        // Jalur masuk menempati kolom B di sheet yang sama. Daftarnya pendek,
+        // jadi sheet tersendiri hanya menambah berkas tanpa menambah apa pun.
+        $sheet->setCellValue('B1', 'Jalur Masuk');
+
+        foreach (config('pendaftaran.jalur_masuk') as $i => $jalur) {
+            $sheet->setCellValue('B' . ($i + 2), $jalur);
+        }
+
         $sheet->getColumnDimension('A')->setWidth(24);
+        $sheet->getColumnDimension('B')->setWidth(26);
         $sheet->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
 
         return $sheet;
@@ -415,6 +446,12 @@ class UserImportController extends Controller
         // Named range dipakai agar dropdown tetap jalan walau sheet referensinya disembunyikan.
         $spreadsheet->addNamedRange(
             new NamedRange('DAFTAR_PRODI', $referensi, '$A$2:$A$' . (count($prodi) + 1))
+        );
+
+        $jalur = config('pendaftaran.jalur_masuk');
+
+        $spreadsheet->addNamedRange(
+            new NamedRange('DAFTAR_JALUR', $referensi, '$B$2:$B$' . (count($jalur) + 1))
         );
 
         // Huruf kolomnya dihitung dari posisi field di self::KOLOM, bukan
@@ -448,6 +485,16 @@ class UserImportController extends Controller
                 DataValidation::STYLE_WARNING,
                 'Angka ini di luar daftar. Tetap boleh dipakai selama gelombangnya memang benar.',
             ],
+
+            // Jalur masuk HARUS dari daftar, seperti program studi: jalurnya
+            // ditetapkan kampus dan jumlahnya memang terbatas, jadi nilai lain
+            // bukan data yang sah melainkan salah ketik.
+            $kolomDari('jalur_masuk') => [
+                '=DAFTAR_JALUR', 'Jalur Masuk',
+                'Pilih jalur masuk dari daftar.',
+                DataValidation::STYLE_STOP,
+                'Gunakan dropdown, jalur di luar daftar tidak dikenal sistem.',
+            ],
         ];
 
         foreach ($daftar as $kolom => [$formula, $judul, $petunjuk, $gaya, $pesanGalat]) {
@@ -479,7 +526,8 @@ class UserImportController extends Controller
             'CARA MENGISI TEMPLATE IMPOR PESERTA',
             '',
             ' 1. Isi data mulai baris ke-2 pada sheet "Data Peserta". Jangan mengubah atau menghapus baris header.',
-            ' 2. Kolom Program Studi HARUS dipilih lewat dropdown; nama di luar daftar tidak dikenal sistem.',
+            ' 2. Kolom Program Studi dan Jalur Masuk HARUS dipilih lewat dropdown; nilai di luar daftar',
+            '    tidak dikenal sistem.',
             '    Kolom Gelombang boleh dipilih dari dropdown ATAU diketik angkanya langsung kalau',
             '    gelombangnya lebih tinggi dari daftar yang tersedia.',
             '    Tahun ajar TIDAK ada di berkas ini — periodenya dipilih sekali saat mengunggah,',
@@ -498,6 +546,8 @@ class UserImportController extends Controller
             '    dan seluruh kesalahan dilaporkan sekaligus beserta nomor barisnya.',
             '',
             'Daftar Program Studi yang tersedia: ' . implode(', ', $prodi),
+            '',
+            'Daftar Jalur Masuk yang tersedia: ' . implode(', ', config('pendaftaran.jalur_masuk')),
             '',
             'Template ini dibuat pada ' . now()->format('d M Y H:i') . '. Jika daftar tahun ajar berubah di sistem,',
             'unduh ulang template agar dropdown-nya ikut diperbarui.',

@@ -237,6 +237,31 @@
             keduanya menandai kapan ia masuk.
         </div>
     </div>
+
+    {{-- Jalur masuk --}}
+    <div class="mb-3">
+        <label for="jalur_masuk" class="form-label fw-semibold">Jalur Masuk</label>
+        {{-- Dropdown, bukan isian bebas seperti gelombang: jalurnya ditetapkan
+             kampus dan jumlahnya memang terbatas, jadi isian bebas hanya akan
+             melahirkan "Alih Jenjang", "alih jenjang", dan "Alih jenjang"
+             untuk hal yang sama. --}}
+        <select class="form-select @error('jalur_masuk') is-invalid @enderror"
+                id="jalur_masuk" name="jalur_masuk">
+            <option value="">— Pilih jalur masuk —</option>
+            @foreach (config('pendaftaran.jalur_masuk') as $jalur)
+                <option value="{{ $jalur }}"
+                        {{ old('jalur_masuk', $user->jalur_masuk ?? '') === $jalur ? 'selected' : '' }}>
+                    {{ $jalur }}
+                </option>
+            @endforeach
+        </select>
+        @error('jalur_masuk')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+        <div class="form-text">
+            Jalur yang dipakai mahasiswa ini saat mendaftar ke UNSIA.
+        </div>
+    </div>
 </div>
 
 <hr class="my-4">

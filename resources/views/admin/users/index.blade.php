@@ -95,6 +95,12 @@
                                 @if ($user->gelombang)
                                     <div class="text-muted">Gelombang {{ $user->gelombang }}</div>
                                 @endif
+                                {{-- Jalur masuk menempel pada kolom periode, bukan
+                                     kolom sendiri: ketiganya menjawab pertanyaan yang
+                                     sama — kapan dan lewat mana mahasiswa ini masuk. --}}
+                                @if ($user->jalur_masuk)
+                                    <div class="text-muted">{{ $user->jalur_masuk }}</div>
+                                @endif
                             </td>
                             <td>
                                 @if ($user->isSuperadmin())

@@ -49,6 +49,7 @@ class GelombangTest extends TestCase
             'prodi_id' => $this->prodi->id,
             'tahun_ajar_id' => $this->periode->id,
             'gelombang' => 3,
+            'jalur_masuk' => 'Reguler',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
         ], $ganti);
