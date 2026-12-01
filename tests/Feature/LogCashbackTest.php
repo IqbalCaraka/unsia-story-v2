@@ -459,6 +459,303 @@ class LogCashbackTest extends TestCase
         $this->assertNull(LogCashback::UPDATED_AT);
     }
 
+    // ---------- Bukti bayar di sisi admin ----------
+
+    /** Membuat satu pengajuan yang sudah dibayar beserta buktinya. */
+    protected function sudahDibayar(string $namaBukti = 'transfer.jpg'): PengajuanCashback
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->mahasiswa())->post(route('cashback.store'), $this->data());
+
+        $pengajuan = PengajuanCashback::firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bayar', $pengajuan), [
+                'bukti' => UploadedFile::fake()->image($namaBukti),
+            ]);
+
+        return $pengajuan->fresh();
+    }
+
+    /**
+     * Tombol "Bukti" di panel admin dulu selalu mengunduh. Admin yang hanya
+     * ingin memastikan bukti mana yang terlampir jadi harus membuka folder
+     * unduhan, dan tiap pemeriksaan meninggalkan satu salinan lagi di sana.
+     */
+    public function test_admin_melihat_bukti_tanpa_mengunduhnya(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.cashback.bukti', $pengajuan->id))
+            ->assertStatus(200)
+            ->assertHeader('content-disposition', 'inline; filename=transfer.jpg');
+    }
+
+    public function test_admin_tetap_bisa_mengunduh_bila_diminta(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.cashback.bukti', [$pengajuan->id, 'unduh' => 1]))
+            ->assertStatus(200)
+            ->assertHeader('content-disposition', 'attachment; filename=transfer.jpg');
+    }
+
+    public function test_panel_admin_menampilkan_pratinjau_bukti(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.cashback.index', ['status' => 'dibayar']))
+            ->assertStatus(200)
+            ->assertSee('id="lihatBukti'.$pengajuan->id.'"', false)
+            // Gambarnya ditampilkan dari rute pratinjau, bukan rute unduhan.
+            ->assertSee('src="'.route('admin.cashback.bukti', $pengajuan->id).'"', false);
+    }
+
+    // ---------- Mengganti bukti yang salah unggah ----------
+
+    public function test_bukti_bisa_diganti(): void
+    {
+        $pengajuan = $this->sudahDibayar('salah.jpg');
+        $lama = $pengajuan->bukti_path;
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('benar.jpg'),
+                'alasan' => 'Berkas sebelumnya tertukar dengan pengajuan lain',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $baru = $pengajuan->fresh();
+
+        $this->assertSame('benar.jpg', $baru->bukti_nama);
+        $this->assertNotSame($lama, $baru->bukti_path);
+
+        // Berkas penggantinya benar-benar ada, dan yang lama dibuang supaya
+        // penyimpanannya tidak terisi berkas yang tidak dirujuk apa pun.
+        Storage::disk('local')->assertExists($baru->bukti_path);
+        Storage::disk('local')->assertMissing($lama);
+    }
+
+    /** Statusnya tidak berubah: yang keliru hanya berkasnya. */
+    public function test_mengganti_bukti_tidak_mengubah_status_pembayaran(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+        $dibayarPada = $pengajuan->dibayar_pada;
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('benar.jpg'),
+                'alasan' => 'Salah unggah',
+            ]);
+
+        $baru = $pengajuan->fresh();
+
+        $this->assertSame('dibayar', $baru->status);
+        $this->assertSame($dibayarPada->toDateTimeString(), $baru->dibayar_pada->toDateTimeString());
+    }
+
+    /**
+     * Penggantian mengubah catatan pembayaran yang sudah dianggap selesai,
+     * jadi alasannya harus tercatat — kalau tidak, yang membacanya nanti
+     * hanya melihat berkasnya berganti entah kenapa.
+     */
+    public function test_penggantian_bukti_tercatat_di_log_beserta_alasannya(): void
+    {
+        $pengajuan = $this->sudahDibayar('salah.jpg');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('benar.jpg'),
+                'alasan' => 'Tertukar dengan pengajuan lain',
+            ]);
+
+        $log = LogCashback::where('aksi', 'bukti_diganti')->firstOrFail();
+
+        $this->assertSame($this->admin()->id, $log->oleh_user_id);
+        $this->assertStringContainsString('salah.jpg', $log->catatan);
+        $this->assertStringContainsString('benar.jpg', $log->catatan);
+        $this->assertStringContainsString('Tertukar dengan pengajuan lain', $log->catatan);
+    }
+
+    public function test_alasan_penggantian_wajib_diisi(): void
+    {
+        $pengajuan = $this->sudahDibayar('salah.jpg');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('benar.jpg'),
+            ])
+            ->assertSessionHasErrors('alasan');
+
+        $this->assertSame('salah.jpg', $pengajuan->fresh()->bukti_nama);
+    }
+
+    public function test_bukti_wajib_dilampirkan_saat_mengganti(): void
+    {
+        $pengajuan = $this->sudahDibayar('salah.jpg');
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'alasan' => 'Salah unggah',
+            ])
+            ->assertSessionHasErrors('bukti');
+
+        $this->assertSame('salah.jpg', $pengajuan->fresh()->bukti_nama);
+    }
+
+    /**
+     * Pengajuan yang belum dibayar belum punya bukti untuk diganti. Tanpa
+     * penjagaan ini, "mengganti" akan menyelundupkan bukti ke pengajuan yang
+     * masih menunggu tanpa pernah melewati langkah validasi.
+     */
+    public function test_bukti_tidak_bisa_diganti_sebelum_dibayar(): void
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->mahasiswa())->post(route('cashback.store'), $this->data());
+
+        $pengajuan = PengajuanCashback::firstOrFail();
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('benar.jpg'),
+                'alasan' => 'Coba-coba',
+            ])
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'sudah ditandai dibayar'));
+
+        $segar = $pengajuan->fresh();
+
+        $this->assertSame('menunggu', $segar->status);
+        $this->assertNull($segar->bukti_path);
+    }
+
+    /**
+     * Mahasiswa tidak boleh mengganti bukti pembayaran.
+     *
+     * Diarahkan ke profilnya, bukan 403 buntu: mahasiswa memakai login yang
+     * sama dengan admin, jadi yang sampai ke sini umumnya tersesat, bukan
+     * sedang menyusup.
+     */
+    public function test_mahasiswa_tidak_bisa_mengganti_bukti(): void
+    {
+        $pengajuan = $this->sudahDibayar('transfer.jpg');
+
+        $this->actingAs($this->mahasiswa())
+            ->post(route('admin.cashback.bukti.ganti', $pengajuan->id), [
+                'bukti' => UploadedFile::fake()->image('palsu.jpg'),
+                'alasan' => 'Coba-coba',
+            ])
+            ->assertRedirect(route('profil.edit'));
+
+        $this->assertSame('transfer.jpg', $pengajuan->fresh()->bukti_nama);
+    }
+
+    // ---------- Laporan dana belum masuk ----------
+
+    /**
+     * Status "dibayar" hanya berarti admin sudah mentransfer dan melampirkan
+     * buktinya — bukan jaminan uangnya sampai. Tanpa jalur ini mahasiswa yang
+     * dananya tidak datang tidak punya tempat mengadu, dan hanya melihat
+     * pengajuannya tertulis "sudah dibayar".
+     */
+    public function test_mahasiswa_bisa_melapor_setelah_ditandai_dibayar(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $this->actingAs($pengajuan->user)
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertSee('Dana Belum Masuk')
+            ->assertSee('id="lapor'.$pengajuan->id.'"', false)
+            ->assertSee('wa.me/'.config('kontak.cashback.wa'), false);
+    }
+
+    /** Pengajuan yang belum dibayar belum punya apa-apa untuk dilaporkan. */
+    public function test_tidak_ada_tombol_lapor_sebelum_dibayar(): void
+    {
+        $user = $this->mahasiswa();
+        $this->actingAs($user)->post(route('cashback.store'), $this->data());
+
+        $this->actingAs($user)
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Dana Belum Masuk')
+            ->assertDontSee('wa.me', false);
+    }
+
+    /**
+     * Pesannya memuat identitas dan rincian tujuan transfer, supaya admin bisa
+     * langsung mencocokkannya dengan bukti transfer tanpa bertanya balik
+     * rekening mana yang dimaksud.
+     */
+    public function test_pesan_laporan_memuat_identitas_dan_rincian_transfer(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $pesan = rawurldecode(parse_url($pengajuan->tautanLaporanWa(), PHP_URL_QUERY));
+
+        $this->assertStringContainsString('saya Budi Santoso', $pesan);
+        $this->assertStringContainsString('NIM '.$pengajuan->user->nim, $pesan);
+        $this->assertStringContainsString('prodi Akuntansi', $pesan);
+        $this->assertStringContainsString($pengajuan->jumlah_rupiah, $pesan);
+        $this->assertStringContainsString($pengajuan->tahunAjar->label, $pesan);
+        $this->assertStringContainsString('belum masuk', $pesan);
+
+        // Rincian tujuannya ikut, lengkap dengan jenis nomornya.
+        $this->assertStringContainsString($pengajuan->penyedia, $pesan);
+        $this->assertStringContainsString($pengajuan->nomor, $pesan);
+        $this->assertStringContainsString($pengajuan->atas_nama, $pesan);
+        $this->assertStringContainsString($pengajuan->metodeLabel(), $pesan);
+
+        // Nomornya dari config, bukan ditulis langsung di kode.
+        $this->assertStringStartsWith(
+            'https://wa.me/'.config('kontak.cashback.wa'),
+            $pengajuan->tautanLaporanWa()
+        );
+    }
+
+    /**
+     * Laporan diarahkan ke nomor pembayaran, bukan nomor CS: aduan ini perlu
+     * ditangani orang yang memegang pembayaran dan bisa memeriksa bukti
+     * transfernya.
+     */
+    public function test_laporan_memakai_nomor_pembayaran_bukan_cs(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $this->assertStringNotContainsString(
+            config('kontak.cs.wa'),
+            $pengajuan->tautanLaporanWa()
+        );
+    }
+
+    /**
+     * Modalnya menahan sebentar dengan daftar periksa, tidak langsung melempar
+     * ke WhatsApp: transfer antarbank kerap baru terlihat beberapa jam
+     * kemudian, dan aduan yang terburu-buru hanya menyita waktu admin untuk
+     * sesuatu yang sebenarnya sedang berjalan.
+     */
+    public function test_modal_laporan_mengingatkan_memeriksa_mutasi_dulu(): void
+    {
+        $pengajuan = $this->sudahDibayar();
+
+        $html = $this->actingAs($pengajuan->user)
+            ->get(route('cashback.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('#<div class="modal fade" id="lapor'.$pengajuan->id.'".*?</div>\s*</div>\s*</div>#s', $html, $modal);
+
+        $this->assertNotEmpty($modal, 'Modal laporan tidak ditemukan');
+        $this->assertStringContainsString('Sebelum melapor', $modal[0]);
+        $this->assertStringContainsString('beberapa jam kemudian', $modal[0]);
+        $this->assertStringContainsString('Mutasi sudah diperiksa', $modal[0]);
+    }
+
     // ---------- Jenis nomor di panel admin ----------
 
     /**

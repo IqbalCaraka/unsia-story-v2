@@ -24,6 +24,7 @@ class LogCashback extends Model
         'dibayar' => 'Dibayar admin',
         'ditolak' => 'Ditolak admin',
         'dibatalkan' => 'Dibatalkan mahasiswa',
+        'bukti_diganti' => 'Bukti pembayaran diganti admin',
     ];
 
     public function pengajuan(): BelongsTo

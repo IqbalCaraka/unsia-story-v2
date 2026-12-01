@@ -193,10 +193,20 @@
                                         <i class="fas fa-times"></i><span class="ms-1 d-lg-none">Tolak</span>
                                     </button>
                                 @elseif ($p->isDibayar())
-                                    <a href="{{ route('admin.cashback.bukti', $p->id) }}"
-                                       class="btn btn-sm btn-outline-success">
+                                    {{-- Membuka pratinjau, bukan mengunduh. Tombolnya dulu
+                                         selalu mengunduh, sehingga admin yang hanya ingin
+                                         memastikan bukti mana yang terlampir harus membuka
+                                         folder unduhan — dan tiap pemeriksaan meninggalkan
+                                         satu salinan lagi di sana. --}}
+                                    <button type="button" class="btn btn-sm btn-outline-success"
+                                            data-bs-toggle="modal" data-bs-target="#lihatBukti{{ $p->id }}">
                                         <i class="fas fa-file-invoice-dollar me-1"></i>Bukti
-                                    </a>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            data-bs-toggle="modal" data-bs-target="#gantiBukti{{ $p->id }}"
+                                            title="Ganti bukti pembayaran">
+                                        <i class="fas fa-rotate"></i><span class="ms-1 d-lg-none">Ganti Bukti</span>
+                                    </button>
                                     <div class="text-muted small mt-1 w-100">
                                         {{ \App\Support\Waktu::jam($p->dibayar_pada) }}
                                     </div>
@@ -312,6 +322,129 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-danger">Tolak Pengajuan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endforeach
+
+{{-- Modal pratinjau bukti.
+
+     Gambar ditampilkan apa adanya; PDF lewat <object> yang punya penampil
+     bawaan peramban. Kalau peramban tidak sanggup menampilkannya, isi
+     cadangan di dalam <object> yang muncul, bukan halaman kosong. --}}
+@foreach ($pengajuanList->where('status', 'dibayar')->where('bukti_path', '!=', null) as $p)
+    <div class="modal fade" id="lihatBukti{{ $p->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h6 class="modal-title fw-bold">Bukti Transfer</h6>
+                        <small class="text-muted">
+                            {{ $p->user->nama ?? $p->user->name }} · {{ $p->jumlah_rupiah }} ·
+                            {{ \App\Support\Waktu::jam($p->dibayar_pada) }}
+                        </small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body text-center bg-light">
+                    @if ($p->buktiGambar())
+                        <img src="{{ route('admin.cashback.bukti', $p->id) }}"
+                             alt="Bukti transfer {{ $p->jumlah_rupiah }}"
+                             class="img-fluid rounded" style="max-height: 70vh;">
+                    @elseif ($p->buktiPdf())
+                        <object data="{{ route('admin.cashback.bukti', $p->id) }}"
+                                type="application/pdf"
+                                style="width: 100%; height: 70vh;">
+                            <p class="text-muted small mb-0 py-4">
+                                Peramban Anda tidak bisa menampilkan PDF di sini.
+                                Gunakan tombol Unduh di bawah.
+                            </p>
+                        </object>
+                    @else
+                        <p class="text-muted small mb-0 py-4">
+                            Berkas {{ $p->bukti_nama }} tidak bisa ditampilkan langsung.
+                            Gunakan tombol Unduh di bawah.
+                        </p>
+                    @endif
+                </div>
+
+                <div class="modal-footer d-flex justify-content-between">
+                    <small class="text-muted text-truncate">{{ $p->bukti_nama }}</small>
+                    <div class="d-flex gap-2 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Tutup</button>
+                        <a href="{{ route('admin.cashback.bukti', [$p->id, 'unduh' => 1]) }}"
+                           class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-download me-1"></i>Unduh
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endforeach
+
+{{-- Modal ganti bukti.
+
+     Salah unggah itu wajar terjadi, apalagi saat memvalidasi banyak pengajuan
+     berturut-turut. Tanpa ini satu-satunya cara memperbaikinya adalah
+     mengutak-atik basis data langsung. --}}
+@foreach ($pengajuanList->where('status', 'dibayar') as $p)
+    <div class="modal fade" id="gantiBukti{{ $p->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" action="{{ route('admin.cashback.bukti.ganti', $p->id) }}"
+                  method="POST" enctype="multipart/form-data">
+                @csrf
+
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold">Ganti Bukti Pembayaran</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="alert alert-light border small">
+                        <div><strong>{{ $p->user->nama ?? $p->user->name }}</strong> · {{ $p->jumlah_rupiah }}</div>
+                        <div class="text-muted">Bukti sekarang: {{ $p->bukti_nama ?? '—' }}</div>
+                    </div>
+
+                    {{-- Statusnya tidak berubah: pembayarannya memang sudah terjadi,
+                         yang keliru hanya berkas buktinya. --}}
+                    <div class="alert alert-warning border-0 small d-flex gap-2">
+                        <i class="fas fa-circle-exclamation mt-1"></i>
+                        <div>
+                            Berkas lama akan dihapus dan diganti. Status pembayaran tidak
+                            berubah — yang diperbaiki hanya buktinya.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="buktiBaru{{ $p->id }}" class="form-label fw-semibold">Bukti Pengganti</label>
+                        <input type="file" class="form-control" id="buktiBaru{{ $p->id }}" name="bukti"
+                               accept=".jpg,.jpeg,.png,.webp,.pdf" required>
+                        <div class="form-text">JPG, PNG, WebP, atau PDF. Maksimal 4 MB.</div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label for="alasanGanti{{ $p->id }}" class="form-label fw-semibold">
+                            Alasan Penggantian
+                        </label>
+                        <textarea class="form-control" id="alasanGanti{{ $p->id }}" name="alasan"
+                                  rows="2" required
+                                  placeholder="Contoh: berkas sebelumnya tertukar dengan pengajuan lain"></textarea>
+                        {{-- Wajib: penggantian mengubah catatan pembayaran yang sudah
+                             dianggap selesai, jadi alasannya harus tercatat di log —
+                             kalau tidak, yang membacanya nanti hanya melihat berkasnya
+                             berganti entah kenapa. --}}
+                        <div class="form-text">Dicatat di riwayat pengajuan ini.</div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-rotate me-1"></i>Ganti Bukti
+                    </button>
                 </div>
             </form>
         </div>

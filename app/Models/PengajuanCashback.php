@@ -68,6 +68,42 @@ class PengajuanCashback extends Model
     }
 
     /**
+     * Tautan WhatsApp untuk melaporkan cashback yang sudah ditandai dibayar
+     * tetapi uangnya tidak kunjung masuk.
+     *
+     * Pesannya dirakit di server, bukan di peramban: isinya memuat nama, NIM,
+     * prodi, dan rincian tujuan transfer, dan merakitnya di sisi peramban
+     * berarti nilai-nilai itu harus disisipkan ke dalam skrip — satu tempat
+     * lagi yang bisa salah kutip.
+     *
+     * Rincian tujuan ikut disertakan supaya admin bisa langsung mencocokkannya
+     * dengan bukti transfer, tanpa perlu bertanya balik rekening mana yang
+     * dimaksud.
+     */
+    public function tautanLaporanWa(): string
+    {
+        $user = $this->user;
+
+        $pesan = sprintf(
+            'Hai Admin UNSIA Story, saya %s, NIM %s, prodi %s. Cashback %s periode %s '
+            . 'sudah ditandai dibayar pada %s, tetapi dananya belum masuk ke %s %s %s a.n. %s. '
+            . 'Mohon dibantu pengecekannya. Terima kasih.',
+            $user->nama_lengkap,
+            $user->nim ?: '-',
+            $user->prodi->nama_prodi ?? '-',
+            $this->jumlah_rupiah,
+            $this->tahunAjar?->label ?? '-',
+            \App\Support\Waktu::jam($this->dibayar_pada),
+            $this->metodeLabel(),
+            $this->penyedia,
+            $this->nomor,
+            $this->atas_nama,
+        );
+
+        return 'https://wa.me/'.config('kontak.cashback.wa').'?text='.rawurlencode($pesan);
+    }
+
+    /**
      * Bank yang bisa dipilih, urut sesuai config.
      *
      * Dipakai dropdown dan validasi dari satu sumber yang sama, bukan ditulis

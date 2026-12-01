@@ -7,7 +7,9 @@ use App\Models\LogCashback;
 use App\Models\PengajuanCashback;
 use App\Models\TahunAjar;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CashbackController extends Controller
@@ -82,7 +84,7 @@ class CashbackController extends Controller
         ]);
 
         $berkas = $validated['bukti'];
-        $namaSimpan = 'cashback-' . $cashback->id . '-' . time() . '.' . $berkas->getClientOriginalExtension();
+        $namaSimpan = $this->namaBerkasBukti($cashback, $berkas);
 
         // Disk private: bukti transfer tidak boleh bisa ditebak lewat URL publik.
         $path = $berkas->storeAs('bukti-cashback', $namaSimpan, 'local');
@@ -144,10 +146,98 @@ class CashbackController extends Controller
         return back()->with('success', 'Pengajuan ditolak. Mahasiswa bisa mengajukan ulang untuk periode itu.');
     }
 
-    public function bukti(PengajuanCashback $cashback): StreamedResponse
+    /**
+     * Nama berkas bukti yang disimpan di disk.
+     *
+     * Memakai angka acak, bukan time() saja. Dengan time(), mengganti bukti
+     * dalam detik yang sama dengan unggahan sebelumnya menghasilkan nama yang
+     * persis sama — berkas lama tertimpa, lalu dihapus sebagai "berkas lama",
+     * dan pengajuan itu berakhir tanpa bukti sama sekali.
+     */
+    private function namaBerkasBukti(PengajuanCashback $cashback, UploadedFile $berkas): string
+    {
+        return 'cashback-' . $cashback->id . '-' . now()->format('YmdHis')
+            . '-' . Str::lower(Str::random(6))
+            . '.' . $berkas->getClientOriginalExtension();
+    }
+
+    /**
+     * Ditampilkan langsung di peramban, bukan dipaksa terunduh.
+     *
+     * Sebelumnya tombol "Bukti" selalu mengunduh berkasnya. Admin yang hanya
+     * ingin memastikan bukti mana yang terlampir jadi harus membuka folder
+     * unduhan, dan tiap kali memeriksa meninggalkan satu salinan lagi di sana.
+     *
+     * Dengan ?unduh=1 berkasnya tetap bisa disimpan.
+     */
+    public function bukti(Request $request, PengajuanCashback $cashback): StreamedResponse
     {
         abort_unless($cashback->bukti_path && Storage::disk('local')->exists($cashback->bukti_path), 404);
 
-        return Storage::disk('local')->download($cashback->bukti_path, $cashback->bukti_nama);
+        $disk = Storage::disk('local');
+
+        return $request->boolean('unduh')
+            ? $disk->download($cashback->bukti_path, $cashback->bukti_nama)
+            : $disk->response($cashback->bukti_path, $cashback->bukti_nama);
+    }
+
+    /**
+     * Mengganti bukti pembayaran yang terlanjur salah unggah.
+     *
+     * Tanpa ini, satu-satunya cara memperbaiki berkas yang keliru adalah
+     * mengutak-atik basis data langsung — dan salah unggah itu wajar terjadi,
+     * apalagi saat memvalidasi banyak pengajuan berturut-turut.
+     *
+     * Statusnya tidak diubah: pembayarannya memang sudah terjadi, yang keliru
+     * hanya berkas buktinya.
+     */
+    public function gantiBukti(Request $request, PengajuanCashback $cashback)
+    {
+        if (! $cashback->isDibayar()) {
+            return back()->with('error',
+                'Bukti hanya bisa diganti pada pengajuan yang sudah ditandai dibayar.');
+        }
+
+        $validated = $request->validate([
+            'bukti' => ['required', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:4096'],
+            // Wajib: penggantian bukti mengubah catatan pembayaran yang sudah
+            // dianggap selesai, jadi alasannya harus tercatat — kalau tidak,
+            // yang membacanya nanti hanya melihat berkasnya berganti entah
+            // kenapa.
+            'alasan' => ['required', 'string', 'max:500'],
+        ], [
+            'bukti.required' => 'Pilih berkas bukti penggantinya.',
+            'alasan.required' => 'Tulis alasan penggantian bukti.',
+        ], [
+            'bukti' => 'bukti pembayaran',
+            'alasan' => 'alasan penggantian',
+        ]);
+
+        $lama = $cashback->bukti_nama;
+        $pathLama = $cashback->bukti_path;
+
+        $berkas = $validated['bukti'];
+        $namaSimpan = $this->namaBerkasBukti($cashback, $berkas);
+        $path = $berkas->storeAs('bukti-cashback', $namaSimpan, 'local');
+
+        $cashback->update([
+            'bukti_path' => $path,
+            'bukti_nama' => $berkas->getClientOriginalName(),
+        ]);
+
+        // Berkas lamanya dihapus setelah yang baru tersimpan dan barisnya
+        // diperbarui, bukan sebelumnya: kalau unggahannya gagal di tengah
+        // jalan, buktinya yang lama masih utuh.
+        if ($pathLama && Storage::disk('local')->exists($pathLama)) {
+            Storage::disk('local')->delete($pathLama);
+        }
+
+        LogCashback::catat(
+            $cashback, 'bukti_diganti', auth()->id(), 'dibayar', 'dibayar',
+            'Bukti diganti dari "' . $lama . '" menjadi "' . $berkas->getClientOriginalName()
+                . '" — ' . $validated['alasan'],
+        );
+
+        return back()->with('success', 'Bukti pembayaran berhasil diganti.');
     }
 }

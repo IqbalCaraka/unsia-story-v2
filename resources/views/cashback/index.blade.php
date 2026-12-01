@@ -378,6 +378,22 @@
                                     </button>
                                 @endif
 
+                                {{-- Jalan keluar kalau dananya tidak kunjung masuk.
+
+                                     Status "dibayar" hanya berarti admin sudah
+                                     mentransfer dan melampirkan buktinya — bukan
+                                     jaminan uangnya sampai. Transfer bisa tertahan,
+                                     nomornya bisa keliru, atau buktinya tertukar.
+                                     Tanpa jalur ini mahasiswa yang uangnya tidak
+                                     datang tidak punya tempat mengadu, dan hanya
+                                     melihat pengajuannya tertulis "sudah dibayar". --}}
+                                @if ($p->isDibayar())
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal" data-bs-target="#lapor{{ $p->id }}">
+                                        <i class="fas fa-circle-exclamation me-1"></i>Dana Belum Masuk
+                                    </button>
+                                @endif
+
                                 @if ($p->isMenunggu())
                                     <button type="button" class="btn btn-sm btn-outline-danger"
                                             data-bs-toggle="modal" data-bs-target="#batal{{ $p->id }}">
@@ -445,6 +461,61 @@
                         <i class="fas fa-download me-1"></i>Unduh
                     </a>
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endforeach
+
+{{-- Modal laporan dana belum masuk.
+
+     Tidak langsung melempar ke WhatsApp: mahasiswa perlu memeriksa dulu bahwa
+     dananya memang belum masuk — transfer antarbank kerap baru terlihat
+     beberapa jam kemudian, dan aduan yang terburu-buru hanya menyita waktu
+     admin untuk sesuatu yang sebenarnya sedang berjalan. --}}
+@foreach ($pengajuanList->where('status', 'dibayar') as $p)
+    <div class="modal fade" id="lapor{{ $p->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold">Laporkan Dana Belum Masuk</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="alert alert-light border small">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Ditandai dibayar</span>
+                            <strong>{{ \App\Support\Waktu::jam($p->dibayar_pada) }}</strong>
+                        </div>
+                        <div class="mt-1">{{ $p->jumlah_rupiah }} ke {{ $p->tujuan }}</div>
+                    </div>
+
+                    <p class="small mb-2">Sebelum melapor, mohon pastikan dulu:</p>
+                    <ul class="small text-muted ps-3 mb-3">
+                        <li>Transfer antarbank bisa baru terlihat beberapa jam kemudian,
+                            bahkan hari kerja berikutnya bila dikirim di luar jam bank.</li>
+                        <li>Mutasi sudah diperiksa di aplikasi
+                            {{ $p->isEwallet() ? $p->penyedia : 'bank' }} Anda, bukan hanya
+                            dari notifikasi.</li>
+                        <li>Nomor tujuan di atas memang milik Anda dan masih aktif.</li>
+                    </ul>
+
+                    <div class="alert alert-warning border-0 small d-flex gap-2 mb-0">
+                        <i class="fas fa-circle-exclamation mt-1"></i>
+                        <div>
+                            Pesannya sudah tertulis lengkap dengan rincian pengajuan ini.
+                            Anda tinggal menekan kirim di WhatsApp.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <a href="{{ $p->tautanLaporanWa() }}" target="_blank" rel="noopener"
+                       class="btn btn-success">
+                        <i class="fab fa-whatsapp me-1"></i>Lapor via WhatsApp
+                    </a>
                 </div>
             </div>
         </div>

@@ -165,6 +165,9 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     Route::post('/cashback/{cashback}/bayar', [AdminCashbackController::class, 'bayar'])->name('cashback.bayar');
     Route::patch('/cashback/{cashback}/tolak', [AdminCashbackController::class, 'tolak'])->name('cashback.tolak');
     Route::get('/cashback/{cashback}/bukti', [AdminCashbackController::class, 'bukti'])->name('cashback.bukti');
+    // Mengganti bukti yang terlanjur salah unggah. POST, bukan PATCH, sebab
+    // isinya unggahan berkas — PATCH tidak mengirim multipart di peramban.
+    Route::post('/cashback/{cashback}/bukti', [AdminCashbackController::class, 'gantiBukti'])->name('cashback.bukti.ganti');
 
     // Pengajuan ubah NIM dari mahasiswa
     Route::get('/pengajuan-nim', [PengajuanUbahNimController::class, 'index'])->name('pengajuan-nim.index');
