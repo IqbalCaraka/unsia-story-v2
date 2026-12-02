@@ -208,9 +208,132 @@ class ImporPesertaTest extends TestCase
     {
         $this->unggah($this->berkas([
             ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', 'Gelombang 4', 'Reguler', ''],
-        ]));
+            // Dua digit, bukan hanya satu: kalau angkanya diambil per karakter,
+            // "Gelombang 10" akan terbaca 1 dan nol-nya hilang.
+            ['2202222222', 'Siti', 'siti@contoh.id', 'Akuntansi', 'Gelombang 10', 'Reguler', ''],
+        ]))->assertSessionMissing('importErrors');
 
         $this->assertDatabaseHas('users', ['nim' => '2201111111', 'gelombang' => 4]);
+        $this->assertDatabaseHas('users', ['nim' => '2202222222', 'gelombang' => 10]);
+    }
+
+    /**
+     * Yang diambil deretan angka pertama, bukan semua angka yang ada.
+     *
+     * Membuang seluruh non-digit menyambung angka yang tidak berhubungan:
+     * "Gelombang 1 2026/2027" berubah menjadi 120262027 — diam-diam, tanpa
+     * galat, sebab hasilnya tetap berupa angka yang sah bentuknya.
+     */
+    public function test_angka_lain_di_kolom_gelombang_tidak_ikut_tersambung(): void
+    {
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', 'budi@contoh.id', 'Akuntansi', 'Gelombang 1 2026/2027', 'Reguler', ''],
+        ]))->assertSessionMissing('importErrors');
+
+        $this->assertDatabaseHas('users', ['nim' => '2201111111', 'gelombang' => 1]);
+    }
+
+    /**
+     * Data akademik lazim menulis prodi lengkap dengan jenjang dan moda
+     * kuliahnya. Menolak baris semacam itu memaksa admin menyunting ratusan sel
+     * sebelum bisa mengimpor.
+     */
+    public function test_prodi_boleh_ditulis_dengan_jenjang_dan_moda(): void
+    {
+        $penulisan = [
+            'S1 - PJJ Akuntansi',
+            'S1 PJJ Akuntansi',
+            'S1 - Akuntansi',
+            'S1-Akuntansi',
+            's1 pjj akuntansi',
+            'PJJ Akuntansi',
+        ];
+
+        foreach ($penulisan as $i => $tulisan) {
+            $this->unggah($this->berkas([
+                ['220111111'.$i, 'Budi', null, $tulisan, '3', 'Reguler', ''],
+            ]))->assertSessionMissing('importErrors');
+
+            // Prodi-nya dibaca balik, bukan hanya dipastikan barisnya ada:
+            // yang diuji justru ke prodi mana tulisan itu bermuara.
+            $this->assertSame(
+                $this->prodi->id,
+                User::where('nim', '220111111'.$i)->value('prodi_id'),
+                "Penulisan \"{$tulisan}\" seharusnya terbaca sebagai Akuntansi"
+            );
+        }
+    }
+
+    /**
+     * Pencocokannya utuh, bukan sepotong. "Informatika", "Sistem Informasi",
+     * dan "Teknologi Informasi" adalah tiga prodi berbeda — mencocokkan
+     * sebagian nama akan menukar mereka tanpa seorang pun tahu.
+     */
+    public function test_prodi_tidak_dicocokkan_sepotong(): void
+    {
+        Prodi::create(['nama_prodi' => 'Sistem Informasi']);
+        Prodi::create(['nama_prodi' => 'Teknologi Informasi']);
+
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', null, 'S1 - PJJ Informasi', '3', 'Reguler', ''],
+        ]))->assertSessionHas('importErrors');
+
+        $this->assertDatabaseMissing('users', ['nim' => '2201111111']);
+    }
+
+    /** Nama lengkapnya tetap harus benar, hanya jenjang dan modanya yang lentur. */
+    public function test_prodi_salah_tetap_ditolak_walau_berjenjang(): void
+    {
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', null, 'S1 - PJJ Kedokteran', '3', 'Reguler', ''],
+        ]))->assertSessionHas('importErrors');
+
+        $this->assertDatabaseMissing('users', ['nim' => '2201111111']);
+    }
+
+    /**
+     * Arahnya berlaku dua-duanya: berkas yang menulis singkat terhadap sistem
+     * yang menyimpan lengkap, bukan hanya sebaliknya.
+     */
+    public function test_prodi_bernama_lengkap_di_sistem_cocok_dengan_tulisan_singkat(): void
+    {
+        $panjang = Prodi::create(['nama_prodi' => 'S1 - PJJ Manajemen']);
+
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', null, 'Manajemen', '3', 'Reguler', ''],
+        ]))->assertSessionMissing('importErrors');
+
+        $this->assertDatabaseHas('users', [
+            'nim' => '2201111111',
+            'prodi_id' => $panjang->id,
+        ]);
+    }
+
+    /**
+     * Kalau dua prodi menormal ke nama yang sama, tidak ada cara menebak mana
+     * yang dimaksud — dan menebaknya berarti sebagian mahasiswa masuk ke prodi
+     * yang salah tanpa seorang pun tahu. Yang ambigu dilaporkan, bukan dipilih
+     * acak; penulisan persis masing-masingnya tetap berlaku.
+     */
+    public function test_prodi_yang_ambigu_dilaporkan_bukan_ditebak(): void
+    {
+        $kembar = Prodi::create(['nama_prodi' => 'S1 - PJJ Akuntansi']);
+
+        // Tulisan yang hanya cocok setelah dinormalkan: ambigu, harus ditolak.
+        $this->unggah($this->berkas([
+            ['2201111111', 'Budi', null, 'S1 Akuntansi', '3', 'Reguler', ''],
+        ]))->assertSessionHas('importErrors');
+
+        $this->assertDatabaseMissing('users', ['nim' => '2201111111']);
+
+        // Tulisan persis tetap dilayani, untuk keduanya.
+        $this->unggah($this->berkas([
+            ['2202222222', 'Siti', null, 'Akuntansi', '3', 'Reguler', ''],
+            ['2203333333', 'Andi', null, 'S1 - PJJ Akuntansi', '3', 'Reguler', ''],
+        ]))->assertSessionMissing('importErrors');
+
+        $this->assertDatabaseHas('users', ['nim' => '2202222222', 'prodi_id' => $this->prodi->id]);
+        $this->assertDatabaseHas('users', ['nim' => '2203333333', 'prodi_id' => $kembar->id]);
     }
 
     public function test_nim_kembar_di_dalam_berkas_ditolak(): void

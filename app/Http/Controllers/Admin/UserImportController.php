@@ -237,6 +237,15 @@ class UserImportController extends Controller
         $prodi = Prodi::pluck('id', 'nama_prodi')
             ->mapWithKeys(fn ($id, $nama) => [mb_strtolower($nama) => $id]);
 
+        // Peta kedua, memakai nama yang sudah dilepas jenjang dan moda
+        // kuliahnya: "S1 - PJJ Akuntansi" dan "Akuntansi" bermuara ke kunci
+        // yang sama.
+        //
+        // Nama prodi di sistem ikut dinormalkan, bukan hanya isian di berkas.
+        // Dengan begitu arahnya berlaku dua-duanya — berkas yang menulis
+        // lengkap terhadap sistem yang menyimpan singkat, maupun sebaliknya.
+        $prodiNormal = $this->petaProdiNormal($prodi);
+
         // Closure, bukan 'mb_strtolower' langsung: map() mengoper key sebagai argumen kedua,
         // dan key itu akan dibaca sebagai nama encoding.
         $kecilkan = fn ($teks) => mb_strtolower((string) $teks);
@@ -273,7 +282,7 @@ class UserImportController extends Controller
             $nim = $data['nim'] ?? '';
             $nama = $data['nama'] ?? '';
             $email = $data['email'] ?? '';
-            $namaProdi = mb_strtolower($data['prodi'] ?? '');
+            $prodiMentah = trim((string) ($data['prodi'] ?? ''));
             $password = $data['password'] ?? '';
 
             if ($nim === '') {
@@ -296,16 +305,33 @@ class UserImportController extends Controller
                 }
             }
 
-            if ($namaProdi === '') {
+            // Dicocokkan dua tahap: persis dulu, lalu setelah jenjang dan moda
+            // kuliahnya dilepas. Data akademik lazim menulis prodi sebagai
+            // "S1 - PJJ Akuntansi", sementara yang tersimpan di sistem hanya
+            // "Akuntansi" — dan menolak baris semacam itu memaksa admin
+            // menyunting ratusan sel sebelum bisa mengimpor.
+            $prodiId = $prodi->get(mb_strtolower($prodiMentah))
+                ?? ($prodiNormal[$this->normalkanProdi($prodiMentah)] ?? null);
+
+            if ($prodiMentah === '') {
                 $pesan[] = 'Program studi wajib diisi';
-            } elseif (! $prodi->has($namaProdi)) {
-                $pesan[] = "Program studi \"{$data['prodi']}\" tidak dikenal";
+            } elseif ($prodiId === null) {
+                $pesan[] = "Program studi \"{$prodiMentah}\" tidak dikenal";
             }
 
             // Gelombang dibaca sebagai angka. Spreadsheet sering mengirimnya
-            // sebagai "3" maupun 3, dan kadang ditulis "Gelombang 3".
+            // sebagai "3" maupun 3, dan data akademik lazim menulisnya
+            // "Gelombang 3".
+            //
+            // Yang diambil deretan angka PERTAMA, bukan semua angka yang ada.
+            // Membuang seluruh non-digit akan menyambung angka yang tidak
+            // berhubungan: "Gelombang 1 2026/2027" berubah menjadi gelombang
+            // 120262027 — diam-diam, tanpa galat, sebab hasilnya tetap berupa
+            // angka yang sah bentuknya.
             $gelombangMentah = trim((string) ($data['gelombang'] ?? ''));
-            $gelombang = (int) preg_replace('/\D/', '', $gelombangMentah);
+            $gelombang = preg_match('/\d+/', $gelombangMentah, $cocokGelombang)
+                ? (int) $cocokGelombang[0]
+                : 0;
             $maksGelombang = (int) config('pendaftaran.gelombang_maksimal');
 
             if ($gelombangMentah === '') {
@@ -350,7 +376,7 @@ class UserImportController extends Controller
                 'nama' => $nama,
                 'name' => $nama,
                 'email' => $email !== '' ? $email : null,
-                'prodi_id' => $prodi->get($namaProdi),
+                'prodi_id' => $prodiId,
                 'tahun_ajar_id' => $tahunAjarId,
                 'gelombang' => $gelombang,
                 'jalur_masuk' => $jalurMasuk,
@@ -364,6 +390,73 @@ class UserImportController extends Controller
         }
 
         return [$siap, $galat];
+    }
+
+    /**
+     * Nama prodi tanpa jenjang dan moda kuliahnya.
+     *
+     * "S1 - PJJ Akuntansi", "S1 PJJ Akuntansi", dan "Akuntansi" ketiganya
+     * menjadi "akuntansi".
+     *
+     * Yang dibuang hanya penanda di DEPAN nama dan kata "PJJ" — bukan semua
+     * kata yang kebetulan mirip. Pencocokannya tetap utuh, bukan sepotong:
+     * "Informatika", "Sistem Informasi", dan "Teknologi Informasi" adalah tiga
+     * prodi berbeda, dan mencocokkan sebagian nama akan menukar mereka.
+     */
+    protected function normalkanProdi(string $teks): string
+    {
+        $hasil = mb_strtolower(trim($teks));
+
+        // Jenjang di depan: S1, S-1, S 1, D3, dan seterusnya. Dibatasi di awal
+        // supaya nama prodi yang kebetulan dimulai huruf s atau d tidak
+        // terpotong.
+        $hasil = preg_replace('/^(s|d)\s*-?\s*[1-4](?![\p{L}\p{N}])/u', '', $hasil);
+
+        // Moda kuliah. Sebagai kata utuh, jadi prodi yang namanya memuat
+        // potongan huruf itu tidak ikut terkikis.
+        $hasil = preg_replace('/(?<![\p{L}])pjj(?![\p{L}])/u', '', $hasil);
+
+        // Sisa tanda baca dan pemisah jadi spasi, lalu dirapatkan. Dengan ini
+        // "s1-akuntansi" dan "S1 - Akuntansi" berakhir sama.
+        $hasil = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $hasil);
+
+        return trim(preg_replace('/\s+/u', ' ', $hasil));
+    }
+
+    /**
+     * Peta nama prodi yang sudah dinormalkan -> id.
+     *
+     * Nama yang bertabrakan setelah dinormalkan DIBUANG dari peta ini, tidak
+     * dipilih salah satu. Kalau sistem memuat "Akuntansi" dan "S1 - PJJ
+     * Akuntansi" sekaligus, keduanya menormal ke kunci yang sama dan tidak ada
+     * cara menebak mana yang dimaksud — menebaknya berarti sebagian mahasiswa
+     * masuk ke prodi yang salah tanpa seorang pun tahu. Pencocokan persis tetap
+     * berlaku untuk masing-masing, dan sisanya dilaporkan sebagai tidak
+     * dikenal.
+     *
+     * @param  \Illuminate\Support\Collection<string, int>  $prodi
+     * @return array<string, int>
+     */
+    protected function petaProdiNormal($prodi): array
+    {
+        $peta = [];
+        $bentrok = [];
+
+        foreach ($prodi as $nama => $id) {
+            $kunci = $this->normalkanProdi((string) $nama);
+
+            if ($kunci === '') {
+                continue;
+            }
+
+            if (array_key_exists($kunci, $peta) && $peta[$kunci] !== $id) {
+                $bentrok[$kunci] = true;
+            } else {
+                $peta[$kunci] = $id;
+            }
+        }
+
+        return array_diff_key($peta, $bentrok);
     }
 
     protected function slugHeader(string $teks): string
@@ -530,6 +623,12 @@ class UserImportController extends Controller
             '    tidak dikenal sistem.',
             '    Kolom Gelombang boleh dipilih dari dropdown ATAU diketik angkanya langsung kalau',
             '    gelombangnya lebih tinggi dari daftar yang tersedia.',
+            // Disebut supaya admin tidak lebih dulu menyunting ratusan sel
+            // karena menyangka berkasnya perlu dirapikan.
+            '    Bila Anda memakai berkas sendiri, bukan template ini: penulisan "Gelombang 10"',
+            '    tetap terbaca sebagai 10, dan "S1 - PJJ Akuntansi" tetap terbaca sebagai Akuntansi.',
+            '    Nama prodi tetap harus utuh — "Informasi" saja tidak cukup, sebab ada beberapa',
+            '    prodi yang memuat kata itu.',
             '    Tahun ajar TIDAK ada di berkas ini — periodenya dipilih sekali saat mengunggah,',
             '    dan berlaku untuk seluruh baris. Satu berkas untuk satu tahun ajar.',
             ' 3. NIM wajib diisi, maksimal 20 karakter, dan tidak boleh sama dengan NIM yang sudah ada di sistem.',
