@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PunyaBerkasBukti;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PengajuanCashback extends Model
 {
+    use PunyaBerkasBukti;
+
     protected $table = 'pengajuan_cashback';
 
     /** Status yang menghalangi pengajuan baru untuk periode yang sama. */
@@ -126,28 +129,6 @@ class PengajuanCashback extends Model
     public static function bankLainnya(): string
     {
         return config('pencairan.bank_lainnya', 'Bank lainnya');
-    }
-
-    /** Jenis berkas bukti yang bisa ditampilkan langsung di halaman. */
-    private const GAMBAR = ['jpg', 'jpeg', 'png', 'webp'];
-
-    public function buktiEkstensi(): ?string
-    {
-        if (! $this->bukti_nama) {
-            return null;
-        }
-
-        return mb_strtolower(pathinfo($this->bukti_nama, PATHINFO_EXTENSION));
-    }
-
-    public function buktiGambar(): bool
-    {
-        return in_array($this->buktiEkstensi(), self::GAMBAR, true);
-    }
-
-    public function buktiPdf(): bool
-    {
-        return $this->buktiEkstensi() === 'pdf';
     }
 
     /**

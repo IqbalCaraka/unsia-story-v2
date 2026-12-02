@@ -421,13 +421,23 @@
                         @endif
                     </a>
                 </li>
+                {{-- routeIs dibatasi pada 'index' dan route turunannya yang
+                     bukan log. Tanpa pembatasan itu, membuka halaman log
+                     membuat kedua menu ini menyala bersamaan — dan menu yang
+                     aktif berdua tidak lagi memberi tahu posisi kita. --}}
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.cashback.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('admin.cashback.*') && ! request()->routeIs('admin.cashback.log*') ? 'active' : '' }}"
                        href="{{ route('admin.cashback.index') }}">
                         <i class="fas fa-money-bill-transfer"></i> Cashback
                         @if (($jumlahCashback ?? 0) > 0)
                             <span class="badge rounded-pill bg-danger ms-auto">{{ $jumlahCashback }}</span>
                         @endif
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.cashback.log*') ? 'active' : '' }}"
+                       href="{{ route('admin.cashback.log') }}">
+                        <i class="fas fa-clipboard-list"></i> Log Cashback
                     </a>
                 </li>
             </ul>

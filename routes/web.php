@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CashbackController as AdminCashbackController;
+use App\Http\Controllers\Admin\CashbackLogController;
 use App\Http\Controllers\Admin\CallbackRequestController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
@@ -159,6 +160,13 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
 
     // Cashback: verifikasi, pembayaran, penolakan
     Route::get('/cashback', [AdminCashbackController::class, 'index'])->name('cashback.index');
+
+    // Jejak audit. Didaftarkan SEBELUM route ber-{cashback} supaya "log" tidak
+    // pernah dibaca sebagai id pengajuan.
+    Route::get('/cashback/log', [CashbackLogController::class, 'index'])->name('cashback.log');
+    Route::get('/cashback/log/{log}/bukti', [CashbackLogController::class, 'bukti'])
+        ->name('cashback.log.bukti');
+
     // Validasi dan pencatatan pembayaran jadi satu langkah, jadi tidak ada
     // lagi route verifikasi tersendiri. Pengajuan yang terlanjur berstatus
     // "diverifikasi" tetap bisa dituntaskan lewat route ini.

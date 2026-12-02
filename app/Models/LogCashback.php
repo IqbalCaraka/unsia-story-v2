@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PunyaBerkasBukti;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pengajuan_cashback_id', 'aksi', 'oleh_user_id', 'status_lama', 'status_baru', 'catatan'])]
+#[Fillable([
+    'pengajuan_cashback_id', 'aksi', 'oleh_user_id', 'status_lama', 'status_baru',
+    'catatan', 'bukti_path', 'bukti_nama',
+])]
 class LogCashback extends Model
 {
+    use PunyaBerkasBukti;
+
     protected $table = 'log_cashback';
 
     /** Baris log tidak pernah diubah, jadi updated_at tidak dipakai. */
@@ -57,6 +63,10 @@ class LogCashback extends Model
      * Status lama diambil dari keadaan pengajuan SEBELUM diubah, jadi pemanggil
      * harus memanggil ini sebelum menyimpan status barunya — atau mengirimkan
      * status lamanya sendiri.
+     *
+     * $buktiPath dan $buktiNama menunjuk berkas bukti yang berlaku PADA
+     * peristiwa ini, bukan bukti pengajuannya sekarang. Dengan begitu bukti
+     * yang kemudian diganti tetap bisa dibuka dari barisnya sendiri.
      */
     public static function catat(
         PengajuanCashback $pengajuan,
@@ -65,6 +75,8 @@ class LogCashback extends Model
         ?string $statusLama,
         string $statusBaru,
         ?string $catatan = null,
+        ?string $buktiPath = null,
+        ?string $buktiNama = null,
     ): self {
         return static::create([
             'pengajuan_cashback_id' => $pengajuan->id,
@@ -73,6 +85,19 @@ class LogCashback extends Model
             'status_lama' => $statusLama,
             'status_baru' => $statusBaru,
             'catatan' => $catatan,
+            'bukti_path' => $buktiPath,
+            'bukti_nama' => $buktiNama,
         ]);
+    }
+
+    /**
+     * Apakah peristiwa ini memindahkan uang keluar.
+     *
+     * Dipakai menghitung total dana yang sudah dibayarkan, dan dipusatkan di
+     * sini supaya halaman audit, ringkasan, dan tes membaca aturan yang sama.
+     */
+    public function uangKeluar(): bool
+    {
+        return $this->aksi === 'dibayar';
     }
 }

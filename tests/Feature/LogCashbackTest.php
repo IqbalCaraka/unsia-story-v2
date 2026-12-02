@@ -534,10 +534,19 @@ class LogCashbackTest extends TestCase
         $this->assertSame('benar.jpg', $baru->bukti_nama);
         $this->assertNotSame($lama, $baru->bukti_path);
 
-        // Berkas penggantinya benar-benar ada, dan yang lama dibuang supaya
-        // penyimpanannya tidak terisi berkas yang tidak dirujuk apa pun.
         Storage::disk('local')->assertExists($baru->bukti_path);
-        Storage::disk('local')->assertMissing($lama);
+
+        // Berkas lamanya TETAP ada.
+        //
+        // Semula ia dihapus, dengan alasan supaya penyimpanan tidak terisi
+        // berkas yang tidak dirujuk apa pun. Alasan itu salah menimbang: yang
+        // terhapus justru berkas yang paling perlu diperiksa kalau
+        // penggantiannya yang dipersoalkan, dan tanpa berkas itu seorang admin
+        // bisa menukar bukti asli tanpa meninggalkan jejak yang bisa dibantah.
+        //
+        // Ia pun bukan berkas yatim: baris log peristiwa sebelumnya masih
+        // menunjuknya, dan halaman Log Cashback tetap bisa membukanya.
+        Storage::disk('local')->assertExists($lama);
     }
 
     /** Statusnya tidak berubah: yang keliru hanya berkasnya. */

@@ -106,6 +106,16 @@
     </form>
 </div>
 
+{{-- Tautan ke jejak auditnya, dari halaman tempat keputusannya diambil.
+     Penyaring periode ikut dibawa, supaya yang terbuka adalah riwayat periode
+     yang sedang dilihat — bukan seluruh riwayat sejak awal. --}}
+<p class="small mb-3">
+    <a href="{{ route('admin.cashback.log', array_filter(['tahun_ajar_id' => $periode])) }}"
+       class="text-decoration-none">
+        <i class="fas fa-clipboard-list me-1"></i>Lihat log &amp; jejak audit cashback
+    </a>
+</p>
+
 @if ($periode && $periodeList->firstWhere('id', (int) $periode))
     <p class="text-muted small mb-3">
         <i class="fas fa-filter me-1"></i>

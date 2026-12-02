@@ -109,6 +109,9 @@ class CashbackController extends Controller
             $cashback, 'dibayar', auth()->id(), $statusLama, 'dibayar',
             'Bukti: ' . $berkas->getClientOriginalName()
                 . ($validated['catatan_admin'] ?? null ? ' — ' . $validated['catatan_admin'] : ''),
+            // Buktinya ditunjuk dari barisnya sendiri, bukan hanya dari
+            // pengajuannya: kalau nanti diganti, yang ini tetap bisa dibuka.
+            $path, $berkas->getClientOriginalName(),
         );
 
         return back()->with('success',
@@ -214,7 +217,6 @@ class CashbackController extends Controller
         ]);
 
         $lama = $cashback->bukti_nama;
-        $pathLama = $cashback->bukti_path;
 
         $berkas = $validated['bukti'];
         $namaSimpan = $this->namaBerkasBukti($cashback, $berkas);
@@ -225,17 +227,23 @@ class CashbackController extends Controller
             'bukti_nama' => $berkas->getClientOriginalName(),
         ]);
 
-        // Berkas lamanya dihapus setelah yang baru tersimpan dan barisnya
-        // diperbarui, bukan sebelumnya: kalau unggahannya gagal di tengah
-        // jalan, buktinya yang lama masih utuh.
-        if ($pathLama && Storage::disk('local')->exists($pathLama)) {
-            Storage::disk('local')->delete($pathLama);
-        }
+        // Berkas lamanya TIDAK dihapus, dan itu disengaja.
+        //
+        // Sebelumnya ia dihapus setelah penggantinya tersimpan. Akibatnya,
+        // justru berkas yang paling ingin diperiksa saat ada sengketa — bukti
+        // yang semula dilampirkan — tidak ada lagi. Lognya menyebutkan nama
+        // berkasnya, tetapi nama tanpa berkasnya bukan bukti apa pun, dan
+        // seorang admin yang mengganti bukti asli dengan bukti lain tidak akan
+        // meninggalkan jejak yang bisa dibantah.
+        //
+        // Berkas lamanya tetap ditunjuk oleh baris log peristiwa sebelumnya,
+        // jadi ia tidak menjadi berkas yatim di disk.
 
         LogCashback::catat(
             $cashback, 'bukti_diganti', auth()->id(), 'dibayar', 'dibayar',
             'Bukti diganti dari "' . $lama . '" menjadi "' . $berkas->getClientOriginalName()
                 . '" — ' . $validated['alasan'],
+            $path, $berkas->getClientOriginalName(),
         );
 
         return back()->with('success', 'Bukti pembayaran berhasil diganti.');
