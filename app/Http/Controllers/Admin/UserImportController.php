@@ -548,6 +548,12 @@ class UserImportController extends Controller
             'Daftar Program Studi yang tersedia: ' . implode(', ', $prodi),
             '',
             'Daftar Jalur Masuk yang tersedia: ' . implode(', ', config('pendaftaran.jalur_masuk')),
+            // Disebut di sini, bukan hanya di panel: jalur masuk dipilih
+            // massal lewat berkas ini, dan akibatnya tidak terlihat sama sekali
+            // dari dalam Excel. Tanpa catatan ini, satu kolom yang salah pilih
+            // menutup fitur cashback untuk seluruh baris yang diimpor.
+            'Jalur ' . implode(' dan ', config('pendaftaran.jalur_tanpa_cashback', []))
+                . ' tidak berhak mengajukan cashback — menunya tidak akan muncul bagi mahasiswa tersebut.',
             '',
             'Template ini dibuat pada ' . now()->format('d M Y H:i') . '. Jika daftar tahun ajar berubah di sistem,',
             'unduh ulang template agar dropdown-nya ikut diperbarui.',
@@ -558,6 +564,16 @@ class UserImportController extends Controller
         }
 
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-        $sheet->getStyle('A16:A17')->getFont()->setBold(true);
+
+        // Barisnya dicari dari isinya, tidak ditulis sebagai angka.
+        // Sebelumnya tertulis 'A16:A17' dan itu sudah salah sasaran: yang
+        // tercetak tebal justru penggalan kalimat tentang password, bukan judul
+        // daftarnya. Angka tetap akan salah lagi setiap kali ada baris
+        // petunjuk yang disisipkan di atasnya.
+        foreach ($isi as $i => $teks) {
+            if (str_starts_with($teks, 'Daftar ')) {
+                $sheet->getStyle('A' . ($i + 1))->getFont()->setBold(true);
+            }
+        }
     }
 }

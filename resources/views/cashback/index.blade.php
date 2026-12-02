@@ -47,10 +47,15 @@
     <div class="col-lg-5">
         <div class="card border-0">
             <div class="card-body p-4">
-                <h6 class="fw-bold mb-1">Ajukan Cashback</h6>
-                <p class="text-muted small mb-3">
-                    Nominal cashback ditetapkan per periode oleh kampus, jadi Anda tidak perlu mengisi jumlahnya.
-                </p>
+                <h6 class="fw-bold mb-1">{{ $jalurTanpaCashback ? 'Cashback' : 'Ajukan Cashback' }}</h6>
+                {{-- Keterangan cara mengisi hanya masuk akal kalau ada yang bisa
+                     diisi. Di atas penjelasan bahwa cashback tidak tersedia, ia
+                     justru terbaca bertentangan. --}}
+                @unless ($jalurTanpaCashback)
+                    <p class="text-muted small mb-3">
+                        Nominal cashback ditetapkan per periode oleh kampus, jadi Anda tidak perlu mengisi jumlahnya.
+                    </p>
+                @endunless
 
                 {{-- Cashback hanya bisa diterima sekali. Saat sudah disetujui atau masih
                      diproses, formulirnya tidak ditampilkan sama sekali — menampilkan
@@ -67,6 +72,25 @@
                         <i class="fas fa-hourglass-half me-1"></i>
                         <strong>Pengajuan Anda sedang diproses.</strong>
                         Tunggu keputusan admin dulu sebelum mengajukan lagi. Statusnya bisa dilihat di bawah.
+                    </div>
+                {{-- Diperiksa setelah kedua keadaan di atas, bukan sebelumnya:
+                     mahasiswa yang sudah punya pengajuan lebih perlu membaca
+                     status pengajuannya itu. Jalur masuk kerap baru diisi admin
+                     setelah data lama dilengkapi, jadi urutan ini juga menjaga
+                     agar pengajuan yang sudah berjalan tidak tiba-tiba
+                     diterangkan dengan pesan yang keliru. --}}
+                @elseif ($jalurTanpaCashback)
+                    <div class="alert alert-secondary border-0 small mb-0">
+                        <i class="fas fa-circle-info me-1"></i>
+                        <strong>Cashback tidak tersedia untuk jalur {{ $jalurMasuk }}.</strong>
+                        Cashback adalah pengembalian sebagian biaya pendaftaran, dan biaya itu
+                        tidak Anda bayarkan — jadi tidak ada yang bisa dikembalikan.
+                        <div class="mt-2">
+                            Bila jalur masuk pada data Anda keliru, hubungi admin lewat
+                            <a href="https://wa.me/{{ config('kontak.cs.wa') }}" target="_blank" rel="noopener">
+                                WhatsApp {{ config('kontak.cs.telepon') }}</a>
+                            agar diperbaiki lebih dulu.
+                        </div>
                     </div>
                 @elseif (! $periode)
                     <div class="alert alert-light border small mb-0">

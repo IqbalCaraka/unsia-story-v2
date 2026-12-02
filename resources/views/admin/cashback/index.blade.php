@@ -139,6 +139,19 @@
                                 <small class="text-muted">
                                     {{ $p->user->nim ?? '—' }} · {{ $p->user->prodi->nama_prodi ?? '—' }}
                                 </small>
+                                {{-- Formulirnya memang sudah ditutup untuk jalur ini,
+                                     tetapi pengajuan lama bisa sudah masuk sebelum
+                                     jalurnya dicatat — dan jalur masuk kerap baru diisi
+                                     saat data lama dilengkapi. Tanpa penanda ini,
+                                     pengajuan semacam itu terlihat biasa saja dan bisa
+                                     terbayar. --}}
+                                @if ($p->user->jalurTanpaCashback())
+                                    <div class="mt-1">
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                            <i class="fas fa-triangle-exclamation me-1"></i>Jalur {{ $p->user->jalur_masuk }} — tidak berhak cashback
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             {{-- Waktu pengajuan sebelumnya tidak ditampilkan sama
                                  sekali di sini, padahal itu yang menentukan mana yang

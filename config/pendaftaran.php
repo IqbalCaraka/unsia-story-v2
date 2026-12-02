@@ -50,6 +50,25 @@ return [
         'Beasiswa',
     ],
 
+    // Jalur masuk yang TIDAK berhak mengajukan cashback.
+    //
+    // Cashback adalah pengembalian sebagian biaya yang dibayar mahasiswa saat
+    // mendaftar lewat kode referal. Penerima beasiswa tidak membayar biaya itu,
+    // jadi tidak ada yang bisa dikembalikan — menampilkan formulirnya hanya
+    // membuat ia mengisi sesuatu yang pasti ditolak.
+    //
+    // Berupa daftar, bukan satu nilai, supaya jalur bebas-biaya berikutnya
+    // cukup ditambahkan di sini. Nilainya harus sama persis dengan yang ada di
+    // 'jalur_masuk' di atas; kecocokannya dijaga oleh tests/Feature/JalurMasukTest.php.
+    //
+    // Mahasiswa yang jalur masuknya BELUM terisi tidak termasuk di sini, dan
+    // itu memang disengaja: data lama jalur masuknya kosong, dan menutup
+    // cashback atas dasar data yang tidak pernah dicatat akan menolak orang
+    // yang sebenarnya berhak.
+    'jalur_tanpa_cashback' => [
+        'Beasiswa',
+    ],
+
     // Tanggal dalam format Y-m-d. Hari terakhir ikut terhitung sebagai buka.
     'mulai' => '2026-11-13',
     'selesai' => '2026-11-26',

@@ -44,6 +44,11 @@ class CashbackController extends Controller
             // rekening yang ia tulis memang atas nama ini, karena namanya
             // tidak lagi ia ketik sendiri.
             'namaPenerima' => $user->nama_lengkap,
+            // Jalur masuk tertentu tidak berhak cashback. Halamannya tetap
+            // dibuka, bukan dibalas 403: mahasiswa yang jalurnya baru diisi
+            // belakangan masih perlu membaca riwayat pengajuannya sendiri.
+            'jalurTanpaCashback' => $user->jalurTanpaCashback(),
+            'jalurMasuk' => $user->jalur_masuk,
             'daftarBank' => PengajuanCashback::daftarBank(),
             'bankLainnya' => PengajuanCashback::bankLainnya(),
             'daftarEwallet' => PengajuanCashback::daftarEwallet(),
@@ -56,6 +61,17 @@ class CashbackController extends Controller
         $user = Auth::user();
 
         abort_unless($user->isMahasiswa(), 403);
+
+        // Diperiksa paling awal, dan di server — bukan hanya dengan
+        // menyembunyikan formulirnya. Formulir yang tersembunyi tetap bisa
+        // dikirim langsung ke alamat ini, jadi kalau haknya hanya dijaga oleh
+        // tampilan, penjagaannya tidak ada sama sekali.
+        if ($user->jalurTanpaCashback()) {
+            return back()->with('error',
+                "Cashback tidak tersedia untuk mahasiswa jalur {$user->jalur_masuk}, "
+                . 'karena biaya pendaftaran yang menjadi dasar cashback tidak Anda bayarkan. '
+                . 'Hubungi admin bila jalur masuk pada data Anda keliru.');
+        }
 
         // Periode diambil dari data mahasiswa, bukan dari kiriman form.
         // Dengan begitu tidak ada cara mengajukan atas nama periode lain,

@@ -61,6 +61,36 @@ class User extends Authenticatable
     }
 
     /**
+     * Apakah jalur masuk mahasiswa ini menutup haknya atas cashback.
+     *
+     * Penerima beasiswa tidak membayar biaya pendaftaran, sehingga tidak ada
+     * yang bisa dikembalikan. Daftar jalurnya ada di config/pendaftaran.php,
+     * bukan ditulis di sini: aturannya bisa berubah tanpa menyentuh kode.
+     *
+     * Jalur masuk yang kosong TIDAK dianggap tanpa hak. Data mahasiswa lama
+     * jalur masuknya belum pernah dicatat, dan menutup cashback atas dasar
+     * kolom kosong akan menolak orang yang sebenarnya berhak.
+     */
+    public function jalurTanpaCashback(): bool
+    {
+        return in_array($this->jalur_masuk, config('pendaftaran.jalur_tanpa_cashback', []), true);
+    }
+
+    /**
+     * Apakah menu Cashback perlu ditampilkan untuk mahasiswa ini.
+     *
+     * Mahasiswa tanpa hak cashback tetap dibukakan menunya bila ia sudah punya
+     * pengajuan. Jalur masuk sering baru diisi admin setelah data lamanya
+     * dilengkapi — jadi tanpa pengecualian ini, mahasiswa yang cashback-nya
+     * sudah dibayar bisa kehilangan akses ke riwayat dan bukti transfernya
+     * sendiri hanya karena kolom jalurnya baru terisi belakangan.
+     */
+    public function perluMenuCashback(): bool
+    {
+        return ! $this->jalurTanpaCashback() || $this->pengajuanCashback()->exists();
+    }
+
+    /**
      * Data downline, hanya ada kalau rolenya downline. Dibuat dan dinonaktifkan
      * oleh UserController saat role diubah.
      */

@@ -340,12 +340,20 @@
                             <i class="fas fa-user-gear"></i> Profil Saya
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('cashback.*') ? 'active' : '' }}"
-                           href="{{ route('cashback.index') }}">
-                            <i class="fas fa-money-bill-transfer"></i> Cashback
-                        </a>
-                    </li>
+                    {{-- Mahasiswa jalur tanpa hak cashback tidak diberi menunya
+                         sama sekali: menu yang membuka halaman berisi penolakan
+                         hanya mengundang pertanyaan. Yang sudah punya pengajuan
+                         tetap mendapatkannya, supaya riwayat dan bukti
+                         transfernya tidak ikut hilang — lihat
+                         User::perluMenuCashback(). --}}
+                    @if (auth()->user()->perluMenuCashback())
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('cashback.*') ? 'active' : '' }}"
+                               href="{{ route('cashback.index') }}">
+                                <i class="fas fa-money-bill-transfer"></i> Cashback
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             @else
             <ul class="nav flex-column">

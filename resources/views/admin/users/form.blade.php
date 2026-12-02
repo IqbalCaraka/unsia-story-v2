@@ -260,6 +260,20 @@
         @enderror
         <div class="form-text">
             Jalur yang dipakai mahasiswa ini saat mendaftar ke UNSIA.
+            {{-- Akibatnya disebutkan di sini, di tempat pilihannya dibuat.
+                 Tanpa ini admin memilih "Beasiswa" tanpa tahu bahwa ia sedang
+                 menutup satu fitur, dan baru mengetahuinya saat mahasiswanya
+                 bertanya kenapa menu cashback-nya hilang. --}}
+            @php($jalurTanpaCashback = config('pendaftaran.jalur_tanpa_cashback', []))
+            @if ($jalurTanpaCashback)
+                <br>
+                <span class="text-warning-emphasis">
+                    <i class="fas fa-triangle-exclamation me-1"></i>
+                    Jalur <strong>{{ implode(' dan ', $jalurTanpaCashback) }}</strong>
+                    tidak berhak mengajukan cashback, sehingga menunya tidak muncul
+                    bagi mahasiswa tersebut.
+                </span>
+            @endif
         </div>
     </div>
 </div>
