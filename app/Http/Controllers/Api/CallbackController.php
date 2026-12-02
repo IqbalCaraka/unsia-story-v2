@@ -27,7 +27,11 @@ class CallbackController extends Controller
             'nama' => 'required|max:100',
             'kontak' => 'required|max:100',
             'tanggal_hubungi' => 'required|date',
-            'waktu_hubungi' => 'required|string',
+            // Dicocokkan dengan daftar yang sama dengan dropdown-nya. Semula
+            // 'string' saja, sehingga nilai apa pun tersimpan apa adanya —
+            // termasuk jam yang tidak pernah ditawarkan, yang lalu muncul di
+            // daftar kerja admin sebagai janji yang tidak mungkin ditepati.
+            'waktu_hubungi' => ['required', \Illuminate\Validation\Rule::in(config('kontak.rentang_waktu', []))],
         ]);
 
         CallbackRequest::create($validated);

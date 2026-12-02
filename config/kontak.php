@@ -51,6 +51,23 @@ return [
     ],
 
 
+    // Rentang waktu yang bisa dipilih pengunjung saat minta dihubungi.
+    //
+    // Dipakai bersama oleh form di beranda, halaman Minta Dihubungi, dan
+    // aturan validasinya. Sebelumnya daftar ini ditulis langsung di Blade
+    // beranda dan tidak diperiksa sama sekali di server, sehingga nilai apa
+    // pun yang dikirim akan tersimpan apa adanya — termasuk jam yang tidak
+    // pernah ditawarkan.
+    'rentang_waktu' => [
+        '08:00 - 10:00',
+        '10:00 - 12:00',
+        '12:00 - 14:00',
+        '14:00 - 16:00',
+        '16:00 - 18:00',
+        '18:00 - 20:00',
+        '20:00 - 22:00',
+    ],
+
     // 'baris' dipakai saat alamat ditampilkan bertingkat (halaman Tentang),
     // 'satu_baris' saat harus memadat dalam satu kalimat (footer, disclaimer).
     'alamat' => [

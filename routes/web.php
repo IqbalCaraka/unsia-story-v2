@@ -19,6 +19,7 @@ use App\Http\Controllers\BantuanPendanaanController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CashbackController;
 use App\Http\Controllers\KonversiController;
+use App\Http\Controllers\MintaDihubungiController;
 use App\Http\Controllers\Admin\PengajuanUbahNimController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfilController;
@@ -35,6 +36,11 @@ Route::get('/', [PageController::class, 'index'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/tentang-kode-referral', [PageController::class, 'referral'])->name('referral');
 Route::get('/faq', [PageController::class, 'faq'])->name('faq');
+
+// Minta Dihubungi. Halaman tersendiri, di samping form yang sudah ada di
+// beranda — form itu tetap berjalan dan tidak diubah.
+Route::get('/minta-dihubungi', [MintaDihubungiController::class, 'index'])->name('minta-dihubungi');
+Route::post('/minta-dihubungi', [MintaDihubungiController::class, 'store'])->name('minta-dihubungi.store');
 Route::get('/prodi/{slug}', [PageController::class, 'prodi'])->name('prodi');
 
 /*

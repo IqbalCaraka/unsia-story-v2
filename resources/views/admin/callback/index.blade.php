@@ -30,14 +30,38 @@
                         <tr class="{{ $cb->status === 'pending' ? '' : 'table-light' }}">
                             <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
                             <td class="fw-semibold">{{ $cb->nama }}</td>
-                            <td>
-                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $cb->kontak) }}"
-                                   target="_blank" rel="noopener noreferrer"
-                                   class="text-decoration-none">
-                                    <i class="fab fa-whatsapp text-success me-1"></i>{{ $cb->kontak }}
-                                </a>
+                            <td data-label="Kontak">
+                                {{-- Tautan WhatsApp hanya kalau isinya memang nomor telepon.
+                                     Form beranda menerima nomor MAUPUN email di isian yang
+                                     sama, dan sebelumnya tautannya dibuat untuk apa pun
+                                     isinya dengan sekadar membuang non-digit — sehingga
+                                     sebuah email menghasilkan tautan ke "nomor" yang
+                                     tersusun dari angka yang kebetulan ada di dalamnya. --}}
+                                @if ($cb->tautanWa())
+                                    <a href="{{ $cb->tautanWa() }}"
+                                       target="_blank" rel="noopener noreferrer"
+                                       class="text-decoration-none">
+                                        <i class="fab fa-whatsapp text-success me-1"></i>{{ $cb->kontak }}
+                                    </a>
+                                @else
+                                    {{ $cb->kontak }}
+                                @endif
+
+                                @if ($cb->email)
+                                    <div class="small">
+                                        <a href="mailto:{{ $cb->email }}" class="text-decoration-none text-muted">
+                                            <i class="fas fa-envelope me-1"></i>{{ $cb->email }}
+                                        </a>
+                                    </div>
+                                @endif
                             </td>
-                            <td data-label="Tanggal hubungi">{{ \Carbon\Carbon::parse($cb->tanggal_hubungi)->format('d M Y') }}</td>
+                            {{-- Permintaan dari halaman Minta Dihubungi tidak menyertakan
+                                 tanggal. Ditampilkan "—", bukan diurai dengan Carbon:
+                                 Carbon::parse(null) memulangkan hari ini, sehingga baris
+                                 tanpa tanggal akan terbaca seolah dijanjikan hari ini. --}}
+                            <td data-label="Tanggal hubungi">
+                                {{ $cb->tanggal_hubungi ? $cb->tanggal_hubungi->format('d M Y') : '—' }}
+                            </td>
                             <td data-label="Waktu">{{ $cb->waktu_hubungi }}</td>
                             <td>
                                 @if ($cb->status === 'pending')

@@ -30,6 +30,36 @@
     @media (max-width: 1399px) {
         .call_to_action .nav_masuk { display: none; }
     }
+
+    /* Menu "Minta Dihubungi" diberi blok warna sendiri.
+       Ia satu-satunya menu yang mengajak bertindak, bukan membaca, jadi ia
+       perlu terpisah secara visual dari menu lain yang semuanya berupa
+       informasi. Kuning UNSIA di atas biru tua, warna yang sama dengan tombol
+       Daftar, supaya keduanya terbaca sebagai ajakan yang sejenis. */
+    #main-menu .menu-sorot > a {
+        background-color: #f0c040;
+        color: #0d1b2a !important;
+        border-radius: 6px;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+        font-weight: 700;
+        transition: background-color .2s ease, color .2s ease;
+    }
+
+    #main-menu .menu-sorot > a:hover,
+    #main-menu .menu-sorot > a:focus {
+        background-color: #0d1b2a;
+        color: #f0c040 !important;
+    }
+
+    /* Di menu ponsel, daftarnya tersusun ke bawah selebar layar. Blok penuh
+       akan terbaca seperti header bagian, jadi penandanya dibuat garis tebal
+       di sisi kiri. */
+    .mobile_menu .menu-sorot > a {
+        border-left: 4px solid #f0c040;
+        font-weight: 700;
+        color: #0d1b2a;
+    }
 </style>
 
 <div class="top_header_banner">
@@ -111,6 +141,7 @@
                                 </ul>
                             </li>
                             <li><a href="{{ route('faq') }}">FAQ</a></li>
+                            <li class="menu-sorot"><a href="{{ route('minta-dihubungi') }}">Minta Dihubungi</a></li>
                         </ul>
                     </nav>
                 </div>
@@ -161,6 +192,7 @@
                         </ul>
                     </li>
                     <li><a href="{{ route('faq') }}">FAQ</a></li>
+                    <li class="menu-sorot"><a href="{{ route('minta-dihubungi') }}">Minta Dihubungi</a></li>
                     @guest
                         <li><a href="{{ route('login') }}"><i class="fa-solid fa-right-to-bracket"></i> Masuk</a></li>
                     @else

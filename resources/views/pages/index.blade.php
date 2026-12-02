@@ -464,13 +464,14 @@
                                     <label style="font-size:12px;color:#888;font-weight:600;display:block;margin-bottom:4px;">Rentang waktu</label>
                                     <select name="waktu_hubungi" required style="width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:'Lexend',sans-serif;outline:none;background:#fff;transition:border 0.3s;" onfocus="this.style.borderColor='#2c7aff'" onblur="this.style.borderColor='#e0e0e0'">
                                         <option value="">Pilih waktu</option>
-                                        <option value="08:00 - 10:00">08:00 - 10:00</option>
-                                        <option value="10:00 - 12:00">10:00 - 12:00</option>
-                                        <option value="12:00 - 14:00">12:00 - 14:00</option>
-                                        <option value="14:00 - 16:00">14:00 - 16:00</option>
-                                        <option value="16:00 - 18:00">16:00 - 18:00</option>
-                                        <option value="18:00 - 20:00">18:00 - 20:00</option>
-                                        <option value="20:00 - 22:00">20:00 - 22:00</option>
+                                        {{-- Dari config, sama dengan halaman Minta Dihubungi dan
+                                             aturan validasinya. Sebelumnya daftar ini ditulis di
+                                             sini saja; menambah satu rentang berarti mengubahnya
+                                             di beberapa tempat, dan yang terlewat akan menawarkan
+                                             jam yang justru ditolak servernya sendiri. --}}
+                                        @foreach (config('kontak.rentang_waktu', []) as $rentang)
+                                            <option value="{{ $rentang }}">{{ $rentang }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                             </div>
