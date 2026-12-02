@@ -79,12 +79,40 @@
                         <dd class="col-7">{{ $user->prodi->nama_prodi ?? '—' }}</dd>
 
                         <dt class="col-5 text-muted fw-normal">Tahun Ajar</dt>
-                        <dd class="col-7 mb-0">{{ $user->tahunAjar->label ?? '—' }}</dd>
+                        <dd class="col-7">{{ $user->tahunAjar->label ?? '—' }}</dd>
+
+                        {{-- Jalur masuk perlu terbaca mahasiswa sendiri, bukan
+                             hanya admin: jalur inilah yang menentukan apakah ia
+                             berhak cashback, jadi tanpa ditampilkan di sini
+                             hilangnya menu Cashback tidak punya penjelasan apa
+                             pun dari sisi mahasiswa. --}}
+                        <dt class="col-5 text-muted fw-normal">Jalur Masuk</dt>
+                        <dd class="col-7 mb-0">{{ $user->jalur_masuk ?: '—' }}</dd>
                     </dl>
+
+                    {{-- Hanya muncul bagi jalur yang memang tertutup, dan
+                         alasannya disebut. Tanpa ini mahasiswa membaca
+                         "Beasiswa" di profilnya lalu tetap mencari menu
+                         Cashback yang tidak ada. --}}
+                    @if ($user->jalurTanpaCashback())
+                        <div class="alert alert-secondary border-0 small mt-3 mb-0">
+                            <i class="fas fa-circle-info me-1"></i>
+                            Mahasiswa jalur <strong>{{ $user->jalur_masuk }}</strong> tidak mengajukan
+                            cashback, karena biaya pendaftaran yang menjadi dasar cashback tidak
+                            Anda bayarkan.
+                        </div>
+                    @endif
 
                     <div class="alert alert-light border small mt-3 mb-0">
                         <i class="fas fa-lock me-1 text-muted"></i>
                         Data akademik hanya bisa diubah oleh admin.
+                        @if (! $user->jalur_masuk)
+                            {{-- Kolom jalur masuk baru ada, jadi data mahasiswa
+                                 lama memang kosong. Dijelaskan, supaya tanda "—"
+                                 tidak terbaca sebagai data yang hilang. --}}
+                            Jalur masuk yang masih kosong belum pernah tercatat — hubungi admin
+                            bila perlu dilengkapi.
+                        @endif
                     </div>
                 </div>
             </div>

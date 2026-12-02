@@ -119,6 +119,30 @@ class CashbackJalurBeasiswaTest extends TestCase
     }
 
     /**
+     * Menunya hilang tanpa penjelasan akan terbaca sebagai kerusakan. Profil
+     * adalah satu-satunya halaman yang masih ia punya, jadi alasannya harus
+     * ada di sana.
+     */
+    public function test_profil_menerangkan_kenapa_tidak_ada_cashback(): void
+    {
+        $this->actingAs($this->mahasiswa('Beasiswa'))
+            ->get(route('profil.edit'))
+            ->assertStatus(200)
+            ->assertSee('Beasiswa')
+            ->assertSee('tidak mengajukan');
+    }
+
+    /** Jalur yang berhak tidak boleh ikut diberi keterangan itu. */
+    public function test_profil_jalur_berhak_tidak_diberi_keterangan(): void
+    {
+        $this->actingAs($this->mahasiswa('Reguler'))
+            ->get(route('profil.edit'))
+            ->assertStatus(200)
+            ->assertSee('Reguler')
+            ->assertDontSee('tidak mengajukan');
+    }
+
+    /**
      * Jalur lain tidak boleh ikut tertutup. Tanpa tes ini, aturan yang terlalu
      * luas — misalnya menutup semua yang jalurnya bukan Reguler — lolos tanpa
      * terlihat.

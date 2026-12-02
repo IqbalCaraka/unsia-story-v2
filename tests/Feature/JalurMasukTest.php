@@ -163,6 +163,58 @@ class JalurMasukTest extends TestCase
         );
     }
 
+    /**
+     * Mahasiswa perlu bisa membaca jalur masuknya sendiri.
+     *
+     * Jalur inilah yang menentukan haknya atas cashback, jadi kalau hanya admin
+     * yang bisa melihatnya, hilangnya menu Cashback tidak punya penjelasan apa
+     * pun dari sisi mahasiswa.
+     */
+    public function test_jalur_tampil_di_profil_mahasiswa_sendiri(): void
+    {
+        foreach (config('pendaftaran.jalur_masuk') as $i => $jalur) {
+            $mahasiswa = User::factory()->create([
+                'role' => 'mahasiswa',
+                'nama' => 'Budi Santoso',
+                'nim' => '221000000'.$i,
+                'email' => null,
+                'prodi_id' => $this->prodi->id,
+                'tahun_ajar_id' => $this->periode->id,
+                'jalur_masuk' => $jalur,
+            ]);
+
+            $this->actingAs($mahasiswa)
+                ->get(route('profil.edit'))
+                ->assertStatus(200)
+                ->assertSee('Jalur Masuk')
+                ->assertSee($jalur);
+        }
+    }
+
+    /**
+     * Data mahasiswa lama jalur masuknya kosong, sebab kolomnya baru ada.
+     * Halaman profil tetap harus terbuka dan tandanya terbaca sebagai belum
+     * tercatat, bukan sebagai galat.
+     */
+    public function test_profil_tetap_terbuka_saat_jalur_masuk_kosong(): void
+    {
+        $mahasiswa = User::factory()->create([
+            'role' => 'mahasiswa',
+            'nama' => 'Budi Santoso',
+            'nim' => '2299999999',
+            'email' => null,
+            'prodi_id' => $this->prodi->id,
+            'tahun_ajar_id' => $this->periode->id,
+            'jalur_masuk' => null,
+        ]);
+
+        $this->actingAs($mahasiswa)
+            ->get(route('profil.edit'))
+            ->assertStatus(200)
+            ->assertSee('Jalur Masuk')
+            ->assertSee('belum pernah tercatat');
+    }
+
     /** Jalurnya terbaca di daftar pengguna, bukan hanya tersimpan diam-diam. */
     public function test_jalur_tampil_di_daftar_pengguna(): void
     {
