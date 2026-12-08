@@ -168,45 +168,58 @@ class KebijakanPrivasiTest extends TestCase
     }
 
     /**
-     * Akun mahasiswa TIDAK dibuat sendiri oleh mahasiswanya: datanya dicatat
-     * administrator dari data pendaftaran mereka yang memakai kode referal.
+     * Batas data akademik disebut satu per satu, bukan diringkas jadi
+     * "dan lain-lain".
      *
-     * Itu pengumpulan data yang tidak datang langsung dari orangnya, dan
-     * justru jenis itulah yang wajib diberitahukan — menyebutnya seolah
-     * "Anda membuat akun" menyembunyikan dari mana datanya sebenarnya datang.
+     * Menyebut apa yang TIDAK diambil sama pentingnya dengan menyebut apa yang
+     * diambil: situs ini mitra pemasaran sebuah universitas, jadi tanpa
+     * penegasan itu pembaca berhak menduga kami memegang seluruh data
+     * akademiknya.
      */
-    public function test_menjelaskan_pencatatan_mahasiswa_pemakai_kode_referal(): void
+    public function test_menegaskan_data_akademik_tidak_diambil(): void
     {
         $html = $this->get(route('kebijakan-privasi'))
             ->assertStatus(200)
-            ->assertSee('dicatat ke dalam sistem ini oleh administrator kami')
             ->assertSee('tidak membeli data')
             ->getContent();
 
-        // Tabel datanya diperiksa tersendiri. Frasa "kode referal" muncul juga
-        // di paragraf penjelas, sehingga mencarinya di seluruh halaman akan
-        // lulus walau barisnya sudah hilang dari tabel — padahal tabel itulah
-        // yang dibaca orang untuk tahu data apa yang disimpan tentang dirinya.
-        preg_match('#<table class="kp-tabel">.*?</table>#s', $html, $tabel);
-
-        $this->assertNotEmpty($tabel, 'Tabel data tidak ditemukan');
-        $this->assertStringContainsString('kode referal', $tabel[0],
-            'Tabel data harus memuat baris tentang pencatatan pemakai kode referal');
-
         // Spasinya dirapatkan lebih dulu. Teks di Blade dipatah per baris agar
-        // sumbernya terbaca, sehingga frasa seperti "data pembayaran kuliah"
-        // terpisah baris baru di HTML dan pencarian string utuh gagal walau
-        // kalimatnya ada.
+        // sumbernya terbaca, sehingga frasa yang terpotong baris baru tidak
+        // ditemukan oleh pencarian string utuh walau kalimatnya ada.
         $teks = preg_replace('/\s+/u', ' ', $html);
 
-        // Batasnya disebut satu per satu, bukan diringkas jadi "dan lain-lain".
-        // Menyebut apa yang TIDAK diambil sama pentingnya dengan menyebut apa
-        // yang diambil: tanpa itu pembaca berhak menduga kami memegang seluruh
-        // data akademiknya.
         foreach (['nilai', 'transkrip', 'riwayat akademik', 'data pembayaran kuliah'] as $dikecualikan) {
             $this->assertStringContainsString($dikecualikan, $teks,
                 "Kebijakan harus menegaskan bahwa \"{$dikecualikan}\" tidak diambil dari sistem kampus");
         }
+    }
+
+    /**
+     * Setiap formulir publik yang mengumpulkan data pribadi harus punya
+     * barisnya sendiri di tabel.
+     *
+     * Tabel itulah satu-satunya tempat orang bisa tahu data apa yang disimpan
+     * tentang dirinya, dan formulir yang tidak tercantum di sana adalah
+     * pengumpulan data yang tidak pernah diberitahukan.
+     */
+    public function test_tabel_menyebut_setiap_formulir_publik(): void
+    {
+        $html = $this->get(route('kebijakan-privasi'))->assertStatus(200)->getContent();
+
+        preg_match('#<table class="kp-tabel">.*?</table>#s', $html, $tabel);
+
+        $this->assertNotEmpty($tabel, 'Tabel data tidak ditemukan');
+
+        $isiTabel = preg_replace('/\s+/u', ' ', $tabel[0]);
+
+        foreach (['Minta Dihubungi', 'Konversi Mata Kuliah', 'mendaftar event', 'mengajukan cashback'] as $sumber)
+        {
+            $this->assertStringContainsString($sumber, $isiTabel,
+                "Tabel data harus menyebut \"{$sumber}\" sebagai sumber data");
+        }
+
+        // Data teknis ikut, sebab ia terkumpul tanpa Anda mengisi apa pun.
+        $this->assertStringContainsString('Alamat IP', $isiTabel);
     }
 
     /**

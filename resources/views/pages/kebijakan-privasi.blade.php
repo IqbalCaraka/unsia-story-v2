@@ -97,11 +97,9 @@
             <h2>1. Data yang kami kumpulkan</h2>
 
             <p>
-                Sebagian besar data kami terima langsung dari Anda saat Anda mengisi formulir di situs
-                ini. Sebagian lagi — yaitu data mahasiswa yang mendaftar memakai kode referal kami —
-                kami catat dari data pendaftaran, bukan dari Anda langsung; rinciannya ada pada baris
-                terakhir tabel di bawah. Selebihnya hanya data teknis yang tercatat otomatis saat Anda
-                membuka situs. <strong>Kami tidak membeli data dari pihak mana pun.</strong>
+                Data yang kami simpan Anda berikan sendiri saat mengisi formulir di situs ini,
+                ditambah sedikit data teknis yang tercatat otomatis saat Anda membuka situs.
+                <strong>Kami tidak membeli data dari pihak mana pun.</strong>
             </p>
 
             <div class="kp-gulir">
@@ -133,19 +131,6 @@
                             <td>Mengelola kepesertaan dan mengirim informasi acara</td>
                         </tr>
                         <tr>
-                            <td>Anda <strong>membuat akun</strong> dan melengkapi profil</td>
-                            <td>Kata sandi (tersimpan sebagai hash, lihat butir 3), foto profil
-                                (opsional), waktu login terakhir</td>
-                            <td>Memberi Anda akses ke profil dan fitur cashback</td>
-                        </tr>
-                        <tr>
-                            <td>Anda <strong>mendaftar ke UNSIA memakai kode referal kami</strong></td>
-                            <td>NIM, nama, email, program studi, tahun ajar, gelombang, dan jalur masuk
-                                (Reguler, Alih Jenjang dan Transfer, atau Beasiswa)</td>
-                            <td>Mencatat bahwa Anda berhak atas cashback, dan memverifikasinya saat
-                                Anda mengajukan pencairan</td>
-                        </tr>
-                        <tr>
                             <td>Anda <strong>mengajukan cashback</strong></td>
                             <td>Metode pencairan, nama bank atau e-wallet, nomor rekening atau nomor
                                 telepon, nama pemilik (diambil dari data Anda, tidak diketik ulang)</td>
@@ -161,26 +146,17 @@
                 </table>
             </div>
 
-            <h3>Tentang data mahasiswa pemakai kode referal</h3>
+            <h3>Batas data yang kami simpan</h3>
 
             <p>
-                Cashback yang kami berikan melekat pada pemakaian kode referal saat Anda mendaftar ke
-                UNSIA. Agar kami bisa mengetahui siapa saja yang berhak, data pendaftaran mahasiswa
-                yang memakai kode kami dicatat ke dalam sistem ini oleh administrator kami — jadi
-                data itu sudah ada sebelum Anda sendiri membuat akun.
-            </p>
-
-            <p>
-                Yang dicatat hanya data yang diperlukan untuk memastikan hak cashback dan menghubungi
-                Anda: NIM, nama, email, program studi, periode masuk, dan jalur masuk. Kami
-                <strong>tidak</strong> mencatat nilai, transkrip, riwayat akademik, data pembayaran
-                kuliah, atau apa pun dari sistem akademik universitas.
+                Kami <strong>tidak</strong> mencatat nilai, transkrip, riwayat akademik, data
+                pembayaran kuliah, atau apa pun dari sistem akademik universitas. Data akademik Anda
+                berada di sistem universitas, dan kami tidak memegangnya.
             </p>
 
             <p>
                 Bila Anda tidak ingin data Anda kami simpan, Anda dapat memintanya dihapus lewat kontak
-                di bagian akhir halaman ini. Perlu diketahui, penghapusan itu membuat kami tidak lagi
-                punya dasar untuk memverifikasi hak cashback Anda.
+                di bagian akhir halaman ini.
             </p>
 
             <p>
