@@ -6,7 +6,7 @@
 <meta property="og:url" content="{{ url()->current() }}">
 <meta property="og:title" content="@yield('title', 'UNSIA Story - Kuliah Online Universitas Siber Asia')">
 <meta property="og:description" content="@yield('description', 'Portal informasi lengkap seputar kuliah online di UNSIA. Temukan program studi, biaya kuliah, dan cara pendaftaran.')">
-<meta property="og:image" content="@yield('og_image', asset('assets/images/logo-unsia-story.png'))">
+<meta property="og:image" content="@yield('og_image', asset('assets/images/og-image.jpg'))">
 <meta property="og:site_name" content="UNSIA Story">
 <meta property="og:locale" content="id_ID">
 
@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="@yield('title', 'UNSIA Story - Kuliah Online Universitas Siber Asia')">
 <meta name="twitter:description" content="@yield('description', 'Portal informasi lengkap seputar kuliah online di UNSIA. Temukan program studi, biaya kuliah, dan cara pendaftaran.')">
-<meta name="twitter:image" content="@yield('og_image', asset('assets/images/logo-unsia-story.png'))">
+<meta name="twitter:image" content="@yield('og_image', asset('assets/images/og-image.jpg'))">
 
 {{-- General Meta --}}
 <meta name="description" content="@yield('description', 'Portal informasi lengkap seputar kuliah online di UNSIA. Temukan program studi, biaya kuliah, dan cara pendaftaran.')">

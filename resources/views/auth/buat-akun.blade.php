@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Buat Akun - UNSIA Story</title>
-<link rel="shortcut icon" href="{{ asset('assets/images/logo-unsia-story.png') }}" type="image/png">
+<link rel="icon" href="{{ asset('assets/images/favicon.png') }}" sizes="64x64" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/fontawesome.min.css') }}">

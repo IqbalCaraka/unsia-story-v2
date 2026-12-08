@@ -2,7 +2,7 @@
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PCN9L82G"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
-<div class="preloaders"><img src="{{ asset('assets/images/mascot-unsiro.png') }}" alt="Loading" style="width:120px;"></div>
+<div class="preloaders"><img src="{{ asset('assets/images/mascot-unsiro.webp') }}" alt="Loading" width="600" height="1300" style="width:120px;height:auto;"></div>
 
 <style>
     /* Tombol Masuk di navbar. Dibuat outline supaya tidak bersaing
@@ -102,7 +102,7 @@
             <div class="row">
                 <div id="nav-logo" style="width:12%;flex-shrink:0;padding-right:10px;" class="align-self-center">
                     <div class="site-logo">
-                        <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-horizontal.jpg') }}" alt="UNSIA Story"></a>
+                        <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-horizontal.jpg') }}" alt="UNSIA Story" width="400" height="167"></a>
                     </div>
                 </div>
                 <div id="nav-menu" style="width:69%;flex-grow:1;" class="d-flex">

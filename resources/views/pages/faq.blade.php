@@ -3,7 +3,7 @@
 @section('title', 'FAQ - UNSIA Story | Pertanyaan Seputar Kuliah Online')
 @section('description', 'FAQ UNSIA - Cara daftar kuliah online, biaya UKT, kode referral, potongan semester pertama, dan info pendaftaran mahasiswa baru Universitas Siber Asia.')
 @section('keywords', 'faq unsia, cara daftar unsia, biaya kuliah unsia, ukt unsia, kode referral unsia, kuliah online murah, pendaftaran mahasiswa baru')
-@section('og_image', asset('assets/images/logo-unsia-story.png'))
+@section('og_image', asset('assets/images/og-image.jpg'))
 
 @section('meta')
 <script type="application/ld+json">

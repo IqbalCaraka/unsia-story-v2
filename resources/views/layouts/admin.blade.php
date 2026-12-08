@@ -8,7 +8,7 @@
 
     <title>@yield('title', 'Admin') - UNSIA Story Admin</title>
 
-    <link rel="shortcut icon" href="{{ asset('assets/images/logo-unsia-story.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('assets/images/favicon.png') }}" sizes="64x64" type="image/png">
 
     {{-- Bootstrap 5.3 CSS (lokal, sama seperti layout publik) --}}
     <link rel="stylesheet" href="{{ asset('assets/bootstrap/css/bootstrap.min.css') }}">

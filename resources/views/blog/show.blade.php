@@ -9,7 +9,7 @@
 @section('description', $metaDesc)
 @section('keywords', 'unsia, ' . $post->kategori . ', kuliah online, universitas siber asia')
 @section('og_type', 'article')
-@section('og_image', $post->thumbnail ? url($post->thumbnail) : asset('assets/images/logo-unsia-story.png'))
+@section('og_image', $post->thumbnail ? url($post->thumbnail) : asset('assets/images/og-image.jpg'))
 
 @section('meta')
 <script type="application/ld+json">

@@ -2,7 +2,7 @@
 
 @section('title', 'UNSIA Story - Kuliah Online Universitas Siber Asia | Kode Referral unsia.my.id')
 @section('description', 'Mitra pemasaran resmi UNSIA. Gunakan kode referral unsia.my.id untuk potongan UKT Rp600.000. Info pendaftaran, prodi, dan promo kuliah online.')
-@section('og_image', asset('assets/images/logo-unsia-story.png'))
+@section('og_image', asset('assets/images/og-image.jpg'))
 
 @section('styles')
 <style>
@@ -96,7 +96,7 @@
             </div>
             <div class="col-lg-6 col-sm-6 col-xs-12">
                 <div class="home_me_img">
-                    <img src="{{ asset('assets/images/mascot-unsiro.png') }}" class="img-fluid" alt="Maskot UNSIA" style="max-height: 650px; width: auto; margin-left: 150px;" />
+                    <img src="{{ asset('assets/images/mascot-unsiro.webp') }}" class="img-fluid" alt="Maskot UNSIA" width="600" height="1300" style="max-height: 650px; width: auto; margin-left: 150px;" />
                     <div class="home_ps">
                         <img src="{{ asset('assets/images/icon/user2.svg') }}" alt="" />
                         <h2>7500+</h2>
@@ -233,7 +233,8 @@
                          inline: aturan inline menang atas segalanya, sehingga penyesuaian
                          untuk layar sempit tidak akan pernah berlaku. --}}
                     <img src="{{ asset('assets/images/poster-pmb-genap-2026-2027.jpg') }}" class="img-fluid"
-                         alt="Poster PMB UNSIA semester genap 2026/2027: UKT Rp3 juta per semester, potongan Rp500.000 dan cashback Rp100.000 dengan kode referal unsia.my.id">
+                         alt="Poster PMB UNSIA semester genap 2026/2027: UKT Rp3 juta per semester, potongan Rp500.000 dan cashback Rp100.000 dengan kode referal unsia.my.id"
+                         width="880" height="1100" loading="lazy">
                 </div>
             </div>
             <div class="col-lg-6 col-sm-12 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
@@ -424,7 +425,7 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-5 col-md-6 col-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0" style="margin-bottom: 30px;">
-                <img src="{{ asset('assets/images/alur-pendaftaran-web.png') }}" class="img-fluid" alt="Alur Pendaftaran Mahasiswa Baru UNSIA" style="border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-height: 600px;">
+                <img src="{{ asset('assets/images/alur-pendaftaran-web.jpg') }}" class="img-fluid" alt="Alur Pendaftaran Mahasiswa Baru UNSIA" width="800" height="1200" loading="lazy" style="border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-height: 600px;">
             </div>
             <div class="col-lg-7 col-md-6 col-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s" data-wow-offset="0">
                 <h4 style="color: #f0c040; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;">Alur Pendaftaran</h4>

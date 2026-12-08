@@ -164,11 +164,21 @@ class PendaftaranTest extends TestCase
             ->assertSee(route('referral'));
     }
 
-    public function test_poster_pendaftaran_masih_disembunyikan(): void
+    /**
+     * Poster lama Poster-pendaftaran-UNSIA.png tetap tidak dipakai.
+     *
+     * Berkasnya sengaja tidak dihapus, jadi ia bisa kembali muncul hanya
+     * karena seseorang menyalin baris dari riwayat. Isinya memuat info yang
+     * sudah tidak berlaku.
+     *
+     * Bagian yang dulu diisi maskot kini memuat poster PMB — itu diuji di
+     * PosterBerandaTest, dan nama berkas maskotnya tidak lagi disebut di sini
+     * supaya tes ini tidak ikut pecah tiap kali formatnya berubah.
+     */
+    public function test_poster_lama_tidak_dipakai(): void
     {
         $this->get('/')
             ->assertStatus(200)
-            ->assertDontSee('Poster-pendaftaran', false)
-            ->assertSee('mascot-unsiro.png', false);
+            ->assertDontSee('Poster-pendaftaran', false);
     }
 }

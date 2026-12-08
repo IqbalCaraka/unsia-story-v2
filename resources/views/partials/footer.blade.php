@@ -34,7 +34,7 @@
         <div class="row">
             <div class="col-lg-3 col-sm-6 col-xs-12">
                 <div class="single_footer">
-                    <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-story.png') }}" alt="UNSIA Story" style="max-width:100px;"></a>
+                    <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-story.png') }}" alt="UNSIA Story" width="400" height="400" loading="lazy" style="max-width:100px;"></a>
                     <p>UNSIA Story adalah platform digital resmi yang merupakan bagian dari Marketing Representative Universitas Siber Asia.</p>
                 </div>
                 <div class="foot_social">

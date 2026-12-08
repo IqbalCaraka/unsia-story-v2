@@ -3,7 +3,7 @@
 @section('title', 'Bantuan Pendanaan - UNSIA Story | Dana Bantuan Jutaan Rupiah')
 @section('description', 'Program Bantuan Pendanaan UNSIA Story senilai jutaan rupiah, khusus mahasiswa yang mendaftar dengan kode referral unsia.my.id. Seleksi setelah semester pertama berdasarkan peringkat IP, dengan syarat transkrip nilai dan lembar motivasi.')
 @section('keywords', 'bantuan pendanaan unsia, beasiswa unsia, bantuan biaya kuliah, bantuan dana kuliah online, universitas siber asia, ip semester 1')
-@section('og_image', asset('assets/images/logo-unsia-story.png'))
+@section('og_image', asset('assets/images/og-image.jpg'))
 
 @section('hero')
     @include('partials.page-hero', ['title' => 'Bantuan Pendanaan', 'crumbs' => ['Bantuan Pendanaan' => null]])
