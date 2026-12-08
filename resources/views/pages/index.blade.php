@@ -4,6 +4,77 @@
 @section('description', 'Mitra pemasaran resmi UNSIA. Gunakan kode referral unsia.my.id untuk potongan UKT Rp600.000. Info pendaftaran, prodi, dan promo kuliah online.')
 @section('og_image', asset('assets/images/logo-unsia-story.png'))
 
+@section('styles')
+<style>
+/* Bagian "Kuliah Online dari Mana Aja" — poster di kiri, keterangan di kanan.
+   Seluruh aturan di sini dibatasi ke .ab_one, bukan mengubah style.css tema,
+   supaya halaman lain yang memakai kelas yang sama tidak ikut berubah. */
+
+/* Kedua kolom disejajarkan di tengah secara tegak. Tanpa ini poster menempel
+   ke atas sementara kolom kanan jauh lebih tinggi, sehingga separuh bawah sisi
+   kiri kosong melompong — itu yang membuat tata letaknya terlihat berat
+   sebelah. */
+.ab_one > .container > .row {
+    align-items: center;
+}
+
+/* Poster dibiarkan mengisi lebar kolomnya, dengan batas atas supaya tidak
+   mendominasi di layar lebar. Sebelumnya tingginya yang dibatasi, sehingga di
+   kolom selebar apa pun ia tetap kecil dan menyisakan ruang kosong di
+   sampingnya. */
+.ab_one .ab_img img {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    border-radius: 14px;
+    box-shadow: 0 10px 34px rgba(13, 27, 42, .16);
+}
+
+/* Paragraf tema dipatok 70% lebar. Di kolom yang sudah sempit, itu membuat
+   barisnya patah terlalu dini dan tepi kanannya compang-camping. */
+.ab_one .abmv p {
+    width: auto;
+}
+
+/* Ikon di dalam daftar JANGAN ikut dijadikan lingkaran.
+
+   Tema memberi `.abmv i` lingkaran 80x80 yang di-float — maksudnya untuk ikon
+   besar di samping judul. Aturan itu menyambar juga setiap ikon di dalam
+   daftar rincian, sehingga tanda centang kecil berubah menjadi bulatan abu
+   raksasa yang mendorong teksnya ke mana-mana.
+
+   Ikonnya ditempatkan mutlak di tepi kiri dan teksnya diberi lekukan sepadan,
+   bukan dijadikan flex: isi tiap baris adalah kalimat bercampur STRONG, dan
+   flex akan memecah tiap potongannya menjadi item tersendiri sehingga
+   kalimatnya tidak lagi membungkus sebagaimana mestinya. */
+.ab_one .abmv ul li {
+    position: relative;
+    padding-left: 24px;
+    line-height: 1.7;
+}
+
+.ab_one .abmv ul li i {
+    position: absolute;
+    left: 0;
+    top: .5em;
+    float: none;
+    width: auto;
+    height: auto;
+    margin: 0;
+    background: none;
+    border-radius: 0;
+    line-height: 1;
+    font-size: 15px;
+}
+
+@media (max-width: 991px) {
+    /* Bertumpuk: poster di atas, keterangan di bawah, keduanya di tengah. */
+    .ab_one .ab_img { margin-bottom: 30px; }
+    .ab_one .ab_img img { max-width: 360px; }
+}
+</style>
+@endsection
+
 @section('hero')
 <section id="home" class="home_bg">
     <div class="container">
@@ -158,9 +229,11 @@
                          Nominalnya (potongan 500K + cashback 100K) harus selalu cocok
                          dengan config/referral.php. Poster adalah gambar, jadi tidak ikut
                          berubah sendiri saat config diubah — ganti berkasnya juga. --}}
+                    {{-- Ukuran dan bayangannya diatur di blok gaya halaman ini, bukan
+                         inline: aturan inline menang atas segalanya, sehingga penyesuaian
+                         untuk layar sempit tidak akan pernah berlaku. --}}
                     <img src="{{ asset('assets/images/poster-pmb-genap-2026-2027.jpg') }}" class="img-fluid"
-                         alt="Poster PMB UNSIA semester genap 2026/2027: UKT Rp3 juta per semester, potongan Rp500.000 dan cashback Rp100.000 dengan kode referal unsia.my.id"
-                         style="max-height: 520px; width: auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(13,27,42,.15);">
+                         alt="Poster PMB UNSIA semester genap 2026/2027: UKT Rp3 juta per semester, potongan Rp500.000 dan cashback Rp100.000 dengan kode referal unsia.my.id">
                 </div>
             </div>
             <div class="col-lg-6 col-sm-12 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
