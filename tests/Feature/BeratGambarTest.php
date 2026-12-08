@@ -148,9 +148,10 @@ class BeratGambarTest extends TestCase
      * Tidak ada galat yang muncul; yang terjadi hanya logo yang gepeng di
      * setiap halaman.
      */
-    public function test_gambar_berukuran_tetap_punya_tinggi_otomatis(): void
+    #[DataProvider('halamanPublik')]
+    public function test_gambar_berukuran_tetap_punya_tinggi_otomatis(string $url): void
     {
-        $html = $this->get('/')->assertStatus(200)->getContent();
+        $html = $this->get($url)->assertStatus(200)->getContent();
 
         preg_match_all('#<img[^>]*>#s', $html, $semua);
 
@@ -185,10 +186,43 @@ class BeratGambarTest extends TestCase
             $this->assertTrue($punyaImgFluid || $punyaHeightAuto || $logoNavbar,
                 "Gambar ini membawa width dan height tanpa tinggi otomatis, "
                 . "sehingga akan terjepit saat CSS membatasi lebarnya:\n" . $tag);
+
+            // Perangkap kedua, kebalikan dari yang di atas.
+            //
+            // Atribut width membuat lebar gambar PASTI, bukan auto. Aturan CSS
+            // yang menjaga rasio saat max-height memotong tinggi hanya berlaku
+            // untuk lebar yang auto — jadi dengan atribut width terpasang,
+            // tingginya terpotong sementara lebarnya tetap, dan gambarnya melar
+            // ke samping. Poster alur pendaftaran sempat melar karenanya.
+            if (preg_match('#max-height\s*:#i', $tag)) {
+                $this->assertMatchesRegularExpression('#width\s*:\s*auto#i', $tag,
+                    "Gambar ini memakai max-height bersama atribut width, tanpa "
+                    . "width:auto. Tingginya akan terpotong sementara lebarnya "
+                    . "tetap, sehingga gambarnya melar:\n" . $tag);
+            }
         }
 
         $this->assertGreaterThan(0, $diperiksa,
-            'Tidak ada gambar berukuran tetap yang ditemukan — tesnya tidak menguji apa pun');
+            "Tidak ada gambar berukuran tetap di {$url} — tesnya tidak menguji apa pun di sini");
+    }
+
+    /**
+     * Halaman publik yang memuat gambar berukuran tetap.
+     *
+     * Diperiksa lebih dari satu, sebab perangkapnya ada di gambar, bukan di
+     * halaman: tes yang hanya membaca beranda akan meloloskan gambar melar di
+     * halaman Tentang — dan itu persis yang sempat terjadi.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function halamanPublik(): array
+    {
+        return [
+            'beranda' => ['/'],
+            'tentang' => ['/about'],
+            'FAQ' => ['/faq'],
+            'minta dihubungi' => ['/minta-dihubungi'],
+        ];
     }
 
     /**

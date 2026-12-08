@@ -425,7 +425,15 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-5 col-md-6 col-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0" style="margin-bottom: 30px;">
-                <img src="{{ asset('assets/images/alur-pendaftaran-web.jpg') }}" class="img-fluid" alt="Alur Pendaftaran Mahasiswa Baru UNSIA" width="800" height="1200" loading="lazy" style="border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-height: 600px;">
+                {{-- width:auto WAJIB ditulis bersama max-height.
+
+                     Atribut width dan height memesan tempat gambar sebelum ia
+                     dimuat, tapi atribut itu membuat lebarnya pasti — bukan auto.
+                     Aturan CSS yang menjaga rasio saat max-height memotong tinggi
+                     hanya berlaku untuk lebar yang auto, sehingga tanpa baris ini
+                     tingginya terpotong sementara lebarnya tetap, dan posternya
+                     melar ke samping. --}}
+                <img src="{{ asset('assets/images/alur-pendaftaran-web.jpg') }}" class="img-fluid" alt="Alur Pendaftaran Mahasiswa Baru UNSIA" width="800" height="1200" loading="lazy" style="border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-height: 600px; width: auto;">
             </div>
             <div class="col-lg-7 col-md-6 col-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s" data-wow-offset="0">
                 <h4 style="color: #f0c040; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;">Alur Pendaftaran</h4>

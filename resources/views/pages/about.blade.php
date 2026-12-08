@@ -16,7 +16,9 @@
         <div class="row align-items-center">
             <div class="col-lg-6 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
                 <div style="text-align:center;margin-bottom:30px;">
-                    <img src="{{ asset('assets/images/mascot-unsiro.webp') }}" class="img-fluid" alt="Maskot UNSIA - Unsiro" width="600" height="1300" loading="lazy" style="max-height:450px;">
+                    {{-- width:auto wajib bersama max-height — lihat catatan panjang di
+                         beranda, pada gambar poster alur pendaftaran. --}}
+                    <img src="{{ asset('assets/images/mascot-unsiro.webp') }}" class="img-fluid" alt="Maskot UNSIA - Unsiro" width="600" height="1300" loading="lazy" style="max-height:450px;width:auto;">
                 </div>
             </div>
             <div class="col-lg-6 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
