@@ -8,15 +8,37 @@ use Tests\TestCase;
 
 class PendaftaranTest extends TestCase
 {
+    /**
+     * Nilainya dibaca dari config, tidak disalin ke sini.
+     *
+     * Semula tertulis tetap "Gelombang 1 Jalur Reguler" dan "13 - 26 November
+     * 2026", sehingga tes ini pecah setiap kali gelombangnya berganti —
+     * padahal berganti gelombang adalah hal yang normal terjadi, bukan
+     * kerusakan. Bentuk penulisan tanggalnya sendiri sudah diuji tersendiri di
+     * bawah, dengan config-nya disetel di dalam tes.
+     */
     public function test_beranda_menampilkan_info_pendaftaran(): void
     {
         $this->get('/')
             ->assertStatus(200)
-            ->assertSee('Gelombang 1 Jalur Reguler')
-            ->assertSee('13 - 26 November 2026')
-            ->assertSee('Rp175.000')
+            ->assertSee(Pendaftaran::nama())
+            ->assertSee(Pendaftaran::rentangTanggal())
+            ->assertSee(Pendaftaran::biayaRupiah())
             ->assertSee('pmb.unsia.ac.id')
             ->assertSee('unsia.my.id');
+    }
+
+    /**
+     * Periode yang tersetel harus masuk akal: tanggal mulai tidak boleh
+     * melewati tanggal selesai. Terbalik sedikit saja, seluruh situs langsung
+     * mengaku "Pendaftaran Ditutup" tanpa ada galat apa pun yang menandainya.
+     */
+    public function test_periode_pendaftaran_yang_tersetel_masuk_akal(): void
+    {
+        $this->assertTrue(
+            Pendaftaran::mulai()->lte(Pendaftaran::selesai()),
+            'Tanggal mulai pendaftaran melewati tanggal selesainya'
+        );
     }
 
     public function test_beranda_menyebut_kode_referal_dan_nilainya(): void

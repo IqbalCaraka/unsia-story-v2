@@ -90,7 +90,21 @@
                 <div class="single_footer">
                     <h4>Kode Referral</h4>
                     <p>Masukkan kode <strong style="color:#f0c040;font-size:18px;">unsia.my.id</strong> saat mengisi biodata di pmb.unsia.ac.id</p>
-                    <p style="font-size:13px;margin-top:8px;">Potongan UKT <strong style="color:#f0c040;">Rp600.000</strong></p>
+                    {{-- Angkanya dihitung dari config/referral.php, tidak ditulis lepas.
+                         Sebelumnya tertulis tetap "Potongan UKT Rp600.000", dan itu salah
+                         dua kali: Rp600.000 adalah TOTAL keuntungan — potongan UKT
+                         Rp500.000 dari UNSIA ditambah cashback Rp100.000 dari UNSIA Story —
+                         sementara disclaimer dua baris di bawahnya, yang membaca config,
+                         menulis "potongan biaya UKT 500 ribu". Dua angka berbeda untuk hal
+                         yang sama, di footer yang sama. --}}
+                    <p style="font-size:13px;margin-top:8px;">
+                        Total keuntungan
+                        <strong style="color:#f0c040;">{{ \App\Support\Referral::rupiah(\App\Support\Referral::totalManfaat()) }}</strong>
+                        <span style="display:block;font-size:11px;color:#999;">
+                            Potongan UKT {{ \App\Support\Referral::ribu(\App\Support\Referral::potongan()) }}
+                            + cashback {{ \App\Support\Referral::ribu(\App\Support\Referral::cashback()) }}
+                        </span>
+                    </p>
                 </div>
             </div>
         </div>

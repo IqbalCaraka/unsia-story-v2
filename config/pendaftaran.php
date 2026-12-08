@@ -17,7 +17,7 @@ return [
     |
     */
 
-    'gelombang' => 'Gelombang 1',
+    'gelombang' => 'Gelombang 2',
     'jalur' => 'Jalur Reguler',
 
     // Gelombang tertinggi yang boleh dicatat pada data mahasiswa.
@@ -70,8 +70,8 @@ return [
     ],
 
     // Tanggal dalam format Y-m-d. Hari terakhir ikut terhitung sebagai buka.
-    'mulai' => '2026-11-13',
-    'selesai' => '2026-11-26',
+    'mulai' => '2026-11-27',
+    'selesai' => '2026-12-10',
 
     'biaya' => 175000,
 
