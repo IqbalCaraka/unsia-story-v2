@@ -15,9 +15,13 @@ daftar yang pendek. Yang disebut di sini juga harus cocok dengan isi
 ## 27. How does your company protect its current and potential customers' personal information?
 
 > We collect only the data we need to answer an enquiry or service an account —
-> typically a name, phone number, email address and, for registered students,
-> their student number and study programme. We do not buy data from third
-> parties and we never sell, rent or trade personal data.
+> typically a name, phone number and email address. For students who enrolled
+> using our referral code, we also record the enrolment details we need to
+> verify their cashback entitlement: student number, name, email, study
+> programme, intake period and admission route. We take nothing else from the
+> university's academic systems — no grades, transcripts, academic history or
+> tuition payment records. We do not buy data from third parties, and we never
+> sell, rent or trade personal data.
 >
 > Technical safeguards on our platform:
 >

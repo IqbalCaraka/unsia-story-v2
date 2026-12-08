@@ -105,8 +105,7 @@ class KebijakanPrivasiTest extends TestCase
     {
         $html = $this->get(route('kebijakan-privasi'))
             ->assertStatus(200)
-            ->assertSee(config('kontak.bisnis.nama'))
-            ->assertSee(config('kontak.alamat.satu_baris'))
+            ->assertSee('Tim UNSIA Story')
             ->getContent();
 
         // Diperiksa di dalam kotak kontaknya saja, bukan di seluruh halaman:
@@ -135,6 +134,79 @@ class KebijakanPrivasiTest extends TestCase
             $kotak[0],
             'Nomor WhatsApp harus dibaca dari config, baik pada tautannya maupun teksnya'
         );
+    }
+
+    /**
+     * Pengelolanya disebut sebagai tim, bukan dengan nama perorangan, dan
+     * alamat kantornya tidak dicantumkan.
+     *
+     * Dijaga tes karena keduanya mudah masuk kembali tanpa sengaja: nilainya
+     * ada di config dan dipakai bagian lain situs ini, jadi satu baris Blade
+     * yang menyalin kebiasaan halaman lain sudah cukup untuk memunculkannya
+     * lagi di sini.
+     */
+    public function test_tidak_mencantumkan_nama_perorangan_dan_alamat(): void
+    {
+        $html = $this->get(route('kebijakan-privasi'))->assertStatus(200)->getContent();
+
+        // Hanya isi halamannya yang diperiksa: footer memuat keduanya, dan
+        // footer memang di luar jangkauan permintaan ini.
+        preg_match('#<section style="padding: 70px 0;">.*?</section>#s', $html, $isi);
+
+        $this->assertNotEmpty($isi, 'Isi halaman kebijakan tidak ditemukan');
+
+        $this->assertStringNotContainsString(config('kontak.bisnis.nama'), $isi[0],
+            'Kebijakan privasi tidak boleh menyebut nama penanggung jawab perorangan');
+
+        $this->assertStringNotContainsString(config('kontak.alamat.satu_baris'), $isi[0],
+            'Kebijakan privasi tidak boleh mencantumkan alamat kantor');
+
+        foreach (config('kontak.alamat.baris') as $baris) {
+            $this->assertStringNotContainsString($baris, $isi[0],
+                'Potongan alamat pun tidak boleh muncul di kebijakan privasi');
+        }
+    }
+
+    /**
+     * Akun mahasiswa TIDAK dibuat sendiri oleh mahasiswanya: datanya dicatat
+     * administrator dari data pendaftaran mereka yang memakai kode referal.
+     *
+     * Itu pengumpulan data yang tidak datang langsung dari orangnya, dan
+     * justru jenis itulah yang wajib diberitahukan — menyebutnya seolah
+     * "Anda membuat akun" menyembunyikan dari mana datanya sebenarnya datang.
+     */
+    public function test_menjelaskan_pencatatan_mahasiswa_pemakai_kode_referal(): void
+    {
+        $html = $this->get(route('kebijakan-privasi'))
+            ->assertStatus(200)
+            ->assertSee('dicatat ke dalam sistem ini oleh administrator kami')
+            ->assertSee('tidak membeli data')
+            ->getContent();
+
+        // Tabel datanya diperiksa tersendiri. Frasa "kode referal" muncul juga
+        // di paragraf penjelas, sehingga mencarinya di seluruh halaman akan
+        // lulus walau barisnya sudah hilang dari tabel — padahal tabel itulah
+        // yang dibaca orang untuk tahu data apa yang disimpan tentang dirinya.
+        preg_match('#<table class="kp-tabel">.*?</table>#s', $html, $tabel);
+
+        $this->assertNotEmpty($tabel, 'Tabel data tidak ditemukan');
+        $this->assertStringContainsString('kode referal', $tabel[0],
+            'Tabel data harus memuat baris tentang pencatatan pemakai kode referal');
+
+        // Spasinya dirapatkan lebih dulu. Teks di Blade dipatah per baris agar
+        // sumbernya terbaca, sehingga frasa seperti "data pembayaran kuliah"
+        // terpisah baris baru di HTML dan pencarian string utuh gagal walau
+        // kalimatnya ada.
+        $teks = preg_replace('/\s+/u', ' ', $html);
+
+        // Batasnya disebut satu per satu, bukan diringkas jadi "dan lain-lain".
+        // Menyebut apa yang TIDAK diambil sama pentingnya dengan menyebut apa
+        // yang diambil: tanpa itu pembaca berhak menduga kami memegang seluruh
+        // data akademiknya.
+        foreach (['nilai', 'transkrip', 'riwayat akademik', 'data pembayaran kuliah'] as $dikecualikan) {
+            $this->assertStringContainsString($dikecualikan, $teks,
+                "Kebijakan harus menegaskan bahwa \"{$dikecualikan}\" tidak diambil dari sistem kampus");
+        }
     }
 
     /**

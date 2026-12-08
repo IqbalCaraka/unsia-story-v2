@@ -74,14 +74,18 @@
 
             <div class="kp-tanggal">
                 <strong>Berlaku sejak {{ $berlakuSejak }}.</strong><br>
-                Kebijakan ini menjelaskan bagaimana {{ config('kontak.bisnis.nama') }}, pengelola situs
+                {{-- Pengelolanya disebut sebagai tim, bukan dengan nama perorangan.
+                     Karena itu nilainya tidak diambil dari config('kontak.bisnis.nama'),
+                     yang memuat nama penanggung jawab usaha dan dipakai pada
+                     disclaimer di footer. --}}
+                Kebijakan ini menjelaskan bagaimana <strong>Tim UNSIA Story</strong>, pengelola situs
                 <strong>unsia.my.id</strong> (“UNSIA Story”, “kami”), mengumpulkan, memakai, dan melindungi
                 data pribadi Anda.
             </div>
 
             <div class="kp-kotak">
                 <strong>Siapa kami.</strong> unsia.my.id dikelola secara independen oleh
-                {{ config('kontak.bisnis.nama') }} sebagai mitra pemasaran resmi Universitas Siber Asia.
+                Tim UNSIA Story sebagai mitra pemasaran resmi Universitas Siber Asia.
                 Situs ini <strong>bukan</strong> situs resmi universitas, dan kami
                 <strong>bukan</strong> pengendali data atas sistem akademik universitas. Pendaftaran
                 mahasiswa baru dilakukan di portal resmi
@@ -93,8 +97,11 @@
             <h2>1. Data yang kami kumpulkan</h2>
 
             <p>
-                Kami hanya mengumpulkan data yang Anda berikan sendiri, ditambah sedikit data teknis yang
-                tercatat otomatis. Kami tidak membeli data dari pihak lain.
+                Sebagian besar data kami terima langsung dari Anda saat Anda mengisi formulir di situs
+                ini. Sebagian lagi — yaitu data mahasiswa yang mendaftar memakai kode referal kami —
+                kami catat dari data pendaftaran, bukan dari Anda langsung; rinciannya ada pada baris
+                terakhir tabel di bawah. Selebihnya hanya data teknis yang tercatat otomatis saat Anda
+                membuka situs. <strong>Kami tidak membeli data dari pihak mana pun.</strong>
             </p>
 
             <div class="kp-gulir">
@@ -126,10 +133,17 @@
                             <td>Mengelola kepesertaan dan mengirim informasi acara</td>
                         </tr>
                         <tr>
-                            <td>Anda <strong>membuat akun mahasiswa</strong></td>
-                            <td>NIM, nama, email, program studi, tahun ajar, gelombang, jalur masuk,
-                                kata sandi, foto profil (opsional), waktu login terakhir</td>
+                            <td>Anda <strong>membuat akun</strong> dan melengkapi profil</td>
+                            <td>Kata sandi (tersimpan sebagai hash, lihat butir 3), foto profil
+                                (opsional), waktu login terakhir</td>
                             <td>Memberi Anda akses ke profil dan fitur cashback</td>
+                        </tr>
+                        <tr>
+                            <td>Anda <strong>mendaftar ke UNSIA memakai kode referal kami</strong></td>
+                            <td>NIM, nama, email, program studi, tahun ajar, gelombang, dan jalur masuk
+                                (Reguler, Alih Jenjang dan Transfer, atau Beasiswa)</td>
+                            <td>Mencatat bahwa Anda berhak atas cashback, dan memverifikasinya saat
+                                Anda mengajukan pencairan</td>
                         </tr>
                         <tr>
                             <td>Anda <strong>mengajukan cashback</strong></td>
@@ -146,6 +160,28 @@
                     </tbody>
                 </table>
             </div>
+
+            <h3>Tentang data mahasiswa pemakai kode referal</h3>
+
+            <p>
+                Cashback yang kami berikan melekat pada pemakaian kode referal saat Anda mendaftar ke
+                UNSIA. Agar kami bisa mengetahui siapa saja yang berhak, data pendaftaran mahasiswa
+                yang memakai kode kami dicatat ke dalam sistem ini oleh administrator kami — jadi
+                data itu sudah ada sebelum Anda sendiri membuat akun.
+            </p>
+
+            <p>
+                Yang dicatat hanya data yang diperlukan untuk memastikan hak cashback dan menghubungi
+                Anda: NIM, nama, email, program studi, periode masuk, dan jalur masuk. Kami
+                <strong>tidak</strong> mencatat nilai, transkrip, riwayat akademik, data pembayaran
+                kuliah, atau apa pun dari sistem akademik universitas.
+            </p>
+
+            <p>
+                Bila Anda tidak ingin data Anda kami simpan, Anda dapat memintanya dihapus lewat kontak
+                di bagian akhir halaman ini. Perlu diketahui, penghapusan itu membuat kami tidak lagi
+                punya dasar untuk memverifikasi hak cashback Anda.
+            </p>
 
             <p>
                 <strong>Kami tidak pernah meminta</strong> nomor PIN, kata sandi perbankan, kode OTP,
@@ -318,13 +354,15 @@
                 <p>
                     Untuk pertanyaan, permintaan akses, perbaikan, atau penghapusan data pribadi Anda:
                 </p>
+                {{-- Alamat kantor sengaja tidak dicantumkan di sini. Email dan
+                     WhatsApp sudah cukup sebagai saluran permintaan data, dan
+                     keduanya ditanggapi jauh lebih cepat daripada surat. --}}
                 <ul>
-                    <li><strong>Penanggung jawab:</strong> {{ config('kontak.bisnis.nama') }}</li>
+                    <li><strong>Pengelola:</strong> Tim UNSIA Story</li>
                     <li><strong>Email:</strong>
                         <a href="mailto:{{ config('kontak.bisnis.email') }}">{{ config('kontak.bisnis.email') }}</a></li>
                     <li><strong>WhatsApp:</strong>
                         <a href="https://wa.me/{{ config('kontak.cs.wa') }}" target="_blank" rel="noopener">{{ config('kontak.cs.telepon') }}</a></li>
-                    <li><strong>Alamat:</strong> {{ config('kontak.alamat.satu_baris') }}</li>
                 </ul>
             </div>
 
