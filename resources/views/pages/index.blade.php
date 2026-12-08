@@ -147,14 +147,20 @@
         <div class="row">
             <div class="col-lg-6 col-sm-12 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s" data-wow-offset="0">
                 <div class="ab_img text-center">
-                    {{-- Poster pendaftaran disembunyikan sementara karena ada info di
-                         dalamnya yang sedang diperbaiki. Berkasnya tidak dihapus, masih
-                         di public/assets/images/Poster-pendaftaran-UNSIA.png.
+                    {{-- Poster PMB, menggantikan gambar maskot yang sebelumnya mengisi
+                         tempat ini. Maskot tidak membawa informasi apa pun, sementara
+                         bagian ini justru berisi nominal dan tanggal — jadi poster yang
+                         menyebutkan angka yang sama jauh lebih berguna di sebelahnya.
 
-                         Untuk memulihkan: ganti gambar maskot di bawah dengan poster
-                         itu, kelasnya img-fluid dan style border-radius: 10px. --}}
-                    <img src="{{ asset('assets/images/mascot-unsiro.png') }}" class="img-fluid"
-                         alt="Maskot UNSIA - Unsiro" style="max-height: 420px; width: auto;">
+                         Poster lama Poster-pendaftaran-UNSIA.png tidak dihapus, hanya
+                         tidak lagi dipakai.
+
+                         Nominalnya (potongan 500K + cashback 100K) harus selalu cocok
+                         dengan config/referral.php. Poster adalah gambar, jadi tidak ikut
+                         berubah sendiri saat config diubah — ganti berkasnya juga. --}}
+                    <img src="{{ asset('assets/images/poster-pmb-genap-2026-2027.jpg') }}" class="img-fluid"
+                         alt="Poster PMB UNSIA semester genap 2026/2027: UKT Rp3 juta per semester, potongan Rp500.000 dan cashback Rp100.000 dengan kode referal unsia.my.id"
+                         style="max-height: 520px; width: auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(13,27,42,.15);">
                 </div>
             </div>
             <div class="col-lg-6 col-sm-12 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
