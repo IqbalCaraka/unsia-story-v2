@@ -72,26 +72,23 @@
     <div class="container">
         <div class="kp-wrap">
 
+            {{-- Bagian pembuka ini ditulis sendiri oleh pemilik situs. Teksnya
+                 disalin apa adanya; jangan "dirapikan" tanpa diminta — ia
+                 pernyataan hukum, bukan materi pemasaran. --}}
             <div class="kp-tanggal">
                 <strong>Berlaku sejak {{ $berlakuSejak }}.</strong><br>
-                {{-- Pengelolanya disebut sebagai tim, bukan dengan nama perorangan.
-                     Karena itu nilainya tidak diambil dari config('kontak.bisnis.nama'),
-                     yang memuat nama penanggung jawab usaha dan dipakai pada
-                     disclaimer di footer. --}}
-                Kebijakan ini menjelaskan bagaimana <strong>Tim UNSIA Story</strong>, pengelola situs
-                <strong>unsia.my.id</strong> (“UNSIA Story”, “kami”), mengumpulkan, memakai, dan melindungi
+                Kebijakan ini menjelaskan bagaimana pengelola situs
+                <strong>unsia.my.id</strong>, mengumpulkan, memakai, dan melindungi
                 data pribadi Anda.
             </div>
 
             <div class="kp-kotak">
-                <strong>Siapa kami.</strong> unsia.my.id dikelola secara independen oleh
-                Tim UNSIA Story sebagai mitra pemasaran resmi Universitas Siber Asia.
-                Situs ini <strong>bukan</strong> situs resmi universitas, dan kami
-                <strong>bukan</strong> pengendali data atas sistem akademik universitas. Pendaftaran
-                mahasiswa baru dilakukan di portal resmi
-                <a href="https://pmb.unsia.ac.id" target="_blank" rel="noopener">pmb.unsia.ac.id</a>,
-                yang memiliki kebijakan privasinya sendiri. Kebijakan ini hanya berlaku untuk data yang
-                Anda berikan kepada kami melalui unsia.my.id.
+                Situs ini <strong>bukan</strong> situs resmi Universitas Siber Asia, dan kami
+                <strong>bukan</strong> pengendali data atas sistem akademik Universitas Siber Asia.
+                Pendaftaran mahasiswa baru dilakukan di portal resmi
+                <a href="https://pmb.unsia.ac.id" target="_blank" rel="noopener">pmb.unsia.ac.id</a>
+                yang memiliki kebijakan privasinya sendiri. Kebijakan ini hanya berlaku untuk data
+                yang Anda berikan kepada kami melalui situs unsia.my.id.
             </div>
 
             <h2>1. Data yang kami kumpulkan</h2>

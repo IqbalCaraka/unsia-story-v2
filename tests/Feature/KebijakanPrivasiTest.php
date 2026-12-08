@@ -259,14 +259,26 @@ class KebijakanPrivasiTest extends TestCase
      */
     public function test_tanggal_berlaku_tidak_mengikuti_hari_ini(): void
     {
-        $html = $this->get(route('kebijakan-privasi'))->assertStatus(200)->getContent();
+        // Tanggalnya dibaca dari halaman, tidak disalin ke sini: tanggal
+        // berlaku memang berubah tiap kali kebijakannya direvisi, dan tes yang
+        // memakunya akan pecah pada revisi yang sah — bukan pada kerusakan.
+        // Yang diuji sifatnya: ia tidak ikut bergeser bersama waktu.
+        $baca = function (): string {
+            $html = $this->get(route('kebijakan-privasi'))->assertStatus(200)->getContent();
 
-        $this->assertStringContainsString('Berlaku sejak', $html);
+            preg_match('#Berlaku sejak ([^<.]+)#', $html, $cocok);
+
+            $this->assertNotEmpty($cocok, 'Tanggal berlaku tidak ditemukan di halaman');
+
+            return trim($cocok[1]);
+        };
+
+        $sebelum = $baca();
 
         $this->travel(400)->days();
 
-        $this->get(route('kebijakan-privasi'))
-            ->assertStatus(200)
-            ->assertSee('Berlaku sejak 8 Desember 2026');
+        $this->assertSame($sebelum, $baca(),
+            'Tanggal berlaku ikut bergeser bersama waktu, sehingga kebijakan ini '
+            . 'selalu tampak baru diperbarui padahal isinya tidak berubah');
     }
 }

@@ -38,7 +38,7 @@ class PageController extends Controller
     public function kebijakanPrivasi()
     {
         return view('pages.kebijakan-privasi', [
-            'berlakuSejak' => '8 Desember 2026',
+            'berlakuSejak' => '1 Desember 2026',
         ]);
     }
 
