@@ -17,8 +17,14 @@ class SitemapController extends Controller
             ['url' => url('/about'), 'priority' => '0.8'],
             ['url' => url('/faq'), 'priority' => '0.7'],
             ['url' => url('/konversi-mata-kuliah'), 'priority' => '0.7'],
-            ['url' => url('/bantuan-pendanaan'), 'priority' => '0.8'],
-            ['url' => url('/bantuan-pendanaan/ajukan'), 'priority' => '0.7'],
+            ['url' => url('/minta-dihubungi'), 'priority' => '0.7'],
+            ['url' => url('/kebijakan-privasi'), 'priority' => '0.3'],
+            // Dua alamat /bantuan-pendanaan dibuang dari sini.
+            //
+            // Route publiknya sudah dimatikan dan URL-nya di-301 ke beranda,
+            // jadi sitemap ini mengajak mesin pencari merayapi alamat yang
+            // tidak lagi ada isinya. Kalau program itu ditayangkan kembali,
+            // kembalikan juga dua barisnya.
             ['url' => url('/blog'), 'priority' => '0.8'],
             ['url' => url('/prodi/sistem-informasi'), 'priority' => '0.8'],
             ['url' => url('/prodi/informatika'), 'priority' => '0.8'],

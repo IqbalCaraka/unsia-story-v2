@@ -68,6 +68,12 @@
                              Lihat catatan di routes/web.php. --}}
                         <li><a href="{{ route('konversi') }}">Konversi Mata Kuliah</a></li>
                         <li><a href="{{ route('faq') }}">FAQ</a></li>
+                        <li><a href="{{ route('minta-dihubungi') }}">Minta Dihubungi</a></li>
+                        {{-- Kebijakan privasi ditautkan dari setiap halaman, lewat footer.
+                             Kebijakan yang hanya bisa dicapai kalau alamatnya sudah diketahui
+                             sama saja dengan tidak ada — dan itu termasuk hal pertama yang
+                             diperiksa saat situs ini didaftarkan sebagai mitra periklanan. --}}
+                        <li><a href="{{ route('kebijakan-privasi') }}">Kebijakan Privasi</a></li>
                         <li><a href="https://pmb.unsia.ac.id" target="_blank">Daftar PMB</a></li>
                     </ul>
                 </div>

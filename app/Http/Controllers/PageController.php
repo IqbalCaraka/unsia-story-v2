@@ -27,6 +27,21 @@ class PageController extends Controller
         return view('pages.faq');
     }
 
+    /**
+     * Kebijakan privasi.
+     *
+     * Tanggal berlakunya dikirim dari sini, bukan ditulis di dalam Blade,
+     * supaya ia sungguh-sungguh menandai kapan isinya terakhir berubah —
+     * tanggal yang dihitung now() akan bergeser sendiri tiap hari dan membuat
+     * dokumen ini selalu tampak baru diperbarui padahal tidak.
+     */
+    public function kebijakanPrivasi()
+    {
+        return view('pages.kebijakan-privasi', [
+            'berlakuSejak' => '8 Desember 2026',
+        ]);
+    }
+
     public function prodi(string $slug)
     {
         $viewName = 'pages.prodi.' . $slug;
