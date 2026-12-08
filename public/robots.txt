@@ -1,2 +1,15 @@
 User-agent: *
 Disallow:
+
+# Halaman di balik login. Bukan demi keamanan — itu dijaga autentikasi —
+# melainkan supaya jatah perayapan tidak habis di alamat yang semuanya
+# berakhir sebagai pengalihan ke halaman masuk.
+Disallow: /admin
+Disallow: /profil
+Disallow: /cashback
+
+# Hasil konversi mata kuliah bersifat pribadi bagi yang mengisinya, dan
+# tidak ada gunanya muncul di hasil pencarian.
+Disallow: /konversi-mata-kuliah/laporan
+
+Sitemap: https://unsia.my.id/sitemap.xml

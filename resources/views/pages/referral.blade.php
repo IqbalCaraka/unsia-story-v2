@@ -42,7 +42,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Keuntungan</h4>
-            <h1>Apa yang Kamu Dapat?</h1>
+            <h2>Apa yang Kamu Dapat?</h2>
         </div>
         <div class="row">
             @php
@@ -130,7 +130,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Cara Pakai</h4>
-            <h1>Empat Langkah Saja</h1>
+            <h2>Empat Langkah Saja</h2>
         </div>
         <div class="row">
             @php

@@ -56,7 +56,7 @@
 
                 <div class="section-title text-center" style="margin-bottom:30px;">
                     <h4>Pertanyaan Umum</h4>
-                    <h1>Yang Sering Ditanyakan</h1>
+                    <h2>Yang Sering Ditanyakan</h2>
                 </div>
 
                 <p class="faq-category"><i class="fa-solid fa-clipboard-list" style="margin-right:8px;"></i> Pendaftaran</p>

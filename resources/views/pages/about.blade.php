@@ -65,7 +65,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Kenapa Pilih UNSIA?</h4>
-            <h1>Kampus Online Pertama di Indonesia</h1>
+            <h2>Kampus Online Pertama di Indonesia</h2>
         </div>
         <div class="row">
             @php
@@ -96,7 +96,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Panduan Pendaftaran</h4>
-            <h1>Cara Daftar Kuliah di UNSIA</h1>
+            <h2>Cara Daftar Kuliah di UNSIA</h2>
         </div>
         <div class="row">
             <div class="col-lg-6 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
@@ -176,7 +176,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Program Studi</h4>
-            <h1>6 Jurusan S1 yang Bisa Kamu Pilih</h1>
+            <h2>6 Jurusan S1 yang Bisa Kamu Pilih</h2>
         </div>
         <div class="row">
             @php

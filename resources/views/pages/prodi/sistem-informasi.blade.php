@@ -8,6 +8,14 @@
     @include('partials.page-hero', ['title' => 'S1 Sistem Informasi', 'crumbs' => ['Program Studi' => null, 'Sistem Informasi' => null]])
 @endsection
 
+@section('schema')
+    @include('partials.schema-prodi', [
+        'nama' => 'S1 Sistem Informasi',
+        'deskripsi' => 'S1 Sistem Informasi UNSIA - Kuliah online PJJ terakreditasi BAN-PT & EAHEA. Peminatan E-Business dan Business Intelligence. Daftar di pmb.unsia.ac.id',
+        'gelar' => 'Sarjana Komputer (S.Kom)',
+    ])
+@endsection
+
 @section('content')
 
 <!-- AKREDITASI -->
@@ -15,7 +23,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Pendidikan Jarak Jauh (PJJ)</h4>
-            <h1>S1 Sistem Informasi</h1>
+            <h2>S1 Sistem Informasi</h2>
         </div>
         <div class="row justify-content-center" style="margin-bottom:40px;">
             <div class="col-lg-4 col-md-6 text-center"><div style="background:#e8f5e9;padding:25px;border-radius:12px;"><i class="fa-solid fa-award" style="font-size:40px;color:#2e7d32;margin-bottom:10px;"></i><h4 style="font-weight:700;">Akreditasi Nasional</h4><p style="font-size:18px;font-weight:600;color:#2e7d32;">Baik Sekali (BAN-PT)</p></div></div>
@@ -27,7 +35,7 @@
 <!-- PEMINATAN -->
 <section class="section-padding" style="background:#f8f9fa;">
     <div class="container">
-        <div class="section-title text-center"><h4>Peminatan</h4><h1>Pilihan Konsentrasi</h1></div>
+        <div class="section-title text-center"><h4>Peminatan</h4><h2>Pilihan Konsentrasi</h2></div>
         <div class="row">
             <div class="col-lg-6 col-md-6 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
                 <div style="background:#fff;padding:30px;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,0.08);margin-bottom:20px;">
@@ -50,7 +58,7 @@
 <!-- PROFIL LULUSAN -->
 <section class="section-padding">
     <div class="container">
-        <div class="section-title text-center"><h4>Prospek Karir</h4><h1>Profil Lulusan</h1></div>
+        <div class="section-title text-center"><h4>Prospek Karir</h4><h2>Profil Lulusan</h2></div>
         <div class="row">
             @php
                 $profil = [
@@ -79,7 +87,7 @@
 <!-- KOMPETENSI -->
 <section class="section-padding" style="background:linear-gradient(135deg,#0d1b2a,#1a2d4a);color:#fff;">
     <div class="container">
-        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Kompetensi Lulusan</h4><h1 style="color:#fff;">Yang Akan Kamu Kuasai</h1></div>
+        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Kompetensi Lulusan</h4><h2 style="font-size:2rem;color:#fff;">Yang Akan Kamu Kuasai</h2></div>
         <div class="row">
             @php
                 $kompetensi = [

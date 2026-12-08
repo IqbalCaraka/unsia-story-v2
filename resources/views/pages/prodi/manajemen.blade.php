@@ -8,11 +8,19 @@
     @include('partials.page-hero', ['title' => 'S1 Manajemen', 'crumbs' => ['Program Studi' => null, 'Manajemen' => null]])
 @endsection
 
+@section('schema')
+    @include('partials.schema-prodi', [
+        'nama' => 'S1 Manajemen',
+        'deskripsi' => 'S1 Manajemen UNSIA - Kuliah online PJJ terakreditasi BAN-PT & EAHEA. 4 konsentrasi: Pemasaran, Keuangan, Operasional, SDM. Daftar di pmb.unsia.ac.id',
+        'gelar' => 'Sarjana Manajemen (S.M)',
+    ])
+@endsection
+
 @section('content')
 
 <section class="section-padding">
     <div class="container">
-        <div class="section-title text-center"><h4>Pendidikan Jarak Jauh (PJJ)</h4><h1>S1 Manajemen</h1></div>
+        <div class="section-title text-center"><h4>Pendidikan Jarak Jauh (PJJ)</h4><h2>S1 Manajemen</h2></div>
         <div class="row justify-content-center" style="margin-bottom:40px;">
             <div class="col-lg-4 col-md-6 text-center"><div style="background:#e8f5e9;padding:25px;border-radius:12px;"><i class="fa-solid fa-award" style="font-size:40px;color:#2e7d32;margin-bottom:10px;"></i><h4 style="font-weight:700;">Akreditasi Nasional</h4><p style="font-size:18px;font-weight:600;color:#2e7d32;">BAN-PT</p></div></div>
             <div class="col-lg-4 col-md-6 text-center"><div style="background:#e3f2fd;padding:25px;border-radius:12px;"><i class="fa-solid fa-globe" style="font-size:40px;color:#1565c0;margin-bottom:10px;"></i><h4 style="font-weight:700;">Akreditasi Internasional</h4><p style="font-size:18px;font-weight:600;color:#1565c0;">EAHEA (Eropa)</p></div></div>
@@ -22,7 +30,7 @@
 
 <section class="section-padding" style="background:#f8f9fa;">
     <div class="container">
-        <div class="section-title text-center"><h4>Peminatan</h4><h1>4 Pilihan Konsentrasi</h1></div>
+        <div class="section-title text-center"><h4>Peminatan</h4><h2>4 Pilihan Konsentrasi</h2></div>
         <div class="row">
             @php
                 $konsentrasi = [
@@ -47,7 +55,7 @@
 
 <section class="section-padding" style="background:linear-gradient(135deg,#0d1b2a,#1a2d4a);color:#fff;">
     <div class="container">
-        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Prospek Karir</h4><h1 style="color:#fff;">Peluang Setelah Lulus</h1></div>
+        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Prospek Karir</h4><h2 style="font-size:2rem;color:#fff;">Peluang Setelah Lulus</h2></div>
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <p style="font-size:16px;line-height:1.8;color:rgba(255,255,255,0.8);">Kurikulum disesuaikan dengan tantangan Revolusi Industri 4.0, fokus pada manajemen berbasis teknologi informasi digital modern.</p>

@@ -12,7 +12,6 @@
 <link rel="icon" href="{{ asset('assets/images/favicon.png') }}" sizes="64x64" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/fontawesome.min.css') }}">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:'Lexend',sans-serif; min-height:100vh; background:linear-gradient(135deg,#0d1b2a,#1a2d4a); display:flex; align-items:center; justify-content:center; padding:20px 0; }

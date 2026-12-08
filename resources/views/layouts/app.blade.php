@@ -15,6 +15,11 @@
 
     @include('partials.seo')
 
+    {{-- Structured data khusus halaman, di samping yang berlaku untuk seluruh
+         situs di partials/seo.blade.php. Halaman prodi memakainya untuk
+         menyatakan dirinya sebagai Course. --}}
+    @yield('schema')
+
     {{-- Google Site Verification --}}
     <meta name="google-site-verification" content="xto9eEWnFYcvJT8QGRvLz952sdm668y1R0hHnuF5eEI">
 
@@ -36,7 +41,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/webfonts/themify-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/fontawesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/owlcarousel/css/owl.carousel.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/owlcarousel/css/owl.theme.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/magnific-popup.css') }}">

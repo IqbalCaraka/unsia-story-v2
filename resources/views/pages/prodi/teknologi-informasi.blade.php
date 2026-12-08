@@ -8,11 +8,19 @@
     @include('partials.page-hero', ['title' => 'S1 Teknologi Informasi', 'crumbs' => ['Program Studi' => null, 'Teknologi Informasi' => null]])
 @endsection
 
+@section('schema')
+    @include('partials.schema-prodi', [
+        'nama' => 'S1 Teknologi Informasi',
+        'deskripsi' => 'S1 Teknologi Informasi UNSIA - Kuliah online PJJ gelar S.Kom. Fokus Infrastruktur IT dan Keamanan Siber. Daftar di pmb.unsia.ac.id',
+        'gelar' => 'Sarjana Komputer (S.Kom)',
+    ])
+@endsection
+
 @section('content')
 
 <section class="section-padding">
     <div class="container">
-        <div class="section-title text-center"><h4>Pendidikan Jarak Jauh (PJJ) - Gelar S.Kom</h4><h1>S1 Teknologi Informasi</h1></div>
+        <div class="section-title text-center"><h4>Pendidikan Jarak Jauh (PJJ) - Gelar S.Kom</h4><h2>S1 Teknologi Informasi</h2></div>
         <div class="row justify-content-center" style="margin-bottom:40px;">
             <div class="col-lg-5 col-md-6 text-center"><div style="background:#e3f2fd;padding:25px;border-radius:12px;"><i class="fa-solid fa-shield-halved" style="font-size:40px;color:#1565c0;margin-bottom:10px;"></i><h4 style="font-weight:700;">Fokus Utama</h4><p style="font-size:18px;font-weight:600;color:#1565c0;">Infrastruktur IT &amp; Keamanan Siber</p></div></div>
         </div>
@@ -21,7 +29,7 @@
 
 <section class="section-padding" style="background:#f8f9fa;">
     <div class="container">
-        <div class="section-title text-center"><h4>Profil Lulusan</h4><h1>4 Profil Profesional</h1></div>
+        <div class="section-title text-center"><h4>Profil Lulusan</h4><h2>4 Profil Profesional</h2></div>
         <div class="row">
             @php
                 $profil = [
@@ -46,7 +54,7 @@
 
 <section class="section-padding">
     <div class="container">
-        <div class="section-title text-center"><h4>Kompetensi</h4><h1>Yang Akan Kamu Kuasai</h1></div>
+        <div class="section-title text-center"><h4>Kompetensi</h4><h2>Yang Akan Kamu Kuasai</h2></div>
         <div class="row justify-content-center">
             @php
                 $kompetensi = [
@@ -72,7 +80,7 @@
 
 <section class="section-padding" style="background:linear-gradient(135deg,#0d1b2a,#1a2d4a);color:#fff;">
     <div class="container">
-        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Prospek Karir</h4><h1 style="color:#fff;">Peluang Setelah Lulus</h1></div>
+        <div class="text-center" style="margin-bottom:40px;"><h4 style="color:#f0c040;">Prospek Karir</h4><h2 style="font-size:2rem;color:#fff;">Peluang Setelah Lulus</h2></div>
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <ul style="list-style:none;padding:0;font-size:16px;line-height:2.2;">

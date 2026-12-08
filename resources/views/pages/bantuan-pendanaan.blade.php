@@ -45,7 +45,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Ketentuan Peserta</h4>
-            <h1>Siapa yang Bisa Mengajukan?</h1>
+            <h2>Siapa yang Bisa Mengajukan?</h2>
         </div>
         <div class="row justify-content-center">
             <div class="col-lg-8 col-md-10 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
@@ -73,7 +73,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Alur Program</h4>
-            <h1>Cara Mendapatkan Bantuan Pendanaan</h1>
+            <h2>Cara Mendapatkan Bantuan Pendanaan</h2>
         </div>
         <div class="row">
             @php
@@ -103,7 +103,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Syarat Administrasi</h4>
-            <h1>Dokumen yang Perlu Diunggah</h1>
+            <h2>Dokumen yang Perlu Diunggah</h2>
         </div>
         <div class="row justify-content-center">
             <div class="col-lg-5 col-md-6 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">

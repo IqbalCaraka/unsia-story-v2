@@ -315,7 +315,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Kenapa UNSIA?</h4>
-            <h1>Keunggulan Kuliah di UNSIA</h1>
+            <h2>Keunggulan Kuliah di UNSIA</h2>
         </div>
         <div class="row">
             <div class="col-lg-3 col-sm-6 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" data-wow-offset="0">
@@ -356,7 +356,7 @@
     <div class="container">
         <div class="section-title">
             <h4>Layanan Universitas Siber Asia</h4>
-            <h1>Akses Layanan UNSIA dengan Mudah</h1>
+            <h2>Akses Layanan UNSIA dengan Mudah</h2>
         </div>
         <div class="row">
             <div class="col-lg-3 col-sm-6 col-xs-12">
@@ -467,7 +467,7 @@
     <div class="container">
         <div class="section-title">
             <h4>Program Studi</h4>
-            <h1>Pilih Jurusan yang Cocok Buat Kamu</h1>
+            <h2>Pilih Jurusan yang Cocok Buat Kamu</h2>
         </div>
         <div class="row">
             @php
@@ -502,7 +502,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h4>Platform Kuliah Online Terbaik</h4>
-            <h1>Kenalan Lebih Dekat dengan UNSIA</h1>
+            <h2>Kenalan Lebih Dekat dengan UNSIA</h2>
         </div>
         <div class="row justify-content-center">
             <div class="col-lg-10 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s" data-wow-offset="0">

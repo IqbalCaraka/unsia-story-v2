@@ -161,7 +161,7 @@
                     <div style="margin-top:40px;">
                         <div class="section-title text-center" style="margin-bottom:10px;">
                             <h4>Hasil Analisis Konversi</h4>
-                            <h1>Kecocokan Mata Kuliah</h1>
+                            <h2>Kecocokan Mata Kuliah</h2>
                         </div>
                         <div style="text-align:center;margin-bottom:30px;">
                             <p style="color:#666;"><strong>Nama:</strong> {{ $nama }} | <strong>Jenis:</strong> {{ $jenisLabel }} | <strong>Input:</strong> {{ count($inputMk) }} mata kuliah ({{ count($selectedMk) }} dari daftar, {{ count($freetextMk) }} manual)</p>
