@@ -149,7 +149,12 @@ class KontakTest extends TestCase
 
         $this->assertStringContainsString(date('Y'), $teks, 'Tahun harus tahun berjalan');
         $this->assertStringContainsString('UNSIA Story oleh '.config('kontak.bisnis.nama'), $teks);
-        $this->assertStringContainsString('Mitra Pemasaran Resmi', $teks);
+        // "Resmi" sengaja tidak lagi disebut. Situs ini melepas klaim
+        // kedudukan resmi di seluruh halaman; menyisakannya di sini akan
+        // membuat baris penutup bertentangan dengan sisa situs.
+        $this->assertStringContainsString('Mitra Pemasaran', $teks);
+        $this->assertStringNotContainsString('Resmi', $teks,
+            'Baris copyright tidak boleh mengaku berkedudukan resmi');
 
         // Tanda kurung pernah tertulis tanpa penutup.
         $this->assertSame(

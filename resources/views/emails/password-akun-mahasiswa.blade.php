@@ -66,7 +66,7 @@
 
         <div style="background:#f4f5f7;padding:16px 28px;text-align:center;">
             <p style="margin:0;font-size:12px;color:#888;">
-                &copy; {{ date('Y') }} UNSIA Story &mdash; Mitra Pemasaran Resmi Universitas Siber Asia
+                &copy; {{ date('Y') }} UNSIA Story &mdash; Mitra Pemasaran Universitas Siber Asia
             </p>
         </div>
     </div>

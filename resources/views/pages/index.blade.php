@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'UNSIA Story - Kuliah Online Universitas Siber Asia | Kode Referral unsia.my.id')
-@section('description', 'Mitra pemasaran resmi UNSIA. Gunakan kode referral unsia.my.id untuk potongan UKT Rp600.000. Info pendaftaran, prodi, dan promo kuliah online.')
+@section('description', 'Mitra pemasaran UNSIA. Gunakan kode referral unsia.my.id untuk potongan UKT Rp600.000. Info pendaftaran, prodi, dan promo kuliah online.')
 @section('og_image', asset('assets/images/og-image.jpg'))
 
 @section('styles')
@@ -182,9 +182,9 @@
         <div class="row align-items-center justify-content-center text-center">
             <div class="col-lg-8 col-md-10 col-12">
                 <div style="border: 2px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 30px; background: rgba(0,0,0,0.03);">
-                    <span style="display: inline-block; background: #f0c040; color: #0d1b2a; font-weight: 700; font-size: 13px; letter-spacing: 2px; padding: 5px 18px; border-radius: 20px; margin-bottom: 15px; text-transform: uppercase;">Mitra Pemasaran Resmi</span>
+                    <span style="display: inline-block; background: #f0c040; color: #0d1b2a; font-weight: 700; font-size: 13px; letter-spacing: 2px; padding: 5px 18px; border-radius: 20px; margin-bottom: 15px; text-transform: uppercase;">Mitra Pemasaran</span>
                     <h2 style="color: #0d1b2a; font-size: 28px; font-weight: 700; margin-bottom: 10px;">UNSIA Story — Universitas Siber Asia</h2>
-                    <p style="color: rgba(0,0,0,0.6); font-size: 16px; margin: 0;">Situs ini dikelola secara independen sebagai mitra pemasaran resmi Universitas Siber Asia. Situs resmi universitas: <a href="https://unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">unsia.ac.id</a></p>
+                    <p style="color: rgba(0,0,0,0.6); font-size: 16px; margin: 0;">Situs ini dikelola secara independen sebagai mitra pemasaran Universitas Siber Asia. Situs resmi universitas: <a href="https://unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">unsia.ac.id</a></p>
                 </div>
             </div>
         </div>
@@ -593,7 +593,7 @@
             <div class="col-lg-10">
                 <h2 style="font-size:22px;font-weight:700;margin-bottom:15px;text-align:center;">Kuliah Online di UNSIA — Universitas Siber Asia</h2>
                 <p style="color:#555;font-size:13px;line-height:2;text-align:center;">
-                    <strong>UNSIA Story</strong> adalah mitra pemasaran resmi <strong>Universitas Siber Asia (UNSIA)</strong>, universitas online pertama di Indonesia dengan sistem <strong>Pembelajaran Jarak Jauh (PJJ)</strong>. Dapatkan <strong>potongan biaya kuliah UNSIA</strong> dengan menggunakan <strong>kode referral unsia.my.id</strong> saat mendaftar di pmb.unsia.ac.id. <strong>Promo kuliah UNSIA</strong> ini memberikan <strong>potongan biaya UNSIA</strong> sebesar Rp500.000 pada semester pertama dan cashback Rp100.000 di semester pertama. Gunakan <strong>kode referal unsia.my.id</strong> atau <strong>referral code unsia.my.id</strong> untuk mendapatkan <strong>promo UNSIA</strong> ini. UNSIA menyediakan 6 program studi S1: Sistem Informasi, Informatika, Manajemen, Akuntansi, Komunikasi, dan Teknologi Informasi. Semua program studi terakreditasi BAN-PT dan sebagian terakreditasi internasional EAHEA. Dengan <strong>kuliah online murah</strong> di <strong>kampus online terbaik</strong>, kamu bisa <strong>kuliah sambil kerja</strong> dari mana saja. Daftar sekarang di pmb.unsia.ac.id dengan <strong>kode referral UNSIA</strong>: <strong>unsia.my.id</strong>.
+                    <strong>UNSIA Story</strong> adalah mitra pemasaran <strong>Universitas Siber Asia (UNSIA)</strong>, universitas online pertama di Indonesia dengan sistem <strong>Pembelajaran Jarak Jauh (PJJ)</strong>. Dapatkan <strong>potongan biaya kuliah UNSIA</strong> dengan menggunakan <strong>kode referral unsia.my.id</strong> saat mendaftar di pmb.unsia.ac.id. <strong>Promo kuliah UNSIA</strong> ini memberikan <strong>potongan biaya UNSIA</strong> sebesar Rp500.000 pada semester pertama dan cashback Rp100.000 di semester pertama. Gunakan <strong>kode referal unsia.my.id</strong> atau <strong>referral code unsia.my.id</strong> untuk mendapatkan <strong>promo UNSIA</strong> ini. UNSIA menyediakan 6 program studi S1: Sistem Informasi, Informatika, Manajemen, Akuntansi, Komunikasi, dan Teknologi Informasi. Semua program studi terakreditasi BAN-PT dan sebagian terakreditasi internasional EAHEA. Dengan <strong>kuliah online murah</strong> di <strong>kampus online terbaik</strong>, kamu bisa <strong>kuliah sambil kerja</strong> dari mana saja. Daftar sekarang di pmb.unsia.ac.id dengan <strong>kode referral UNSIA</strong>: <strong>unsia.my.id</strong>.
                 </p>
             </div>
         </div>

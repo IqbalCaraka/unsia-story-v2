@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Tentang Kami - UNSIA Story | Universitas Siber Asia')
-@section('description', 'Tentang UNSIA Story - Official Marketing Representative Universitas Siber Asia. Panduan pendaftaran kuliah online, promo potongan UKT, dan info program studi UNSIA.')
+@section('description', 'Tentang UNSIA Story - Marketing Representative Universitas Siber Asia. Panduan pendaftaran kuliah online, promo potongan UKT, dan info program studi UNSIA.')
 @section('keywords', 'tentang unsia, universitas siber asia, kuliah online, marketing representative unsia, pendaftaran unsia, kuliah sambil kerja')
 
 @section('hero')
@@ -23,8 +23,8 @@
             </div>
             <div class="col-lg-6 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
                 <h4 style="color:#2c7aff;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Siapa Kami?</h4>
-                <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">UNSIA Story — Mitra Pemasaran Resmi Universitas Siber Asia</h2>
-                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;"><strong>UNSIA Story</strong> adalah platform digital yang dikelola secara independen sebagai <strong>mitra pemasaran resmi</strong> Universitas Siber Asia (UNSIA). Kami <strong>bukan</strong> situs resmi universitas — situs resmi UNSIA dapat diakses di <a href="https://unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">unsia.ac.id</a>.</p>
+                <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">UNSIA Story — Mitra Pemasaran Universitas Siber Asia</h2>
+                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;"><strong>UNSIA Story</strong> adalah platform digital yang dikelola secara independen sebagai <strong>mitra pemasaran</strong> Universitas Siber Asia (UNSIA). Kami <strong>bukan</strong> situs resmi universitas — situs resmi UNSIA dapat diakses di <a href="https://unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">unsia.ac.id</a>.</p>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:10px;">Peran kami adalah membantu calon mahasiswa yang ingin <strong>kuliah online</strong> dengan menyediakan informasi lengkap seputar program studi, biaya kuliah, panduan pendaftaran, dan promo potongan UKT melalui kode referral.</p>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:10px;">Seluruh proses pendaftaran mahasiswa baru tetap dilakukan melalui portal resmi universitas di <a href="https://pmb.unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">pmb.unsia.ac.id</a>. Kode referral <strong>unsia.my.id</strong> yang kami berikan dapat digunakan saat pendaftaran di portal resmi tersebut untuk mendapatkan potongan biaya UKT.</p>
                 <div style="background:#fff3e0;padding:15px;border-radius:8px;border-left:4px solid #f0c040;margin-bottom:20px;">

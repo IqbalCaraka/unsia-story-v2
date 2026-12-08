@@ -54,7 +54,7 @@ td { padding: 6px 8px; border-bottom: 1px solid #eee; }
 
 <div class="header">
     <h1>LAPORAN ANALISIS RPL KONVERSI MATA KULIAH</h1>
-    <h2>UNSIA Story - Mitra Pemasaran Resmi Universitas Siber Asia</h2>
+    <h2>UNSIA Story - Mitra Pemasaran Universitas Siber Asia</h2>
     <p>Dokumen ini dibuat secara otomatis oleh sistem | {{ $tanggal }}</p>
 </div>
 
@@ -147,7 +147,7 @@ td { padding: 6px 8px; border-bottom: 1px solid #eee; }
 <div class="footer-note">
     <strong>Disclaimer:</strong> Laporan ini dibuat secara otomatis oleh sistem UNSIA Story sebagai estimasi awal kecocokan mata kuliah untuk keperluan RPL (Rekognisi Pembelajaran Lampau). Hasil akhir konversi mata kuliah ditentukan oleh pihak Universitas Siber Asia melalui proses evaluasi resmi. Untuk informasi lebih lanjut, hubungi tim kami di <strong>{{ config('kontak.cs.telepon') }}</strong> (WhatsApp) atau kunjungi <strong>unsia.my.id</strong>.
     <br><br>
-    <strong>UNSIA Story</strong> — Mitra Pemasaran Resmi Universitas Siber Asia | unsia.my.id
+    <strong>UNSIA Story</strong> — Mitra Pemasaran Universitas Siber Asia | unsia.my.id
 </div>
 
 </body>

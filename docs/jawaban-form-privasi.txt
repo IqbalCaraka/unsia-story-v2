@@ -1,0 +1,101 @@
+JAWABAN FORMULIR MITRA — PERLINDUNGAN DATA PRIBADI
+Disiapkan 8 Desember 2026
+
+Salin bagian di antara garis putus-putus, apa adanya, ke kolom isian formulir.
+Berbahasa Inggris karena yang membacanya peninjau formulir, bukan pengunjung
+situs.
+
+PENTING — JANGAN MENGARANG DI SINI.
+Setiap kalimat di bawah menggambarkan sesuatu yang benar-benar ada di kode.
+Kalau suatu saat ada perlindungan yang dicabut, cabut juga kalimatnya: klaim
+yang tidak terbukti jauh lebih merusak daripada daftar yang pendek. Isinya juga
+harus tetap cocok dengan halaman https://unsia.my.id/kebijakan-privasi
+
+Perhatikan kata "authorised" sengaja TIDAK dipakai untuk menyebut kedudukan
+UNSIA Story. Seluruh situs sudah melepas klaim "resmi"; menyatakannya di sini
+akan membuat jawaban formulir bertentangan dengan situs yang ditautkannya, dan
+ketidakcocokan semacam itulah yang paling mudah ditemukan peninjau.
+
+
+====================================================================
+PERTANYAAN 27
+How does your company protect its current and potential customers'
+personal information?
+--------------------------------------------------------------------
+
+We collect only what we need to answer an enquiry or service a request:
+typically a name, phone number and email address, and -- for cashback
+disbursement -- the destination bank or e-wallet details. We do not buy
+data from third parties, and we never sell, rent or trade personal data.
+
+Technical safeguards on our platform:
+
+- Encryption in transit. All pages and form submissions are served over
+  HTTPS/TLS.
+
+- Passwords are never stored in readable form. Only a bcrypt hash is
+  kept, which cannot be reversed -- including by us.
+
+- Sensitive files are stored outside the public web root. Payment
+  receipts and uploaded documents cannot be reached by direct URL; every
+  request is authorised against the requesting account before the file
+  is served.
+
+- Role-based access control. The administration panel is restricted to
+  administrator accounts. Individuals can only see their own records,
+  and requests for another person's data are rejected.
+
+- Brute-force and abuse limits. Sign-in attempts are rate-limited per
+  account and per IP address, and public forms are rate-limited per IP
+  address.
+
+- CSRF protection on every form, so another site cannot submit changes
+  on a visitor's behalf.
+
+- Immutable audit trail. Every action on a cashback claim -- submitted,
+  approved, rejected, paid, receipt replaced -- is recorded with the
+  actor and timestamp, and those records are never edited after they are
+  written.
+
+- Data minimisation as an ongoing practice. We remove fields once we
+  find we do not need them; bank account holder names, for example, are
+  now taken from existing records instead of being re-entered.
+
+Organisational measures: access to the administration panel is limited
+to a small number of named accounts, and our privacy policy sets out how
+an individual can request access to, correction of, or deletion of their
+data. We respond to such requests within 3x24 hours on working days, in
+line with Indonesia's Personal Data Protection Law (Law No. 27 of 2022),
+and we commit to notifying affected individuals and the supervisory
+authority within the same period in the event of a breach.
+
+We use Google Analytics, Google Ads, Meta Pixel and TikTok Pixel for
+traffic measurement and advertising. These receive usage data such as
+pages viewed and IP address; we do not pass names, phone numbers, email
+addresses or financial details to them. All of this is disclosed in our
+privacy policy.
+
+Please note: unsia.my.id is operated independently as a digital
+marketing channel for Universitas Siber Asia. It is not the university's
+official site, and we are not the data controller for the university's
+academic systems. Student applications are completed on the university's
+own portal at pmb.unsia.ac.id, which has its own privacy policy.
+
+====================================================================
+
+
+====================================================================
+PERTANYAAN BERIKUTNYA
+Please include a link to your privacy policy.
+--------------------------------------------------------------------
+
+https://unsia.my.id/kebijakan-privasi
+
+====================================================================
+
+
+CATATAN
+Kalau peninjau menuntut nama badan hukum penanggung jawab, halaman kebijakan
+privasi perlu menyebutkannya — saat ini bagian pembukanya hanya menulis
+"pengelola situs unsia.my.id", dan kotak kontak di bagian bawah menulis
+"Tim UNSIA Story".

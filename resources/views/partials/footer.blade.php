@@ -116,7 +116,7 @@
         <div class="row" style="margin-top:20px;">
             <div class="col-12">
                 <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:15px 20px;">
-                    <p style="font-size:12px;color:#999;margin:0;line-height:1.8;"><strong>Disclaimer:</strong> Situs web ini (unsia.my.id) dikelola secara independen oleh {{ config('kontak.bisnis.nama') }} sebagai mitra pemasaran resmi Universitas Siber Asia. Situs ini <strong>bukan</strong> situs resmi universitas. Situs web utama universitas dapat diakses di <a href="https://unsia.ac.id" target="_blank" style="color:#f0c040;">unsia.ac.id</a>. Seluruh proses pendaftaran mahasiswa baru dilakukan melalui portal resmi <a href="https://pmb.unsia.ac.id" target="_blank" style="color:#f0c040;">pmb.unsia.ac.id</a>. Kode referral yang kami sediakan memberikan potongan biaya UKT {{ \App\Support\Referral::ribu(\App\Support\Referral::potongan()) }} dari UNSIA dan cashback {{ \App\Support\Referral::ribu(\App\Support\Referral::cashback()) }} dari UNSIA Story bagi calon mahasiswa yang mendaftar melalui portal resmi universitas.</p>
+                    <p style="font-size:12px;color:#999;margin:0;line-height:1.8;"><strong>Disclaimer:</strong> Situs web ini (unsia.my.id) dikelola secara independen oleh {{ config('kontak.bisnis.nama') }} sebagai mitra pemasaran Universitas Siber Asia. Situs ini <strong>bukan</strong> situs resmi universitas. Situs web utama universitas dapat diakses di <a href="https://unsia.ac.id" target="_blank" style="color:#f0c040;">unsia.ac.id</a>. Seluruh proses pendaftaran mahasiswa baru dilakukan melalui portal resmi <a href="https://pmb.unsia.ac.id" target="_blank" style="color:#f0c040;">pmb.unsia.ac.id</a>. Kode referral yang kami sediakan memberikan potongan biaya UKT {{ \App\Support\Referral::ribu(\App\Support\Referral::potongan()) }} dari UNSIA dan cashback {{ \App\Support\Referral::ribu(\App\Support\Referral::cashback()) }} dari UNSIA Story bagi calon mahasiswa yang mendaftar melalui portal resmi universitas.</p>
                 </div>
             </div>
         </div>
@@ -136,7 +136,7 @@
                          Tahunnya tetap dihitung date('Y') agar tidak usang tiap Januari. --}}
                     <p class="footer_bawah__hak" data-footer-hak>
                         &copy; {{ date('Y') }} UNSIA Story oleh {{ config('kontak.bisnis.nama') }}
-                        <span class="footer_bawah__peran">(Mitra Pemasaran Resmi <a href="https://unsia.ac.id" class="text-dark" target="_blank">Universitas Siber Asia</a>)</span>
+                        <span class="footer_bawah__peran">(Mitra Pemasaran <a href="https://unsia.ac.id" class="text-dark" target="_blank">Universitas Siber Asia</a>)</span>
                     </p>
 
                     <ul class="footer_bawah__tautan">
