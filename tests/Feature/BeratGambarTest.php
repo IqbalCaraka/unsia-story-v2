@@ -135,6 +135,63 @@ class BeratGambarTest extends TestCase
     }
 
     /**
+     * Setiap gambar yang membawa atribut width/height harus punya tinggi
+     * otomatis — entah lewat .img-fluid Bootstrap, entah ditulis sendiri.
+     *
+     * Ini jebakan yang sudah sempat memakan korban. Atribut width dan height
+     * dipasang supaya tempat gambar sudah dipesan sebelum ia selesai dimuat.
+     * Tetapi kalau CSS membatasi lebarnya tanpa menyetel height:auto,
+     * peramban memakai lebar hasil pembatasan itu sambil tetap memaksa tinggi
+     * dari atributnya — dan gambarnya terjepit. Logo navbar sempat berubah
+     * menjadi hampir bujur sangkar karenanya.
+     *
+     * Tidak ada galat yang muncul; yang terjadi hanya logo yang gepeng di
+     * setiap halaman.
+     */
+    public function test_gambar_berukuran_tetap_punya_tinggi_otomatis(): void
+    {
+        $html = $this->get('/')->assertStatus(200)->getContent();
+
+        preg_match_all('#<img[^>]*>#s', $html, $semua);
+
+        $diperiksa = 0;
+
+        foreach ($semua[0] as $tag) {
+            // Hanya yang membawa kedua atribut ukuran yang bisa terjepit.
+            if (! preg_match('#width="(\d+)"#', $tag, $w)
+                || ! preg_match('#height="(\d+)"#', $tag, $h)) {
+                continue;
+            }
+
+            // Piksel pelacak — 1x1 dan disembunyikan — dilewati. Meta memasang
+            // satu di dalam <noscript>; ia bukan gambar yang bisa terlihat
+            // terjepit, dan markupnya ditentukan Meta, bukan kita.
+            if ((int) $w[1] <= 1 && (int) $h[1] <= 1) {
+                continue;
+            }
+
+            $diperiksa++;
+
+            $punyaImgFluid = str_contains($tag, 'img-fluid');
+            $punyaHeightAuto = (bool) preg_match('#height\s*:\s*auto#i', $tag);
+
+            // Logo navbar tinggi-otomatisnya datang dari aturan .site-logo img
+            // di blok gaya navbar, bukan dari atribut pada tagnya sendiri.
+            // Keberadaan aturan itu diperiksa, bukan diandaikan — kalau tidak,
+            // pengecualian ini akan meloloskan gambar yang memang rusak.
+            $logoNavbar = str_contains($tag, 'logo-unsia-horizontal')
+                && preg_match('#\.site-logo\s+img\s*\{[^}]*height\s*:\s*auto#s', $html);
+
+            $this->assertTrue($punyaImgFluid || $punyaHeightAuto || $logoNavbar,
+                "Gambar ini membawa width dan height tanpa tinggi otomatis, "
+                . "sehingga akan terjepit saat CSS membatasi lebarnya:\n" . $tag);
+        }
+
+        $this->assertGreaterThan(0, $diperiksa,
+            'Tidak ada gambar berukuran tetap yang ditemukan — tesnya tidak menguji apa pun');
+    }
+
+    /**
      * Seluruh gambar yang dimuat beranda, dijumlahkan.
      *
      * Inilah angka yang benar-benar dirasakan pengunjung, dan satu-satunya yang

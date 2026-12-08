@@ -5,6 +5,21 @@
 <div class="preloaders"><img src="{{ asset('assets/images/mascot-unsiro.webp') }}" alt="Loading" width="600" height="1300" style="width:120px;height:auto;"></div>
 
 <style>
+    /* Logo navbar: tingginya WAJIB auto.
+
+       Gambarnya membawa atribut width dan height agar tempatnya sudah
+       dipesan sebelum ia selesai dimuat — tanpa itu halaman melompat saat
+       logo muncul. Tetapi tema hanya menulis `.site-logo img { max-width:
+       100% }`, tanpa height. Akibatnya peramban memakai lebar hasil
+       pembatasan CSS (150 px) sambil tetap memaksa tinggi dari atributnya
+       (167 px), dan logonya terjepit menjadi hampir bujur sangkar.
+
+       Bootstrap menyelamatkan gambar lain lewat .img-fluid yang sudah
+       memuat height:auto; logo ini dan logo footer tidak memakainya. */
+    .site-logo img {
+        height: auto;
+    }
+
     /* Tombol Masuk di navbar. Dibuat outline supaya tidak bersaing
        dengan tombol Daftar yang merupakan aksi utama. */
     .call_to_action .nav_masuk {

@@ -34,7 +34,11 @@
         <div class="row">
             <div class="col-lg-3 col-sm-6 col-xs-12">
                 <div class="single_footer">
-                    <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-story.png') }}" alt="UNSIA Story" width="400" height="400" loading="lazy" style="max-width:100px;"></a>
+                    {{-- height:auto wajib ditulis. Atribut width dan height memesan
+                         tempat gambar sebelum ia dimuat, tapi tanpa height:auto
+                         peramban memakai lebar hasil pembatasan CSS sambil tetap
+                         memaksa tinggi dari atributnya — dan logonya terjepit. --}}
+                    <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-story.png') }}" alt="UNSIA Story" width="400" height="400" loading="lazy" style="max-width:100px;height:auto;"></a>
                     <p>UNSIA Story adalah platform digital resmi yang merupakan bagian dari Marketing Representative Universitas Siber Asia.</p>
                 </div>
                 <div class="foot_social">
