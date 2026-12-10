@@ -17,11 +17,27 @@ class CallbackRequestController extends Controller
 
     public function markContacted(string $id)
     {
-        $callback = CallbackRequest::findOrFail($id);
-        $callback->update(['status' => 'contacted']);
+        return $this->ubahStatus($id, 'contacted', 'Ditandai sudah dihubungi.');
+    }
 
-        return redirect()->route('admin.callback.index')
-            ->with('success', 'Status berhasil diperbarui.');
+    /**
+     * Mengembalikan status ke 'pending'.
+     *
+     * Tombol centang mudah salah klik, dan sebelumnya tidak ada jalan pulang:
+     * sekali ditandai, satu-satunya cara membatalkan adalah menghapus barisnya,
+     * yang sekaligus membuang nama dan nomor pengunjung yang belum dihubungi.
+     */
+    public function markPending(string $id)
+    {
+        return $this->ubahStatus($id, 'pending', 'Tanda dibatalkan, kembali ke Pending.');
+    }
+
+    private function ubahStatus(string $id, string $status, string $pesan)
+    {
+        $callback = CallbackRequest::findOrFail($id);
+        $callback->update(['status' => $status]);
+
+        return redirect()->route('admin.callback.index')->with('success', $pesan);
     }
 
     public function destroy(string $id)

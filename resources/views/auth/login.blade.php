@@ -21,6 +21,12 @@ body { font-family:'Lexend',sans-serif; min-height:100vh; background:linear-grad
 .login-box button { width:100%; padding:13px; background:#2c7aff; color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:700; font-family:'Lexend',sans-serif; cursor:pointer; transition:opacity 0.3s; }
 .login-box button:hover { opacity:0.9; }
 .alert { background:#fce4ec; color:#c62828; padding:10px 15px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:15px; }
+/* Tombol mata. Jaraknya dipindah ke pembungkus, supaya tombolnya bisa
+   setinggi kolomnya dan tidak ikut terdorong oleh margin input. */
+.field-password { position:relative; margin-bottom:15px; }
+.field-password input { margin-bottom:0; padding-right:46px; }
+.field-password button { position:absolute; top:0; right:0; width:44px; height:100%; padding:0; background:none; border:none; border-radius:0 10px 10px 0; color:#999; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.field-password button:hover { color:#2c7aff; opacity:1; }
 .remember { display:flex; align-items:center; gap:8px; margin-bottom:18px; font-size:13px; color:#555; }
 .remember input { width:auto; margin:0; }
 .back-link { display:block; text-align:center; margin-top:20px; color:#888; font-size:13px; text-decoration:none; }
@@ -53,7 +59,12 @@ body { font-family:'Lexend',sans-serif; min-height:100vh; background:linear-grad
         <input type="text" id="login" name="login" value="{{ old('login') }}" placeholder="admin@example.com / 2201234567" required autofocus autocomplete="username">
 
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="Password" required autocomplete="current-password">
+        <div class="field-password">
+            <input type="password" id="password" name="password" placeholder="Password" required autocomplete="current-password">
+            <button type="button" id="lihat-password" aria-label="Tampilkan password" aria-pressed="false" title="Lihat password">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            </button>
+        </div>
 
         <div class="remember">
             <input type="checkbox" id="remember" name="remember">
@@ -69,6 +80,24 @@ body { font-family:'Lexend',sans-serif; min-height:100vh; background:linear-grad
 
     <a href="{{ route('home') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Kembali ke Beranda</a>
 </div>
+
+<script>
+(function () {
+    var tombol = document.getElementById('lihat-password');
+    var kolom = document.getElementById('password');
+    if (!tombol || !kolom) { return; }
+
+    tombol.addEventListener('click', function () {
+        var sedangTerlihat = kolom.type === 'text';
+        kolom.type = sedangTerlihat ? 'password' : 'text';
+        tombol.setAttribute('aria-pressed', sedangTerlihat ? 'false' : 'true');
+        tombol.setAttribute('aria-label', sedangTerlihat ? 'Tampilkan password' : 'Sembunyikan password');
+        tombol.setAttribute('title', sedangTerlihat ? 'Lihat password' : 'Sembunyikan password');
+        tombol.querySelector('i').className = sedangTerlihat ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        kolom.focus();
+    });
+})();
+</script>
 
 </body>
 </html>

@@ -157,6 +157,10 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     // Callback requests
     Route::get('/callback', [CallbackRequestController::class, 'index'])->name('callback.index');
     Route::patch('/callback/{id}/contacted', [CallbackRequestController::class, 'markContacted'])->name('callback.contacted');
+    // Jalan kembali kalau tombol centang tadi salah klik. Tanpa ini statusnya
+    // terkunci di 'contacted' dan satu-satunya cara membatalkan adalah menghapus
+    // barisnya — yang juga membuang nama dan nomor pengunjungnya.
+    Route::patch('/callback/{id}/pending', [CallbackRequestController::class, 'markPending'])->name('callback.pending');
     Route::delete('/callback/{id}', [CallbackRequestController::class, 'destroy'])->name('callback.destroy');
 
     // Pengajuan bantuan pendanaan

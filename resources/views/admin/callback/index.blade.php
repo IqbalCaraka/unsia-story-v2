@@ -81,6 +81,17 @@
                                             <i class="fas fa-check"></i>
                                         </button>
                                     </form>
+                                @else
+                                    {{-- Pembatal untuk tombol centang yang salah klik. Tanpa ini
+                                         satu-satunya jalan keluar adalah menghapus barisnya. --}}
+                                    <form action="{{ route('admin.callback.pending', $cb->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary me-1"
+                                                title="Batalkan tanda, kembalikan ke Pending">
+                                            <i class="fas fa-rotate-left"></i>
+                                        </button>
+                                    </form>
                                 @endif
                                 <form action="{{ route('admin.callback.destroy', $cb->id) }}" method="POST"
                                       class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
