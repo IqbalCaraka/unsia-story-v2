@@ -18,8 +18,9 @@
     <div class="form-text">
         <strong>Mahasiswa</strong> login memakai NIM, hanya bisa membuka profil dan cashback-nya sendiri.
         Wajib mengisi program studi dan tahun ajar.<br>
-        <strong>Downline</strong> login memakai email. ID dan kode downline-nya
-        dibuat otomatis. Tidak punya akses panel dan tidak menyimpan data akademik.<br>
+        <strong>Downline</strong> login memakai email. Kode downline-nya dibuat
+        otomatis. Tidak punya akses panel admin — hanya halaman untuk mendata calon
+        mahasiswa dampingannya. Tidak menyimpan data akademik.<br>
         <strong>Admin</strong> login memakai email, mengelola konten panel tapi
         <em>tidak bisa</em> mengelola pengguna.<br>
         <strong>Super Admin</strong> sama seperti admin, ditambah wewenang menambah,
@@ -58,17 +59,35 @@
 
     @php $dl = $user->downline ?? null; @endphp
 
-    {{-- ID dan kode digenerate sistem, jadi ditampilkan saja, tidak diisi. --}}
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <label class="form-label fw-semibold">ID Downline</label>
-            <input type="text" class="form-control bg-light" value="{{ $dl->id_downline ?? '' }}"
-                   placeholder="dibuat otomatis saat disimpan" readonly disabled>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label fw-semibold">Kode Downline</label>
-            <input type="text" class="form-control bg-light" value="{{ $dl->kode_downline ?? '' }}"
-                   placeholder="dibuat otomatis saat disimpan" readonly disabled>
+    {{-- Kode digenerate sistem, jadi ditampilkan saja, tidak diisi. --}}
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Kode Downline</label>
+        <input type="text" class="form-control bg-light" value="{{ $dl->kode_downline ?? '' }}"
+               placeholder="dibuat otomatis saat disimpan" readonly disabled>
+    </div>
+
+    {{-- Skema: menentukan besar pendapatan downline per mahasiswa. --}}
+    <div class="mb-3">
+        <label for="skema_downline_id" class="form-label fw-semibold">Skema</label>
+        <select class="form-select @error('skema_downline_id') is-invalid @enderror"
+                id="skema_downline_id" name="skema_downline_id">
+            @php $skemaTerpilih = old('skema_downline_id', $dl->skema_downline_id ?? ''); @endphp
+            <option value="">— pilih skema —</option>
+            @foreach ($skemaList as $skema)
+                <option value="{{ $skema->id }}" {{ (string) $skemaTerpilih === (string) $skema->id ? 'selected' : '' }}>
+                    {{ $skema->nama }} — {{ $skema->pendapatanRupiah() }} / mahasiswa{{ $skema->aktif ? '' : ' (nonaktif)' }}
+                </option>
+            @endforeach
+        </select>
+        @error('skema_downline_id')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+        <div class="form-text">
+            @if ($skemaList->isEmpty())
+                Belum ada skema. Buat dulu di menu <a href="{{ route('admin.skema-downline.index') }}">Skema Downline</a>.
+            @else
+                Menentukan berapa pendapatan downline ini untuk setiap mahasiswa yang ia bawa.
+            @endif
         </div>
     </div>
 
@@ -85,8 +104,8 @@
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
         <div class="form-text">
-            ID dan kode downline dibuat otomatis sekali saja, lalu tidak berubah.
-            Menonaktifkan downline tidak menghapus ID-nya.
+            Kode downline dibuat otomatis sekali saja, lalu tidak berubah.
+            Menonaktifkan downline tidak menghapus kodenya.
         </div>
     </div>
 

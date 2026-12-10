@@ -5,7 +5,10 @@ use App\Http\Controllers\Admin\CashbackController as AdminCashbackController;
 use App\Http\Controllers\Admin\CashbackLogController;
 use App\Http\Controllers\Admin\CallbackRequestController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DownlineController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\SkemaDownlineController;
+use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahasiswaController;
 use App\Http\Controllers\Admin\PengajuanBantuanController;
 use App\Http\Controllers\Admin\TahunAjarController;
 use App\Http\Controllers\Admin\UserController;
@@ -137,6 +140,22 @@ Route::middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Downline
+|--------------------------------------------------------------------------
+|
+| Downline bukan pengelola: ia tidak punya akses panel admin sama sekali,
+| hanya halamannya sendiri untuk mendata calon mahasiswa dampingannya.
+*/
+
+Route::prefix('downline')->middleware('downline')->name('downline.')->group(function () {
+    Route::get('/calon', [DownlineCalonMahasiswaController::class, 'index'])->name('calon.index');
+    Route::post('/calon', [DownlineCalonMahasiswaController::class, 'store'])->name('calon.store');
+    Route::put('/calon/{calon}', [DownlineCalonMahasiswaController::class, 'update'])->name('calon.update');
+    Route::delete('/calon/{calon}', [DownlineCalonMahasiswaController::class, 'destroy'])->name('calon.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Admin (authenticated)
 |--------------------------------------------------------------------------
 */
@@ -207,6 +226,23 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         Route::post('users/import', [UserImportController::class, 'store'])->name('users.import.store');
 
         Route::resource('users', UserController::class)->except(['show']);
+
+        /*
+         | Pemantauan downline dan skemanya.
+         |
+         | Ikut khusus superadmin: nominal di skema adalah uang yang dijanjikan
+         | ke mitra, dan daftar calon memuat nama serta nomor orang yang belum
+         | tentu tahu datanya dipegang siapa saja.
+         */
+        Route::get('downline', [DownlineController::class, 'index'])->name('downline.index');
+        Route::get('downline/calon', [DownlineController::class, 'calon'])->name('downline.calon');
+
+        Route::get('skema-downline', [SkemaDownlineController::class, 'index'])->name('skema-downline.index');
+        Route::post('skema-downline', [SkemaDownlineController::class, 'store'])->name('skema-downline.store');
+        Route::put('skema-downline/{skemaDownline}', [SkemaDownlineController::class, 'update'])
+            ->name('skema-downline.update');
+        Route::delete('skema-downline/{skemaDownline}', [SkemaDownlineController::class, 'destroy'])
+            ->name('skema-downline.destroy');
     });
 
     // Manajemen tahun ajar (form tambah & edit lewat modal di halaman index)

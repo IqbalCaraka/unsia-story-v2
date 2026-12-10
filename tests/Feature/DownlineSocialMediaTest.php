@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Downline;
 use App\Models\DownlineSocialMedia;
+use App\Models\SkemaDownline;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,6 +24,18 @@ class DownlineSocialMediaTest extends TestCase
         ]);
     }
 
+    protected ?SkemaDownline $skema = null;
+
+    /** Skema wajib dipilih saat membuat downline lewat form. */
+    protected function skema(): SkemaDownline
+    {
+        return $this->skema ??= SkemaDownline::create([
+            'nama' => 'Reguler',
+            'uang_pendapatan' => 50000,
+            'aktif' => true,
+        ]);
+    }
+
     protected function simpanDownline(array $sosmed, array $ganti = []): User
     {
         $this->actingAs($this->superadmin())
@@ -31,6 +44,7 @@ class DownlineSocialMediaTest extends TestCase
                 'email' => 'mitra1@contoh.id',
                 'role' => 'downline',
                 'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
                 'password' => 'rahasia123',
                 'password_confirmation' => 'rahasia123',
                 'social_media' => $sosmed,
@@ -183,6 +197,7 @@ class DownlineSocialMediaTest extends TestCase
                 'email' => 'mitra1@contoh.id',
                 'role' => 'downline',
                 'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
                 'social_media' => [['platform' => 'instagram', 'akun' => 'unsia.my.id']],
             ])
             ->assertSessionHasNoErrors();
@@ -211,6 +226,7 @@ class DownlineSocialMediaTest extends TestCase
                 'email' => 'mitra1@contoh.id',
                 'role' => 'downline',
                 'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
                 'social_media' => [
                     ['platform' => 'instagram', 'akun' => 'unsia.my.id'],
                     ['platform' => 'x', 'akun' => 'unsia'],
@@ -258,7 +274,7 @@ class DownlineSocialMediaTest extends TestCase
 
     /**
      * Catatan sosial media tidak dihapus saat downline dinonaktifkan, sejalan
-     * dengan id_downline yang juga dipertahankan.
+     * dengan kode downline yang juga dipertahankan.
      */
     public function test_sosial_media_bertahan_saat_downline_dinonaktifkan(): void
     {

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Downline;
 use App\Models\Prodi;
+use App\Models\SkemaDownline;
 use App\Models\TahunAjar;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,6 +29,21 @@ class DownlineTest extends TestCase
         ]);
     }
 
+    protected ?SkemaDownline $skema = null;
+
+    /**
+     * Skema wajib dipilih saat membuat downline, jadi harus ada satu di tiap
+     * tes yang menyimpan lewat form. Dibuat sekali lalu dipakai ulang.
+     */
+    protected function skema(): SkemaDownline
+    {
+        return $this->skema ??= SkemaDownline::create([
+            'nama' => 'Reguler',
+            'uang_pendapatan' => 50000,
+            'aktif' => true,
+        ]);
+    }
+
     protected function dataDasar(array $ganti = []): array
     {
         return array_merge([
@@ -35,6 +51,7 @@ class DownlineTest extends TestCase
             'email' => 'mitra1@contoh.id',
             'role' => 'downline',
             'status_downline' => 'aktif',
+            'skema_downline_id' => $this->skema()->id,
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
         ], $ganti);
@@ -53,37 +70,46 @@ class DownlineTest extends TestCase
         $this->assertSame('aktif', $user->downline->status);
     }
 
-    public function test_id_downline_delapan_angka(): void
+    public function test_kode_downline_berawalan_dl_dan_delapan_angka(): void
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.store'), $this->dataDasar());
 
-        $id = User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline->id_downline;
+        $kode = User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline->kode_downline;
 
-        $this->assertMatchesRegularExpression('/^[0-9]{8}$/', $id);
-
-        // Tidak boleh berawalan nol, karena nol di depan mudah hilang saat
-        // nilainya dibaca sebagai bilangan.
-        $this->assertNotSame('0', $id[0]);
+        // Angkanya tidak boleh berawalan nol: nol di depan mudah hilang saat
+        // nilainya tersalin ke spreadsheet atau dibaca sebagai bilangan.
+        $this->assertMatchesRegularExpression(
+            '/^'.Downline::AWALAN_KODE.'[1-9][0-9]{7}$/',
+            $kode
+        );
     }
 
-    public function test_kode_downline_dibentuk_dari_id_nya(): void
+    /**
+     * Angkanya masih bisa diambil dari kodenya.
+     *
+     * Kolom id_downline sudah dibuang karena menyimpan hal yang sama dua kali;
+     * nomor() menggantikannya, dan inilah yang menjamin tidak ada informasi
+     * yang hilang karena pembuangan itu.
+     */
+    public function test_nomor_diambil_dari_kode_tanpa_awalannya(): void
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.store'), $this->dataDasar());
 
         $dl = User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline;
 
-        $this->assertSame(Downline::AWALAN_KODE . $dl->id_downline, $dl->kode_downline);
+        $this->assertSame(Downline::AWALAN_KODE . $dl->nomor(), $dl->kode_downline);
+        $this->assertMatchesRegularExpression('/^[1-9][0-9]{7}$/', $dl->nomor());
     }
 
-    public function test_id_downline_tidak_kembar(): void
+    public function test_kode_downline_tidak_kembar(): void
     {
         $terpakai = [];
 
         for ($i = 1; $i <= 25; $i++) {
             $user = User::factory()->create(['role' => 'downline', 'nama' => "Mitra $i"]);
-            $terpakai[] = Downline::buatUntuk($user)->id_downline;
+            $terpakai[] = Downline::buatUntuk($user)->kode_downline;
         }
 
         $this->assertCount(25, array_unique($terpakai));
@@ -183,16 +209,16 @@ class DownlineTest extends TestCase
 
     /**
      * Saat sebuah akun berhenti menjadi downline, barisnya dinonaktifkan dan
-     * BUKAN dihapus — supaya id_downline-nya tetap sama kalau kelak ia
-     * diaktifkan lagi. Angka itu mungkin sudah tersebar ke calon pendaftar.
+     * BUKAN dihapus — supaya kodenya tetap sama kalau kelak ia diaktifkan
+     * lagi. Kode itu mungkin sudah tersebar ke calon pendaftar, dan tiap calon
+     * yang sudah didata menyimpan salinannya.
      */
-    public function test_id_downline_tetap_sama_setelah_dinonaktifkan_lalu_diaktifkan(): void
+    public function test_kode_downline_tetap_sama_setelah_dinonaktifkan_lalu_diaktifkan(): void
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.store'), $this->dataDasar());
 
         $user = User::where('email', 'mitra1@contoh.id')->firstOrFail();
-        $idAwal = $user->downline->id_downline;
         $kodeAwal = $user->downline->kode_downline;
 
         // Jadi admin: baris downline dinonaktifkan, tidak dihapus.
@@ -209,20 +235,20 @@ class DownlineTest extends TestCase
         $this->assertNotNull($user->downline);
         $this->assertSame('tidak_aktif', $user->downline->status);
 
-        // Dikembalikan jadi downline: ID dan kodenya harus yang lama.
+        // Dikembalikan jadi downline: kodenya harus yang lama.
         $this->actingAs($this->superadmin())
             ->put(route('admin.users.update', $user), [
                 'nama' => 'Mitra Satu',
                 'role' => 'downline',
                 'email' => 'mitra1@contoh.id',
                 'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
             ])
             ->assertSessionHasNoErrors();
 
         $user->refresh();
         $user->unsetRelation('downline');
 
-        $this->assertSame($idAwal, $user->downline->id_downline);
         $this->assertSame($kodeAwal, $user->downline->kode_downline);
         $this->assertSame('aktif', $user->downline->status);
         $this->assertDatabaseCount('downlines', 1);
@@ -247,6 +273,7 @@ class DownlineTest extends TestCase
                 'role' => 'downline',
                 'email' => 'budi@contoh.id',
                 'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
             ])
             ->assertSessionHasNoErrors();
 
@@ -304,10 +331,11 @@ class DownlineTest extends TestCase
             ->assertSee('value="downline"', false)
             ->assertSee('id="blokDownline"', false)
             ->assertSee('name="status_downline"', false)
-            ->assertSee('ID Downline');
+            ->assertSee('name="skema_downline_id"', false)
+            ->assertSee('Kode Downline');
     }
 
-    public function test_daftar_pengguna_menampilkan_id_dan_kode_downline(): void
+    public function test_daftar_pengguna_menampilkan_kode_downline(): void
     {
         $user = User::factory()->create([
             'role' => 'downline',
@@ -321,11 +349,10 @@ class DownlineTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Mitra Terdaftar')
             ->assertSee('Downline')
-            ->assertSee($dl->id_downline)
             ->assertSee($dl->kode_downline);
     }
 
-    public function test_pencarian_mencakup_id_dan_kode_downline(): void
+    public function test_pencarian_mencakup_angka_maupun_kode_downline(): void
     {
         $user = User::factory()->create([
             'role' => 'downline',
@@ -334,7 +361,10 @@ class DownlineTest extends TestCase
         ]);
         $dl = Downline::buatUntuk($user);
 
-        foreach ([$dl->id_downline, $dl->kode_downline] as $kataKunci) {
+        // Angkanya saja harus tetap ketemu walau kolomnya sudah dibuang:
+        // pencariannya memakai LIKE di kedua sisi, jadi "48217390" cocok
+        // dengan "DL48217390".
+        foreach ([$dl->nomor(), $dl->kode_downline] as $kataKunci) {
             $this->actingAs($this->superadmin())
                 ->get(route('admin.users.index', ['q' => $kataKunci]))
                 ->assertStatus(200)

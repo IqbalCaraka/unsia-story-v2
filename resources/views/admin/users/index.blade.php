@@ -82,8 +82,8 @@
                                 @if ($user->downline)
                                     <div>
                                         <small class="text-muted">
-                                            ID {{ $user->downline->id_downline }}
-                                            &middot; {{ $user->downline->kode_downline }}
+                                            {{ $user->downline->kode_downline }}
+                                            &middot; {{ $user->downline->skema->nama ?? 'tanpa skema' }}
                                         </small>
                                     </div>
                                 @endif

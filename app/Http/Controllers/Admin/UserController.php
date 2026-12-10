@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Downline;
 use App\Models\DownlineSocialMedia;
+use App\Models\SkemaDownline;
 use App\Models\Prodi;
 use App\Models\TahunAjar;
 use App\Models\User;
@@ -15,7 +16,7 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $users = User::with(['prodi', 'tahunAjar', 'downline'])
+        $users = User::with(['prodi', 'tahunAjar', 'downline.skema'])
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->role))
             ->when($request->filled('prodi_id'), fn ($q) => $q->where('prodi_id', $request->prodi_id))
             ->when($request->filled('q'), function ($q) use ($request) {
@@ -24,10 +25,11 @@ class UserController extends Controller
                     ->orWhere('name', 'like', $cari)
                     ->orWhere('nim', 'like', $cari)
                     ->orWhere('email', 'like', $cari)
-                    // Supaya downline bisa dicari dari ID atau kodenya.
+                    // Supaya downline bisa dicari dari kodenya. Angkanya ikut
+                    // tercari: "48217390" cocok dengan "DL48217390" karena
+                    // pencariannya memakai LIKE di kedua sisi.
                     ->orWhereHas('downline', fn ($d) => $d
-                        ->where('id_downline', 'like', $cari)
-                        ->orWhere('kode_downline', 'like', $cari)));
+                        ->where('kode_downline', 'like', $cari)));
             })
             ->latest('id')
             ->paginate(20)
@@ -122,6 +124,12 @@ class UserController extends Controller
         return [
             'prodiList' => Prodi::orderBy('nama_prodi')->get(),
             'tahunAjarList' => TahunAjar::orderByDesc('tahun_ajar')->orderBy('ganjil_genap')->get(),
+
+            // Skema nonaktif tetap ikut: downline yang sudah terlanjur
+            // memakainya harus tetap terlihat terpilih saat formnya dibuka,
+            // kalau tidak, menyimpan perubahan kecil pada akunnya akan diam-
+            // diam memindahkannya ke skema lain.
+            'skemaList' => SkemaDownline::orderByDesc('aktif')->orderBy('nama')->get(),
         ];
     }
 
@@ -132,8 +140,8 @@ class UserController extends Controller
      * downline           : email (untuk login) + status downline
      * mahasiswa          : NIM, prodi, tahun ajar, gelombang — emailnya opsional
      *
-     * ID dan kode downline tidak divalidasi di sini: keduanya digenerate
-     * sistem, bukan diisi admin.
+     * Kode downline tidak divalidasi di sini: digenerate sistem, bukan diisi
+     * admin. Yang diisi admin adalah status dan skemanya.
      */
     protected function rules(Request $request, ?User $user = null): array
     {
@@ -179,11 +187,19 @@ class UserController extends Controller
                 Rule::in(config('pendaftaran.jalur_masuk')),
             ],
 
-            // ID dan kode downline digenerate sistem, jadi yang diisi admin
-            // hanya statusnya.
+            // Kode downline digenerate sistem, jadi yang diisi admin hanya
+            // status dan skemanya.
             'status_downline' => [
                 $role === 'downline' ? 'required' : 'nullable',
                 Rule::in(Downline::STATUS),
+            ],
+
+            // Skema menentukan besar pendapatan per mahasiswa. Wajib dipilih:
+            // downline tanpa skema bertarif nol, dan angka nol yang muncul
+            // karena kelalaian tidak bisa dibedakan dari nol yang disengaja.
+            'skema_downline_id' => [
+                $role === 'downline' ? 'required' : 'nullable',
+                'exists:skema_downlines,id',
             ],
 
             // Baris sosial media. Platform selalu terkirim karena berupa
@@ -219,7 +235,7 @@ class UserController extends Controller
 
         // Bukan kolom di tabel users; ditangani sinkronkanDownline() dan
         // sinkronkanSocialMedia().
-        unset($data['status_downline'], $data['social_media']);
+        unset($data['status_downline'], $data['skema_downline_id'], $data['social_media']);
 
         return $data;
     }
@@ -228,9 +244,9 @@ class UserController extends Controller
      * Menyelaraskan baris di tabel downlines dengan role akun.
      *
      * Saat sebuah akun berhenti menjadi downline, barisnya tidak dihapus
-     * melainkan dinonaktifkan. Dengan begitu id_downline dan kodenya tetap
-     * sama kalau kelak ia diaktifkan lagi — penting karena angka itu mungkin
-     * sudah tersebar ke calon pendaftar.
+     * melainkan dinonaktifkan. Dengan begitu kodenya tetap sama kalau kelak ia
+     * diaktifkan lagi — penting karena kode itu mungkin sudah tersebar ke
+     * calon pendaftar, dan tiap calon yang sudah didata menyimpan salinannya.
      */
     protected function sinkronkanDownline(User $user, array $data): void
     {
@@ -240,11 +256,15 @@ class UserController extends Controller
 
         if ($data['role'] === 'downline') {
             $status = $data['status_downline'] ?? 'aktif';
+            $skemaId = $data['skema_downline_id'] ?? null;
 
             if ($downline) {
-                $downline->update(['status' => $status]);
+                $downline->update([
+                    'status' => $status,
+                    'skema_downline_id' => $skemaId,
+                ]);
             } else {
-                $downline = Downline::buatUntuk($user, $status);
+                $downline = Downline::buatUntuk($user, $status, $skemaId);
             }
 
             $this->sinkronkanSocialMedia($downline, $data['social_media'] ?? []);
@@ -252,9 +272,9 @@ class UserController extends Controller
             return;
         }
 
-        // Sosial media sengaja tidak dihapus di sini. Kalau akun ini kelak jadi
-        // downline lagi, catatannya masih utuh — sejalan dengan id_downline
-        // yang juga dipertahankan.
+        // Sosial media dan skemanya sengaja tidak dihapus di sini. Kalau akun
+        // ini kelak jadi downline lagi, catatannya masih utuh — sejalan dengan
+        // kodenya yang juga dipertahankan.
         $downline?->update(['status' => 'tidak_aktif']);
     }
 
@@ -311,6 +331,8 @@ class UserController extends Controller
             'jalur_masuk.required' => 'Jalur masuk wajib dipilih untuk akun mahasiswa.',
             'jalur_masuk.in' => 'Pilih jalur masuk dari daftar yang tersedia.',
             'status_downline.required' => 'Status downline (aktif / tidak aktif) wajib dipilih.',
+            'skema_downline_id.required' => 'Skema downline wajib dipilih. Buat dulu di menu Skema Downline kalau belum ada.',
+            'skema_downline_id.exists' => 'Skema yang dipilih tidak ada.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ];
     }
@@ -324,6 +346,7 @@ class UserController extends Controller
             'gelombang' => 'gelombang',
             'jalur_masuk' => 'jalur masuk',
             'status_downline' => 'status downline',
+            'skema_downline_id' => 'skema downline',
         ];
     }
 }

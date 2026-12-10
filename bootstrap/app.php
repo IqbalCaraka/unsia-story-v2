@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminAuth::class,
             'superadmin' => \App\Http\Middleware\SuperadminAuth::class,
+            'downline' => \App\Http\Middleware\DownlineAuth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -8,8 +8,13 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Hanya superadmin. Dipakai untuk manajemen pengguna, karena admin biasa
- * tidak boleh membuat, mengubah, atau menghapus akun siapa pun.
+ * Hanya superadmin. Dipakai untuk:
+ *
+ * - manajemen pengguna, karena admin biasa tidak boleh membuat, mengubah,
+ *   atau menghapus akun siapa pun;
+ * - skema downline, karena nominalnya adalah uang yang dijanjikan ke mitra;
+ * - pemantauan downline, karena daftarnya memuat nama dan nomor orang yang
+ *   belum tentu tahu datanya dipegang siapa saja.
  */
 class SuperadminAuth
 {
@@ -21,7 +26,7 @@ class SuperadminAuth
 
         if (! Auth::user()->isSuperadmin()) {
             return redirect()->route('admin.dashboard')
-                ->with('error', 'Manajemen pengguna hanya untuk Super Admin.');
+                ->with('error', 'Halaman itu hanya untuk Super Admin.');
         }
 
         return $next($request);

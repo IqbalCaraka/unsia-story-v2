@@ -332,6 +332,10 @@
             {{-- Mahasiswa memakai layout yang sama, tapi menunya hanya dua halaman
                  miliknya sendiri. Dipisah di sini supaya gaya sidebar cukup
                  dirawat di satu berkas. --}}
+            {{-- Cabangnya memeriksa tiap role secara tersurat. Sebelumnya hanya
+                 "mahasiswa atau selain itu", sehingga downline — yang bukan
+                 mahasiswa maupun pengelola — jatuh ke cabang admin dan melihat
+                 delapan menu yang semuanya ditolak middleware saat diklik. --}}
             @if (auth()->user()?->isMahasiswa())
                 <ul class="nav flex-column">
                     <li class="nav-item">
@@ -355,7 +359,16 @@
                         </li>
                     @endif
                 </ul>
-            @else
+            @elseif (auth()->user()?->isDownline())
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('downline.calon.*') ? 'active' : '' }}"
+                           href="{{ route('downline.calon.index') }}">
+                            <i class="fas fa-user-plus"></i> Calon Mahasiswa
+                        </a>
+                    </li>
+                </ul>
+            @elseif (auth()->user()?->isPengelola())
             <ul class="nav flex-column">
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
@@ -397,12 +410,31 @@
             <hr class="mx-3 border-secondary">
 
             <ul class="nav flex-column">
-                {{-- Manajemen pengguna hanya untuk superadmin. --}}
+                {{-- Manajemen pengguna, downline, dan skemanya hanya untuk
+                     superadmin — sejalan dengan middleware di rutenya. --}}
                 @if (auth()->user()?->isSuperadmin())
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
                            href="{{ route('admin.users.index') }}">
                             <i class="fas fa-users"></i> Pengguna
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.downline.index') ? 'active' : '' }}"
+                           href="{{ route('admin.downline.index') }}">
+                            <i class="fas fa-people-arrows"></i> Performa Downline
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.downline.calon') ? 'active' : '' }}"
+                           href="{{ route('admin.downline.calon') }}">
+                            <i class="fas fa-user-plus"></i> Calon dari Downline
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.skema-downline.*') ? 'active' : '' }}"
+                           href="{{ route('admin.skema-downline.index') }}">
+                            <i class="fas fa-layer-group"></i> Skema Downline
                         </a>
                     </li>
                 @endif
