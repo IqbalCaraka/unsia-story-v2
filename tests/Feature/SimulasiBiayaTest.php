@@ -235,7 +235,7 @@ class SimulasiBiayaTest extends TestCase
      */
     public function test_prosa_di_halaman_sesuai_dengan_config(): void
     {
-        foreach (['/', '/tentang-kode-referral'] as $url) {
+        foreach (['/', '/tentang-kode-referral', '/kode-referral-unsia-tubel'] as $url) {
             $this->get($url)
                 ->assertStatus(200)
                 ->assertSee(R::rupiah(R::potongan()))

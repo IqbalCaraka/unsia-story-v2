@@ -29,12 +29,14 @@ class ReferralTubelTest extends TestCase
             ->assertSee('unsia.tubel');
     }
 
-    public function test_memuat_kelima_manfaatnya(): void
+    public function test_memuat_ketujuh_manfaatnya(): void
     {
         $halaman = $this->get('/kode-referral-unsia-tubel')->assertStatus(200);
 
         foreach ([
             'Bantuan Pendidikan',
+            'Potongan UKT',
+            'Cashback',
             'Pemetaan SKS',
             'Administrasi Perizinan',
             'Pendampingan Grup Semester 1',
@@ -42,6 +44,33 @@ class ReferralTubelTest extends TestCase
         ] as $manfaat) {
             $halaman->assertSee($manfaat, false);
         }
+    }
+
+    /**
+     * Pembayar kedua manfaat tunai itu berbeda, dan halaman ini harus
+     * menyebutkannya terpisah.
+     *
+     * Potongan UKT berasal dari kampus; hanya cashback yang dari UNSIA Story.
+     * Menyapu keduanya jadi satu angka "potongan dari kami" adalah klaim yang
+     * tidak benar — dan config/referral.php sendiri mencatat alasan kenapa
+     * keduanya tidak boleh digabung.
+     */
+    public function test_membedakan_pemberi_potongan_dan_pemberi_cashback(): void
+    {
+        $html = $this->get('/kode-referral-unsia-tubel')->assertStatus(200)->getContent();
+        $teks = preg_replace('/\s+/', ' ', strip_tags($html));
+
+        $this->assertMatchesRegularExpression(
+            '/Potongan langsung dari UNSIA(?! Story)/i',
+            $teks,
+            'Potongan UKT harus disebut berasal dari UNSIA, bukan UNSIA Story'
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/Dana kembali dari UNSIA Story/i',
+            $teks,
+            'Cashback harus disebut berasal dari UNSIA Story'
+        );
     }
 
     public function test_bantuan_pendidikan_jadi_manfaat_pertama(): void

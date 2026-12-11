@@ -48,7 +48,7 @@
         <div class="row">
             <div class="col-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" style="margin-bottom:40px;">
                 <h4 style="color:#0d47a1;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Yang Anda Dapatkan</h4>
-                <h2 style="font-weight:700;font-size:32px;">Lima Manfaat untuk Aparatur</h2>
+                <h2 style="font-weight:700;font-size:32px;">Tujuh Manfaat untuk Aparatur</h2>
             </div>
         </div>
 
@@ -64,6 +64,22 @@
                         'color' => '#f0a000',
                         'judul' => 'Bantuan Pendidikan — UNSIA Story Support',
                         'teks' => 'Berkesempatan mengikuti <strong>seleksi Bantuan Pendidikan</strong> dari UNSIA Story — bantuan biaya kuliah yang diseleksi berdasarkan prestasi akademik. Hanya untuk pendaftar yang memakai kode referral kami. <em>Syarat dan ketentuan berlaku.</em>',
+                    ],
+                    // Dua manfaat tunai, sama persis dengan halaman referral
+                    // umum. Angkanya ditarik dari config/referral.php, bukan
+                    // diketik ulang, supaya tidak bisa menyimpang dari halaman
+                    // lain yang menyebut angka yang sama.
+                    [
+                        'icon' => 'fa-tags',
+                        'color' => '#2c7aff',
+                        'judul' => 'Potongan UKT ' . \App\Support\Referral::rupiah(\App\Support\Referral::potongan()),
+                        'teks' => 'Potongan langsung <strong>dari UNSIA</strong> di <strong>semester pertama</strong>. UKT yang semula ' . \App\Support\Referral::rupiah(\App\Support\Referral::ukt()) . ' menjadi <strong>' . \App\Support\Referral::rupiah(\App\Support\Referral::setelahPotongan()) . '</strong>.',
+                    ],
+                    [
+                        'icon' => 'fa-hand-holding-dollar',
+                        'color' => '#2e7d32',
+                        'judul' => 'Cashback ' . \App\Support\Referral::rupiah(\App\Support\Referral::cashback()),
+                        'teks' => 'Dana kembali <strong>dari UNSIA Story</strong>, juga di <strong>semester pertama</strong>. Digabung dengan potongan di atas, total keuntungan tunai yang kamu terima <strong>' . \App\Support\Referral::rupiah(\App\Support\Referral::totalManfaat()) . '</strong>.',
                     ],
                     [
                         'icon' => 'fa-diagram-project',
@@ -109,11 +125,15 @@
 
         <div class="row">
             <div class="col-12">
+                {{-- Pembayarnya dibedakan dengan tegas. Potongan UKT berasal dari
+                     kampus, bukan dari kami; menyapu semuanya jadi "manfaat dari
+                     UNSIA Story" akan menjadi klaim yang tidak benar. --}}
                 <p style="color:#777;font-size:14px;line-height:1.8;margin-top:10px;">
-                    Kelima manfaat di atas berasal dari <strong>UNSIA Story</strong> dan bukan bagian dari layanan akademik kampus.
-                    Manfaat tunai kode referral &mdash; potongan UKT {{ \App\Support\Referral::rupiah(\App\Support\Referral::potongan()) }}
-                    dari UNSIA dan cashback {{ \App\Support\Referral::rupiah(\App\Support\Referral::cashback()) }} dari UNSIA Story &mdash;
-                    rinciannya dapat dibaca di halaman <a href="{{ route('referral') }}" style="color:#2c7aff;font-weight:600;">Tentang Kode Referral</a>.
+                    <strong>Potongan UKT</strong> diberikan oleh Universitas Siber Asia. Enam manfaat lainnya &mdash;
+                    cashback, Bantuan Pendidikan, dan keempat pendampingan &mdash; berasal dari <strong>UNSIA Story</strong>,
+                    dan bukan bagian dari layanan akademik kampus.
+                    Rincian manfaat tunainya juga dapat dibaca di halaman
+                    <a href="{{ route('referral') }}" style="color:#2c7aff;font-weight:600;">Tentang Kode Referral</a>.
                 </p>
             </div>
         </div>
