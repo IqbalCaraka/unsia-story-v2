@@ -128,6 +128,7 @@
                                 <ul>
                                     <li><a href="{{ route('about') }}">Tentang Kami</a></li>
                                     <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
+                                    <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
                                 </ul>
                             </li>
                             <li class="menu-item-has-children"><a href="#">Program Studi</a>
@@ -182,6 +183,7 @@
                         <ul class="sub-menu">
                             <li><a href="{{ route('about') }}">Tentang Kami</a></li>
                             <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
+                            <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
                         </ul>
                     </li>
                     <li><a href="#">Program Studi</a>

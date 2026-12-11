@@ -99,6 +99,31 @@ class ReferralTubelTest extends TestCase
         }
     }
 
+    /**
+     * Tertaut dari navbar, di menu desktop MAUPUN seluler.
+     *
+     * Dihitung kemunculannya, bukan sekadar "ada". Navbar menyimpan dua daftar
+     * terpisah, dan asersi yang cuma mencari satu kecocokan akan tetap hijau
+     * walau salah satu daftarnya kehilangan menu itu — persis yang pernah
+     * terjadi pada menu Minta Dihubungi.
+     */
+    public function test_tertaut_dari_navbar_desktop_dan_seluler(): void
+    {
+        $html = $this->get('/')->assertStatus(200)->getContent();
+
+        $this->assertGreaterThanOrEqual(
+            2,
+            substr_count($html, route('referral.tubel')),
+            'Tautan halaman tubel harus ada di menu desktop dan menu seluler'
+        );
+
+        $this->assertStringContainsString(
+            'Tentang Kode Referral ASN/TNI/Polri',
+            $html,
+            'Judul menunya tidak sesuai'
+        );
+    }
+
     public function test_terdaftar_di_sitemap(): void
     {
         $this->get('/sitemap.xml')
