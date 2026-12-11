@@ -9,7 +9,7 @@
     <div class="col-lg-8">
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
-                <form action="{{ route('admin.blog.update', $post->id) }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('admin.blog.update', $blogPost->id) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
@@ -17,7 +17,7 @@
                     <div class="mb-3">
                         <label for="judul" class="form-label fw-semibold">Judul Artikel</label>
                         <input type="text" class="form-control @error('judul') is-invalid @enderror"
-                               id="judul" name="judul" value="{{ old('judul', $post->judul) }}"
+                               id="judul" name="judul" value="{{ old('judul', $blogPost->judul) }}"
                                placeholder="Masukkan judul artikel" required>
                         @error('judul')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -30,8 +30,8 @@
                         <select class="form-select @error('kategori') is-invalid @enderror"
                                 id="kategori" name="kategori" required>
                             <option value="" disabled>Pilih kategori</option>
-                            <option value="blog" {{ old('kategori', $post->kategori) === 'blog' ? 'selected' : '' }}>Blog</option>
-                            <option value="berita" {{ old('kategori', $post->kategori) === 'berita' ? 'selected' : '' }}>Berita</option>
+                            <option value="blog" {{ old('kategori', $blogPost->kategori) === 'blog' ? 'selected' : '' }}>Blog</option>
+                            <option value="berita" {{ old('kategori', $blogPost->kategori) === 'berita' ? 'selected' : '' }}>Berita</option>
                         </select>
                         @error('kategori')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -42,9 +42,9 @@
                     <div class="mb-3">
                         <label for="thumbnail" class="form-label fw-semibold">Thumbnail</label>
 
-                        @if ($post->thumbnail)
+                        @if ($blogPost->thumbnail)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/' . $post->thumbnail) }}"
+                                <img src="{{ asset('storage/' . $blogPost->thumbnail) }}"
                                      alt="Current thumbnail" class="rounded shadow-sm"
                                      style="max-height: 200px; object-fit: contain;">
                                 <p class="form-text mt-1">Thumbnail saat ini. Upload file baru untuk mengganti.</p>
@@ -65,7 +65,7 @@
                         <label for="konten" class="form-label fw-semibold">Konten</label>
                         <textarea class="form-control @error('konten') is-invalid @enderror"
                                   id="konten" name="konten" rows="15"
-                                  placeholder="Tulis konten artikel (mendukung HTML)">{{ old('konten', $post->konten) }}</textarea>
+                                  placeholder="Tulis konten artikel (mendukung HTML)">{{ old('konten', $blogPost->konten) }}</textarea>
                         @error('konten')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -77,8 +77,8 @@
                         <label for="status" class="form-label fw-semibold">Status</label>
                         <select class="form-select @error('status') is-invalid @enderror"
                                 id="status" name="status" required>
-                            <option value="draft" {{ old('status', $post->status) === 'draft' ? 'selected' : '' }}>Draft</option>
-                            <option value="published" {{ old('status', $post->status) === 'published' ? 'selected' : '' }}>Published</option>
+                            <option value="draft" {{ old('status', $blogPost->status) === 'draft' ? 'selected' : '' }}>Draft</option>
+                            <option value="published" {{ old('status', $blogPost->status) === 'published' ? 'selected' : '' }}>Published</option>
                         </select>
                         @error('status')
                             <div class="invalid-feedback">{{ $message }}</div>

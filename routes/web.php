@@ -164,7 +164,16 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Blog CRUD
-    Route::resource('blog', BlogPostController::class)->except(['show'])->names([
+    // parameters() menyelaraskan nama penanda rute dengan nama argumen di
+    // BlogPostController, yaitu $blogPost. Tanpa itu penandanya menjadi {blog},
+    // dan Laravel BERHENTI DIAM-DIAM: pengikatan model tidak terjadi, lalu
+    // controller menerima baris kosong, bukan galat. Akibatnya edit gagal,
+    // update tidak mengubah apa pun, dan hapus tidak menghapus apa pun —
+    // semuanya tanpa satu pun pesan kesalahan. Dijaga BlogAdminTest.
+    Route::resource('blog', BlogPostController::class)
+        ->except(['show'])
+        ->parameters(['blog' => 'blogPost'])
+        ->names([
         'index' => 'blog.index',
         'create' => 'blog.create',
         'store' => 'blog.store',
