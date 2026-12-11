@@ -18,6 +18,13 @@ class SitemapController extends Controller
             ['url' => url('/faq'), 'priority' => '0.7'],
             ['url' => url('/konversi-mata-kuliah'), 'priority' => '0.7'],
             ['url' => url('/minta-dihubungi'), 'priority' => '0.7'],
+
+            // Dua halaman kode referral. Yang pertama sempat tidak terdaftar di
+            // sini sama sekali, padahal ia halaman pendaratan utama untuk
+            // pencarian "kode referral unsia".
+            ['url' => url('/tentang-kode-referral'), 'priority' => '0.9'],
+            ['url' => url('/kode-referral-unsia-tubel'), 'priority' => '0.9'],
+
             ['url' => url('/kebijakan-privasi'), 'priority' => '0.3'],
             // Dua alamat /bantuan-pendanaan dibuang dari sini.
             //

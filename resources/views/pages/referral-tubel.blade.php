@@ -1,0 +1,225 @@
+@extends('layouts.app')
+
+@section('title', 'Kode Referral unsia.tubel untuk ASN, TNI & Polri | UNSIA Story')
+@section('description', 'Kode referral unsia.tubel untuk ASN, TNI, dan Polri yang kuliah S1 di Universitas Siber Asia. Berlaku untuk tugas belajar maupun izin belajar, dengan pendampingan pemetaan SKS dan pengurusan perizinan.')
+@section('keywords', 'kode referral unsia tubel, kuliah asn, kuliah tni polri, tugas belajar asn, izin belajar asn, kuliah online asn, d3 ke s1 asn, penyesuaian ijazah')
+
+@section('hero')
+    @include('partials.page-hero', [
+        'title' => 'Kode Referral unsia.tubel',
+        'crumbs' => ['Tentang' => route('about'), 'Kode Referral ASN/TNI/Polri' => null],
+    ])
+@endsection
+
+@section('content')
+
+<!-- PEMBUKA -->
+<section class="section-padding">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
+                <h4 style="color:#0d47a1;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Jalur Aparatur Negara</h4>
+                <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">Sudah Lama Mengabdi, Ijazahnya Masih Tertunda</h2>
+                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Banyak ASN, anggota TNI, dan Polri menunda kuliah bukan karena tidak mau, melainkan karena jadwal dinas tidak pernah memberi ruang. Padahal ijazah S1 sering jadi syarat kenaikan pangkat dan penyesuaian ijazah.</p>
+                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Universitas Siber Asia menyelenggarakan kuliah <strong>100% daring</strong>, sehingga bisa diikuti tanpa meninggalkan tugas. Untuk aparatur negara, kami menyediakan kode referral tersendiri beserta pendampingan yang memang dibutuhkan di lingkungan kepegawaian.</p>
+
+                <div style="background:#fff3e0;border-radius:10px;padding:15px 20px;margin-top:20px;border-left:4px solid #ff9800;">
+                    <p style="margin:0;color:#555;font-size:14px;line-height:1.8;">
+                        <i class="fa-solid fa-circle-info" style="color:#e65100;margin-right:6px;"></i>
+                        Kode ini berlaku untuk <strong>tugas belajar</strong> maupun <strong>izin belajar</strong>. Memakainya <strong>tidak mengubah status kepegawaian</strong> Anda &mdash; pengurusan izin tetap melalui instansi masing-masing.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-5 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
+                <div style="background:linear-gradient(135deg,#1565c0,#0d47a1);border-radius:16px;padding:40px 30px;text-align:center;">
+                    <p style="color:rgba(255,255,255,0.6);font-size:13px;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;">Kode Referral</p>
+                    <p style="color:#f0c040;font-size:34px;font-weight:800;letter-spacing:2px;margin-bottom:12px;word-break:break-all;">unsia.tubel</p>
+                    <p style="color:rgba(255,255,255,0.85);font-size:15px;margin:0;">Khusus ASN, TNI, dan Polri</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- LIMA MANFAAT -->
+<section class="section-padding" style="background:#f8f9fa;">
+    <div class="container">
+        <div class="row">
+            <div class="col-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" style="margin-bottom:40px;">
+                <h4 style="color:#0d47a1;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Yang Anda Dapatkan</h4>
+                <h2 style="font-weight:700;font-size:32px;">Lima Manfaat untuk Aparatur</h2>
+            </div>
+        </div>
+
+        <div class="row">
+            @php
+                // Urutannya disengaja: Bantuan Pendidikan paling atas karena itu
+                // manfaat yang paling membedakan. Besaran dan kuotanya TIDAK
+                // disebut di mana pun, sejalan dengan FAQ programnya — yang
+                // dijanjikan hanya kesempatan mengikuti seleksinya.
+                $manfaat = [
+                    [
+                        'icon' => 'fa-graduation-cap',
+                        'color' => '#f0a000',
+                        'judul' => 'Bantuan Pendidikan — UNSIA Story Support',
+                        'teks' => 'Berkesempatan mengikuti <strong>seleksi Bantuan Pendidikan</strong> dari UNSIA Story — bantuan biaya kuliah yang diseleksi berdasarkan prestasi akademik. Hanya untuk pendaftar yang memakai kode referral kami. <em>Syarat dan ketentuan berlaku.</em>',
+                    ],
+                    [
+                        'icon' => 'fa-diagram-project',
+                        'color' => '#0d47a1',
+                        'judul' => 'Pendampingan Pemetaan SKS Mata Kuliah',
+                        'teks' => 'Kami bantu memetakan mata kuliah dari transkrip Anda ke program studi S1 yang paling selaras, agar hasil konversinya optimal. <strong>Penetapan akhir tetap merupakan kewenangan kampus.</strong>',
+                    ],
+                    [
+                        'icon' => 'fa-file-signature',
+                        'color' => '#2e7d32',
+                        'judul' => 'Pendampingan Administrasi Perizinan',
+                        'teks' => 'Bantuan menyiapkan berkas pengurusan <strong>Tugas Belajar</strong> maupun <strong>Izin Belajar</strong>, termasuk dokumen yang biasa diminta instansi.',
+                    ],
+                    [
+                        'icon' => 'fa-user-group',
+                        'color' => '#e65100',
+                        'judul' => 'Pendampingan Grup Semester 1',
+                        'teks' => 'Grup pendampingan untuk melewati semester pertama — dari cara akses LMS, jadwal, sampai persiapan ujian.',
+                    ],
+                    [
+                        'icon' => 'fa-screwdriver-wrench',
+                        'color' => '#7b1fa2',
+                        'judul' => 'Workshop Asah Skill',
+                        'teks' => 'Sesi pelatihan keterampilan praktis di luar materi perkuliahan.',
+                    ],
+                ];
+            @endphp
+
+            @foreach ($manfaat as $i => $item)
+                <div class="col-lg-6 col-md-6 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.{{ $i + 1 }}s" style="margin-bottom:25px;">
+                    <div style="background:#fff;padding:30px;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,0.06);height:100%;display:flex;gap:18px;align-items:flex-start;">
+                        <div style="background:{{ $item['color'] }}1a;width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fa-solid {{ $item['icon'] }}" style="font-size:22px;color:{{ $item['color'] }};"></i>
+                        </div>
+                        <div>
+                            <h4 style="font-weight:700;margin-bottom:8px;font-size:19px;">{{ $item['judul'] }}</h4>
+                            <p style="color:#555;margin:0;line-height:1.8;">{!! $item['teks'] !!}</p>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <p style="color:#777;font-size:14px;line-height:1.8;margin-top:10px;">
+                    Kelima manfaat di atas berasal dari <strong>UNSIA Story</strong> dan bukan bagian dari layanan akademik kampus.
+                    Manfaat tunai kode referral &mdash; potongan UKT {{ \App\Support\Referral::rupiah(\App\Support\Referral::potongan()) }}
+                    dari UNSIA dan cashback {{ \App\Support\Referral::rupiah(\App\Support\Referral::cashback()) }} dari UNSIA Story &mdash;
+                    rinciannya dapat dibaca di halaman <a href="{{ route('referral') }}" style="color:#2c7aff;font-weight:600;">Tentang Kode Referral</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- UNTUK SIAPA -->
+<section class="section-padding">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-7 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
+                <h2 style="font-weight:700;font-size:30px;margin-bottom:20px;">Untuk Siapa Kode Ini?</h2>
+                <ul style="color:#555;font-size:16px;line-height:2.2;padding-left:20px;">
+                    <li><strong>ASN</strong> yang membutuhkan ijazah S1 untuk kenaikan pangkat atau penyesuaian ijazah</li>
+                    <li><strong>Anggota TNI</strong> yang ingin melanjutkan pendidikan tanpa meninggalkan satuan</li>
+                    <li><strong>Anggota Polri</strong> yang menempuh jenjang karier dan membutuhkan gelar sarjana</li>
+                    <li><strong>Pemegang ijazah D3</strong>, termasuk lulusan sekolah kedinasan, yang ingin alih jenjang ke S1</li>
+                    <li><strong>Yang pernah kuliah tapi berhenti</strong> karena penugasan atau mutasi</li>
+                </ul>
+            </div>
+
+            <div class="col-lg-5 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
+                <div style="background:#f0f4ff;border-radius:14px;padding:30px;border-left:5px solid #0d47a1;">
+                    <h4 style="font-weight:700;font-size:19px;margin-bottom:12px;">Punya Ijazah D3?</h4>
+                    <p style="color:#555;font-size:15px;line-height:1.8;margin-bottom:18px;">Mata kuliah yang sudah ditempuh tidak perlu diulang dari awal. Cek dulu perkiraan konversinya sebelum mendaftar &mdash; gratis, tanpa perlu mendaftar.</p>
+                    <a href="{{ route('konversi') }}" class="btn_two" style="display:inline-block;">Cek Konversi Mata Kuliah</a>
+                    <p style="color:#777;font-size:13px;line-height:1.7;margin:15px 0 0;">Hasilnya perkiraan, bukan keputusan. Jumlah mata kuliah yang diakui ditentukan penilaian kampus atas transkrip masing-masing pendaftar.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CARA PAKAI -->
+<section class="section-padding" style="background:#f8f9fa;">
+    <div class="container">
+        <div class="row">
+            <div class="col-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s" style="margin-bottom:40px;">
+                <h2 style="font-weight:700;font-size:32px;">Cara Memakainya</h2>
+            </div>
+        </div>
+
+        <div class="row">
+            @php
+                $langkah = [
+                    ['judul' => 'Daftar di Portal PMB', 'teks' => 'Buka pmb.unsia.ac.id dan pilih jalur sesuai kondisi Anda — Reguler, Alih Jenjang, atau Transfer.'],
+                    ['judul' => 'Isi Biodata', 'teks' => 'Lengkapi data diri sampai ke bagian yang meminta kode referral.'],
+                    ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.tubel</strong> pada kolom referral, <strong>sebelum membayar UKT</strong>.'],
+                    ['judul' => 'Kabari Kami', 'teks' => 'Hubungi kami lewat WhatsApp agar pendampingan pemetaan SKS dan pengurusan perizinan bisa segera dimulai.'],
+                ];
+            @endphp
+
+            @foreach ($langkah as $i => $item)
+                <div class="col-lg-3 col-md-6 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.{{ $i + 1 }}s" style="margin-bottom:25px;">
+                    <div style="background:#fff;border-radius:12px;padding:28px 24px;height:100%;box-shadow:0 5px 20px rgba(0,0,0,0.06);">
+                        <div style="width:40px;height:40px;border-radius:10px;background:#0d47a1;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;margin-bottom:15px;">{{ $i + 1 }}</div>
+                        <h4 style="font-weight:700;font-size:18px;margin-bottom:8px;">{{ $item['judul'] }}</h4>
+                        <p style="color:#555;margin:0;line-height:1.8;font-size:15px;">{!! $item['teks'] !!}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div style="background:#fce4ec;border-radius:10px;padding:18px 22px;margin-top:10px;border-left:5px solid #c62828;">
+                    <p style="margin:0;color:#c62828;font-size:15px;font-weight:600;line-height:1.8;">
+                        <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>
+                        Kode harus dimasukkan <strong>sebelum</strong> Anda membayar UKT. Kode yang dimasukkan setelah pembayaran tidak dapat diproses mundur.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- PENUTUP -->
+<section class="section-padding">
+    <div class="container">
+        <div class="row">
+            <div class="col-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
+                <div style="background:linear-gradient(135deg,#0d2b1f,#1b3a2f);border-radius:16px;padding:45px 35px;text-align:center;">
+                    <p style="color:rgba(255,255,255,0.55);font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;">Kode Referral Khusus Aparatur</p>
+                    <p style="color:#f0c040;font-size:36px;font-weight:800;letter-spacing:2px;margin-bottom:15px;word-break:break-all;">unsia.tubel</p>
+                    <p style="color:rgba(255,255,255,0.8);font-size:16px;line-height:1.8;margin-bottom:25px;">Tugas Belajar maupun Izin Belajar. Sampaikan latar belakang pendidikan dan instansi Anda, agar kami bisa membantu mengarahkan.</p>
+                    <a href="{{ \App\Support\Telepon::tautanWa(config('kontak.cs.wa'), 'Halo, saya ASN/TNI/Polri dan ingin bertanya tentang kode referral unsia.tubel') }}"
+                       target="_blank" rel="noopener noreferrer" class="btn_two" style="display:inline-block;margin:5px;">
+                        <i class="fa-brands fa-whatsapp" style="margin-right:6px;"></i>Konsultasi via WhatsApp
+                    </a>
+                    <a href="{{ route('minta-dihubungi') }}" class="btn_two" style="display:inline-block;margin:5px;">Minta Dihubungi</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <p style="color:#888;font-size:13px;line-height:1.8;margin-top:25px;">
+                    UNSIA Story adalah media pemasaran digital yang membantu calon mahasiswa mendaftar ke Universitas Siber Asia,
+                    dan bukan bagian dari kampus. Pendaftaran, seleksi, penilaian konversi mata kuliah, dan penetapan kelulusan
+                    sepenuhnya merupakan kewenangan universitas. Pengurusan Tugas Belajar dan Izin Belajar merupakan kewenangan
+                    instansi masing-masing. Portal pendaftaran resmi:
+                    <a href="{{ \App\Support\Pendaftaran::portal() }}" target="_blank" rel="noopener noreferrer" style="color:#2c7aff;font-weight:600;">{{ \App\Support\Pendaftaran::portalLabel() }}</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@endsection

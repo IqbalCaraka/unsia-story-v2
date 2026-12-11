@@ -19,7 +19,7 @@
         <div class="row align-items-center">
             <div class="col-lg-7 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
                 <h4 style="color:#2c7aff;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Apa Itu Kode Referral?</h4>
-                <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">Satu Kode, Empat Keuntungan</h2>
+                <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">Satu Kode, Lima Keuntungan</h2>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Kode referral <strong style="color:#2c7aff;">unsia.my.id</strong> adalah kode yang kamu masukkan saat mengisi biodata pendaftaran di <a href="https://pmb.unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">pmb.unsia.ac.id</a>. Kode ini menandakan bahwa kamu mendaftar melalui kami sebagai mitra pemasaran Universitas Siber Asia.</p>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Memakai kode ini <strong>tidak menambah biaya apa pun</strong>. Proses pendaftaran, seleksi, dan status kemahasiswaanmu sama persis dengan pendaftar lain — bedanya kamu mendapat potongan biaya dari universitas, plus pendampingan dari kami.</p>
                 <div style="background:#e3f2fd;padding:15px 20px;border-radius:8px;border-left:4px solid #2c7aff;">
@@ -47,6 +47,18 @@
         <div class="row">
             @php
                 $keuntungan = [
+                    // Ditaruh paling atas atas permintaan pemilik: ini manfaat
+                    // yang paling membedakan, dan yang paling diingat orang.
+                    //
+                    // Besaran dan kuotanya sengaja TIDAK disebut, sejalan dengan
+                    // FAQ program. Yang dijanjikan di sini hanya kesempatan
+                    // mengikuti seleksinya, bukan hasilnya.
+                    [
+                        'icon' => 'fa-graduation-cap',
+                        'color' => '#f0a000',
+                        'judul' => 'Bantuan Pendidikan — UNSIA Story Support',
+                        'teks' => 'Berkesempatan mengikuti <strong>seleksi Bantuan Pendidikan</strong> dari UNSIA Story — bantuan biaya kuliah yang diseleksi berdasarkan prestasi akademik. Hanya untuk pendaftar yang memakai kode referral kami. <em>Syarat dan ketentuan berlaku.</em>',
+                    ],
                     [
                         'icon' => 'fa-tags',
                         'color' => '#2c7aff',

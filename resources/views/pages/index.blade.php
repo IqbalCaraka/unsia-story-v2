@@ -266,6 +266,13 @@
                     <p style="margin-bottom: 8px;">Benefit lainnya:</p>
 
                     <ul style="list-style: none; padding: 0; margin: 0 0 10px;">
+                        {{-- Paling atas atas permintaan pemilik. Besaran dan kuotanya
+                             sengaja tidak disebut; yang dijanjikan hanya kesempatan
+                             mengikuti seleksinya. --}}
+                        <li style="margin-bottom: 6px;">
+                            <i class="fa-solid fa-graduation-cap" style="color: #f0a000; margin-right: 8px;"></i>
+                            Berkesempatan mengikuti seleksi <strong>Bantuan Pendidikan — UNSIA Story Support</strong> <em style="color:#777;">*s&amp;k berlaku</em>
+                        </li>
                         <li style="margin-bottom: 6px;">
                             <i class="fa-solid fa-user-group" style="color: #e65100; margin-right: 8px;"></i>
                             Pendampingan grup di awal kuliah

@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Halaman kode referral khusus ASN, TNI, dan Polri.
+ *
+ * Audiens ini berbeda dari pendaftar umum: ijazahnya akan diperiksa negara
+ * saat kenaikan pangkat. Karena itu halamannya harus jelas soal batas
+ * kewenangan — siapa yang menilai konversi, dan siapa yang memberi izin
+ * belajar. Klaim yang melampaui itu justru membuat mereka mundur.
+ */
+class ReferralTubelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_halaman_bisa_dibuka(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')->assertStatus(200);
+    }
+
+    public function test_memuat_kodenya(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee('unsia.tubel');
+    }
+
+    public function test_memuat_kelima_manfaatnya(): void
+    {
+        $halaman = $this->get('/kode-referral-unsia-tubel')->assertStatus(200);
+
+        foreach ([
+            'Bantuan Pendidikan',
+            'Pemetaan SKS',
+            'Administrasi Perizinan',
+            'Pendampingan Grup Semester 1',
+            'Workshop Asah Skill',
+        ] as $manfaat) {
+            $halaman->assertSee($manfaat, false);
+        }
+    }
+
+    public function test_bantuan_pendidikan_jadi_manfaat_pertama(): void
+    {
+        $html = $this->get('/kode-referral-unsia-tubel')->assertStatus(200)->getContent();
+
+        $bantuan = strpos($html, 'Bantuan Pendidikan');
+        $sks = strpos($html, 'Pemetaan SKS');
+
+        $this->assertNotFalse($bantuan, 'Manfaat Bantuan Pendidikan tidak ada');
+        $this->assertNotFalse($sks, 'Manfaat Pemetaan SKS tidak ada');
+        $this->assertLessThan($sks, $bantuan, 'Bantuan Pendidikan harus di urutan pertama');
+    }
+
+    /**
+     * Tugas belajar dan izin belajar adalah dua status yang berbeda, dan
+     * sebagian besar ASN yang kuliah sebenarnya berstatus izin belajar.
+     * Menyebut salah satunya saja membuat separuh audiens mengira halaman ini
+     * bukan untuk mereka.
+     */
+    public function test_menyebut_tugas_belajar_maupun_izin_belajar(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee('Tugas Belajar', false)
+            ->assertSee('Izin Belajar', false);
+    }
+
+    /**
+     * Batas kewenangan harus tersurat. Tanpa ini, pendampingan pemetaan SKS
+     * mudah terbaca sebagai jaminan jumlah SKS yang diakui — padahal itu
+     * keputusan kampus, bukan milik kami untuk dijanjikan.
+     */
+    public function test_menegaskan_penetapan_konversi_kewenangan_kampus(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee('kewenangan kampus', false);
+    }
+
+    /** Memakai kode ini tidak memberi status kepegawaian apa pun. */
+    public function test_menegaskan_tidak_mengubah_status_kepegawaian(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee('tidak mengubah status kepegawaian', false);
+    }
+
+    public function test_tidak_mengaku_berkedudukan_resmi(): void
+    {
+        $html = $this->get('/kode-referral-unsia-tubel')->assertStatus(200)->getContent();
+
+        foreach (['mitra pemasaran resmi', 'platform digital resmi'] as $klaim) {
+            $this->assertStringNotContainsStringIgnoringCase($klaim, $html);
+        }
+    }
+
+    public function test_terdaftar_di_sitemap(): void
+    {
+        $this->get('/sitemap.xml')
+            ->assertStatus(200)
+            ->assertSee('/kode-referral-unsia-tubel', false);
+    }
+}

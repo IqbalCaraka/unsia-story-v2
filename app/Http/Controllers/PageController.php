@@ -22,6 +22,18 @@ class PageController extends Controller
         return view('pages.referral');
     }
 
+    /**
+     * Halaman kode referral khusus ASN, TNI, dan Polri.
+     *
+     * Dipisah dari halaman referral umum karena yang dicari audiens ini
+     * berbeda: bukan "berapa potongannya", melainkan "apakah ijazahnya bisa
+     * dipakai untuk kenaikan pangkat, dan bagaimana mengurus izin belajarnya".
+     */
+    public function referralTubel()
+    {
+        return view('pages.referral-tubel');
+    }
+
     public function faq()
     {
         return view('pages.faq');
