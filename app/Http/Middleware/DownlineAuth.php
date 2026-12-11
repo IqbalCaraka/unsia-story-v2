@@ -8,7 +8,11 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Hanya downline yang berstatus aktif.
+ * Siapa pun yang punya kemitraan downline berstatus aktif.
+ *
+ * Diperiksa lewat baris `downlines`-nya, BUKAN lewat role. Seorang mahasiswa
+ * boleh merangkap downline tanpa kehilangan status mahasiswanya, dan ia harus
+ * tetap bisa membuka halaman ini.
  *
  * Downline nonaktif sengaja ditolak, bukan dibiarkan melihat halaman kosong:
  * kalau ia masih bisa mendata calon, angkanya akan terus bertambah padahal
@@ -24,21 +28,21 @@ class DownlineAuth
 
         $user = Auth::user();
 
-        if (! $user->isDownline()) {
-            // Pengelola dan mahasiswa tidak salah masuk ke sini karena nakal;
-            // biasanya karena menekan tautan lama. Diarahkan ke tempatnya,
-            // bukan dibuntukan dengan 403.
-            return redirect()->route($user->isPengelola() ? 'admin.dashboard' : 'profil.edit')
-                ->with('error', 'Halaman itu hanya untuk downline.');
+        if ($user->downlineAktif()) {
+            return $next($request);
         }
 
-        if (! $user->downline?->aktif()) {
+        // Punya barisnya tapi sedang dimatikan — beda sebab, beda pesan.
+        if ($user->downline) {
             return redirect()->route('profil.edit')->with(
                 'error',
                 'Status kemitraan downline Anda sedang tidak aktif. Hubungi pengelola untuk mengaktifkannya kembali.'
             );
         }
 
-        return $next($request);
+        // Bukan downline sama sekali. Biasanya karena menekan tautan lama,
+        // bukan karena nakal — diarahkan ke tempatnya, bukan dibuntukan 403.
+        return redirect()->route($user->isPengelola() ? 'admin.dashboard' : 'profil.edit')
+            ->with('error', 'Halaman itu hanya untuk downline.');
     }
 }

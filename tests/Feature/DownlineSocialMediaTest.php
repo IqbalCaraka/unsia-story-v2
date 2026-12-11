@@ -45,6 +45,7 @@ class DownlineSocialMediaTest extends TestCase
                 'role' => 'downline',
                 'status_downline' => 'aktif',
                 'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'MITRASOSMED',
                 'password' => 'rahasia123',
                 'password_confirmation' => 'rahasia123',
                 'social_media' => $sosmed,
@@ -198,6 +199,7 @@ class DownlineSocialMediaTest extends TestCase
                 'role' => 'downline',
                 'status_downline' => 'aktif',
                 'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'MITRASOSMED',
                 'social_media' => [['platform' => 'instagram', 'akun' => 'unsia.my.id']],
             ])
             ->assertSessionHasNoErrors();
@@ -227,6 +229,7 @@ class DownlineSocialMediaTest extends TestCase
                 'role' => 'downline',
                 'status_downline' => 'aktif',
                 'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'MITRASOSMED',
                 'social_media' => [
                     ['platform' => 'instagram', 'akun' => 'unsia.my.id'],
                     ['platform' => 'x', 'akun' => 'unsia'],

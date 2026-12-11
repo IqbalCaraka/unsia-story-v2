@@ -204,6 +204,40 @@ class CalonMahasiswaDownlineTest extends TestCase
         $this->assertDatabaseCount('calon_mahasiswa', 2);
     }
 
+    /**
+     * Kode boleh diganti superadmin kelak. Calon yang sudah didata harus tetap
+     * menyimpan kode LAMA — itulah kode yang benar-benar dibagikan kepadanya,
+     * dan riwayat tidak boleh berubah surut hanya karena kodenya diperbarui.
+     */
+    public function test_calon_tetap_menyimpan_kode_lama_setelah_kodenya_diganti(): void
+    {
+        [$user, $dl] = $this->downline(skema: $this->skema());
+        $kodeLama = $dl->kode_downline;
+
+        $this->actingAs($user)
+            ->post(route('downline.calon.store'), $this->data())
+            ->assertSessionHasNoErrors();
+
+        $dl->update(['kode_downline' => 'KODEBARU2027']);
+
+        $calon = CalonMahasiswa::firstOrFail();
+
+        $this->assertSame($kodeLama, $calon->kode_downline);
+        $this->assertNotSame('KODEBARU2027', $calon->kode_downline);
+
+        // Calon BERIKUTNYA memakai kode yang baru.
+        $this->actingAs($user)
+            ->post(route('downline.calon.store'), $this->data([
+                'nama' => 'Calon Kedua', 'no_hp' => '089999999999',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            'KODEBARU2027',
+            CalonMahasiswa::where('nama', 'Calon Kedua')->firstOrFail()->kode_downline
+        );
+    }
+
     // ---------- Pemisahan antar-downline ----------
 
     public function test_downline_hanya_melihat_calonnya_sendiri(): void

@@ -78,17 +78,21 @@ class Downline extends Model
     }
 
     /**
-     * Kode downline baru: awalan "DL" diikuti 8 angka unik.
+     * Kode cadangan, dipakai HANYA kalau tidak ada kode yang diketikkan.
+     *
+     * Kode downline sekarang diketik superadmin — ia yang tahu kode apa yang
+     * mudah diingat dan disebut lisan oleh mitranya. Generator ini tinggal
+     * sebagai jaring pengaman untuk pembuatan lewat kode program (seeder,
+     * pengujian), supaya tidak ada baris yang lahir tanpa kode sama sekali.
      *
      * Angkanya mulai dari 10000000, bukan 0, supaya selalu delapan digit tanpa
      * perlu ditambah nol di depan — nol di depan mudah hilang saat nilainya
      * tersalin ke spreadsheet atau dibaca sebagai bilangan.
      *
      * Pengulangan di sini hanya mengurangi kemungkinan tabrakan. Yang benar-
-     * benar menjamin keunikan adalah indeks unique di tabelnya, dan tabrakan
-     * yang lolos ditangani oleh perulangan di buatUntuk().
+     * benar menjamin keunikan adalah indeks unique di tabelnya.
      */
-    public static function kodeBaru(): string
+    public static function kodeCadangan(): string
     {
         do {
             $kode = self::AWALAN_KODE . random_int(10000000, 99999999);
@@ -97,31 +101,40 @@ class Downline extends Model
         return $kode;
     }
 
-    /** Angka di dalam kode, tanpa awalannya: "DL48217390" -> "48217390". */
-    public function nomor(): string
-    {
-        return substr($this->kode_downline, strlen(self::AWALAN_KODE));
-    }
-
     /**
      * Membuat baris downline untuk sebuah akun.
      *
-     * Dicoba beberapa kali karena dua admin yang menyimpan di saat yang sama
-     * bisa memperoleh angka yang sama: pemeriksaan di kodeBaru() dan penulisan
-     * di sini tidak berlangsung sebagai satu kesatuan. Indeks unique akan
-     * menolak yang kedua, dan percobaan berikutnya memakai angka baru.
+     * $kode yang diisi dipakai apa adanya — itulah yang diketik superadmin.
+     * Kalau dibiarkan null, dipakai kodeCadangan().
+     *
+     * Perulangannya hanya berguna bagi kode cadangan: dua admin yang menyimpan
+     * di saat yang sama bisa memperoleh angka yang sama, karena pemeriksaan di
+     * kodeCadangan() dan penulisan di sini tidak berlangsung sebagai satu
+     * kesatuan. Kode yang diketik tidak diulang — mengganti kode pilihan orang
+     * dengan angka acak diam-diam jauh lebih membingungkan daripada menolaknya,
+     * dan validasi di controller sudah menolak kode kembar lebih dulu.
      */
-    public static function buatUntuk(User $user, string $status = 'aktif', ?int $skemaId = null): self
-    {
+    public static function buatUntuk(
+        User $user,
+        string $status = 'aktif',
+        ?int $skemaId = null,
+        ?string $kode = null,
+    ): self {
         for ($percobaan = 1; ; $percobaan++) {
             try {
                 return static::create([
                     'user_id' => $user->id,
                     'skema_downline_id' => $skemaId,
-                    'kode_downline' => static::kodeBaru(),
+                    'kode_downline' => $kode ?? static::kodeCadangan(),
                     'status' => $status,
                 ]);
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // Kodenya diketik, bukan diacak. Mencoba lagi berarti menulis
+                // kode yang sama persis dan ditolak lagi.
+                if ($kode !== null) {
+                    throw $e;
+                }
+
                 // Baris untuk user ini sudah ada — bukan tabrakan angka, dan
                 // mencoba lagi tidak akan menolong.
                 if (static::where('user_id', $user->id)->exists()) {

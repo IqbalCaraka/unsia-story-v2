@@ -52,18 +52,59 @@
     @enderror
 </div>
 
-{{-- Data downline: hanya relevan untuk role downline --}}
+{{-- Centang rangkap: hanya ditawarkan kepada mahasiswa.
+
+     Mahasiswa yang sudah memakai kode referral adalah calon downline terbaik,
+     dan ia tidak boleh kehilangan NIM, prodi, maupun cashback-nya hanya karena
+     ikut jadi mitra. Admin dan superadmin sengaja tidak ditawari: merekalah
+     yang menilai performa downline dan menetapkan nominal skemanya. --}}
+<div id="blokRangkapDownline">
+    <hr class="my-4">
+    @php $dl = $user->downline ?? null; @endphp
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" value="1"
+               id="jadi_downline" name="jadi_downline"
+               {{ old('jadi_downline', $dl && $dl->aktif()) ? 'checked' : '' }}>
+        <label class="form-check-label fw-semibold" for="jadi_downline">
+            Mahasiswa ini juga menjadi downline
+        </label>
+        <div class="form-text">
+            Statusnya sebagai mahasiswa tetap utuh — NIM, prodi, dan menu
+            cashback-nya tidak berubah. Ia hanya mendapat satu menu tambahan
+            untuk mendata calon mahasiswa dampingannya.
+        </div>
+    </div>
+</div>
+
+{{-- Data downline: untuk role downline, maupun mahasiswa yang merangkap --}}
 <div id="blokDownline">
     <hr class="my-4">
     <h6 class="fw-bold text-uppercase text-muted small mb-3">Data Downline</h6>
 
-    @php $dl = $user->downline ?? null; @endphp
-
-    {{-- Kode digenerate sistem, jadi ditampilkan saja, tidak diisi. --}}
+    {{-- Kode diketik superadmin, bebas bentuknya. Yang ditegakkan hanya
+         keunikannya — dua mitra tidak boleh berbagi kode yang sama. --}}
     <div class="mb-3">
-        <label class="form-label fw-semibold">Kode Downline</label>
-        <input type="text" class="form-control bg-light" value="{{ $dl->kode_downline ?? '' }}"
-               placeholder="dibuat otomatis saat disimpan" readonly disabled>
+        <label for="kode_downline" class="form-label fw-semibold">Kode Downline</label>
+        <input type="text" class="form-control @error('kode_downline') is-invalid @enderror"
+               id="kode_downline" name="kode_downline" maxlength="50"
+               value="{{ old('kode_downline', $dl->kode_downline ?? '') }}"
+               placeholder="misalnya BUDI2026">
+        @error('kode_downline')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+        <div class="form-text">
+            Kode yang dibagikan mitra ini ke calon pendaftar. Bebas bentuknya —
+            pilih yang mudah diingat dan mudah disebut lewat telepon.
+            @if ($dl)
+                <br>
+                <span class="text-warning-emphasis">
+                    <i class="fas fa-triangle-exclamation me-1"></i>
+                    Kode ini mungkin sudah tersebar. Kalau diganti, orang yang
+                    memegang kode lama tidak lagi cocok dengan yang tercatat.
+                    Calon yang sudah didata tetap menyimpan kode lamanya.
+                </span>
+            @endif
+        </div>
     </div>
 
     {{-- Skema: menentukan besar pendapatan downline per mahasiswa. --}}

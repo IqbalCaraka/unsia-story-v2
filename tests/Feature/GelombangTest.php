@@ -130,7 +130,9 @@ class GelombangTest extends TestCase
                 'role' => 'downline',
                 'email' => 'budi@contoh.id',
                 'status_downline' => 'aktif',
-                // Downline wajib berskema, jadi form ini tidak lolos tanpanya.
+                // Downline wajib berskema dan berkode, jadi form ini tidak
+                // lolos tanpa keduanya.
+                'kode_downline' => 'BUDIDOWNLINE',
                 'skema_downline_id' => \App\Models\SkemaDownline::create([
                     'nama' => 'Reguler',
                     'uang_pendapatan' => 50000,

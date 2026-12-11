@@ -195,9 +195,34 @@ class User extends Authenticatable
         return $this->role === 'mahasiswa';
     }
 
+    /**
+     * Rolenya downline — yaitu mitra yang BUKAN mahasiswa maupun pengelola.
+     *
+     * Ini soal jenis akunnya, bukan soal boleh-tidaknya membuka halaman
+     * downline. Untuk itu pakai downlineAktif(), sebab seorang mahasiswa pun
+     * bisa merangkap downline.
+     */
     public function isDownline(): bool
     {
         return $this->role === 'downline';
+    }
+
+    /**
+     * Berhak bekerja sebagai downline: punya baris downline yang berstatus
+     * aktif, apa pun rolenya.
+     *
+     * Dipisahkan dari role karena justru mahasiswa yang sudah memakai kode
+     * referral adalah calon downline terbaik — ia sudah merasakan sendiri
+     * programnya. Kalau keduanya disatukan dalam satu kolom role, menjadikan
+     * dia downline berarti menghapus NIM, prodi, dan akses cashback-nya; orang
+     * yang paling cocok justru yang paling dirugikan.
+     *
+     * Tabel `downlines` memang sudah terpisah dan terkunci pada user_id, jadi
+     * rangkap ini tidak menuntut perubahan bentuk basis data.
+     */
+    public function downlineAktif(): bool
+    {
+        return (bool) $this->downline?->aktif();
     }
 
     /**

@@ -52,6 +52,7 @@ class DownlineTest extends TestCase
             'role' => 'downline',
             'status_downline' => 'aktif',
             'skema_downline_id' => $this->skema()->id,
+            'kode_downline' => 'BUDI2026',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
         ], $ganti);
@@ -70,40 +71,113 @@ class DownlineTest extends TestCase
         $this->assertSame('aktif', $user->downline->status);
     }
 
-    public function test_kode_downline_berawalan_dl_dan_delapan_angka(): void
+    public function test_kode_downline_tersimpan_persis_seperti_yang_diketik(): void
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.store'), $this->dataDasar());
 
         $kode = User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline->kode_downline;
 
-        // Angkanya tidak boleh berawalan nol: nol di depan mudah hilang saat
-        // nilainya tersalin ke spreadsheet atau dibaca sebagai bilangan.
-        $this->assertMatchesRegularExpression(
-            '/^'.Downline::AWALAN_KODE.'[1-9][0-9]{7}$/',
-            $kode
+        // Tersimpan persis seperti yang diketik: tidak diubah huruf besar-
+        // kecilnya, tidak diberi awalan, tidak diganti angka acak.
+        $this->assertSame('BUDI2026', $kode);
+    }
+
+    public function test_kode_downline_wajib_diisi(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.users.store'), $this->dataDasar(['kode_downline' => '']))
+            ->assertSessionHasErrors('kode_downline');
+
+        $this->assertDatabaseCount('downlines', 0);
+    }
+
+    public function test_kode_downline_tidak_boleh_kembar(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.users.store'), $this->dataDasar())
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.users.store'), $this->dataDasar([
+                'nama' => 'Mitra Dua',
+                'email' => 'mitra2@contoh.id',
+                'kode_downline' => 'BUDI2026',
+            ]))
+            ->assertSessionHasErrors('kode_downline');
+
+        $this->assertDatabaseCount('downlines', 1);
+    }
+
+    /** Spasi di ujung sering terbawa saat kode disalin-tempel. */
+    public function test_spasi_di_ujung_kode_dirapikan(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.users.store'), $this->dataDasar(['kode_downline' => '  BUDI2026  ']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            'BUDI2026',
+            User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline->kode_downline
         );
     }
 
-    /**
-     * Angkanya masih bisa diambil dari kodenya.
-     *
-     * Kolom id_downline sudah dibuang karena menyimpan hal yang sama dua kali;
-     * nomor() menggantikannya, dan inilah yang menjamin tidak ada informasi
-     * yang hilang karena pembuangan itu.
-     */
-    public function test_nomor_diambil_dari_kode_tanpa_awalannya(): void
+    public function test_kode_downline_bisa_diubah(): void
     {
         $this->actingAs($this->superadmin())
             ->post(route('admin.users.store'), $this->dataDasar());
 
-        $dl = User::where('email', 'mitra1@contoh.id')->firstOrFail()->downline;
+        $user = User::where('email', 'mitra1@contoh.id')->firstOrFail();
 
-        $this->assertSame(Downline::AWALAN_KODE . $dl->nomor(), $dl->kode_downline);
-        $this->assertMatchesRegularExpression('/^[1-9][0-9]{7}$/', $dl->nomor());
+        $this->actingAs($this->superadmin())
+            ->put(route('admin.users.update', $user), [
+                'nama' => 'Mitra Satu',
+                'role' => 'downline',
+                'email' => 'mitra1@contoh.id',
+                'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'BUDI2027',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $user->unsetRelation('downline');
+
+        $this->assertSame('BUDI2027', $user->downline->kode_downline);
     }
 
-    public function test_kode_downline_tidak_kembar(): void
+    /**
+     * Menyimpan form tanpa mengubah kodenya tidak boleh ditolak karena kode
+     * itu bentrok dengan dirinya sendiri.
+     */
+    public function test_menyimpan_ulang_dengan_kode_yang_sama_tidak_ditolak(): void
+    {
+        $this->actingAs($this->superadmin())
+            ->post(route('admin.users.store'), $this->dataDasar());
+
+        $user = User::where('email', 'mitra1@contoh.id')->firstOrFail();
+
+        $this->actingAs($this->superadmin())
+            ->put(route('admin.users.update', $user), [
+                'nama' => 'Mitra Satu Diubah',
+                'role' => 'downline',
+                'email' => 'mitra1@contoh.id',
+                'status_downline' => 'aktif',
+                'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'BUDI2026',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('BUDI2026', $user->fresh()->downline->kode_downline);
+    }
+
+    /**
+     * Kode cadangan dipakai hanya kalau tidak ada yang diketikkan — lewat
+     * seeder atau pengujian. Yang dijaga di sini: jaring pengaman itu tidak
+     * boleh menghasilkan kode kembar, sebab indeks unique akan menolaknya dan
+     * pembuatan barisnya gagal.
+     */
+    public function test_kode_cadangan_tidak_kembar(): void
     {
         $terpakai = [];
 
@@ -243,6 +317,7 @@ class DownlineTest extends TestCase
                 'email' => 'mitra1@contoh.id',
                 'status_downline' => 'aktif',
                 'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'BUDI2026',
             ])
             ->assertSessionHasNoErrors();
 
@@ -274,6 +349,7 @@ class DownlineTest extends TestCase
                 'email' => 'budi@contoh.id',
                 'status_downline' => 'aktif',
                 'skema_downline_id' => $this->skema()->id,
+                'kode_downline' => 'BUDI2026',
             ])
             ->assertSessionHasNoErrors();
 
@@ -352,24 +428,38 @@ class DownlineTest extends TestCase
             ->assertSee($dl->kode_downline);
     }
 
-    public function test_pencarian_mencakup_angka_maupun_kode_downline(): void
+    public function test_pencarian_mencakup_kode_downline_walau_hanya_sebagian(): void
     {
         $user = User::factory()->create([
             'role' => 'downline',
             'nama' => 'Mitra Dicari',
             'email' => 'dicari@contoh.id',
         ]);
-        $dl = Downline::buatUntuk($user);
+        Downline::buatUntuk($user, 'aktif', null, 'BUDI2026');
 
-        // Angkanya saja harus tetap ketemu walau kolomnya sudah dibuang:
-        // pencariannya memakai LIKE di kedua sisi, jadi "48217390" cocok
-        // dengan "DL48217390".
-        foreach ([$dl->nomor(), $dl->kode_downline] as $kataKunci) {
+        // Pencariannya memakai LIKE di kedua sisi, jadi potongan kode pun
+        // cukup. Berguna untuk kode bebas: orang jarang ingat seluruhnya.
+        foreach (['BUDI2026', 'BUDI', '2026', 'budi'] as $kataKunci) {
             $this->actingAs($this->superadmin())
                 ->get(route('admin.users.index', ['q' => $kataKunci]))
                 ->assertStatus(200)
-                ->assertSee('Mitra Dicari');
+                ->assertSee('Mitra Dicari', false, "Tidak ketemu dengan kata kunci '{$kataKunci}'");
         }
+    }
+
+    public function test_pencarian_tidak_memulangkan_downline_yang_kodenya_tidak_cocok(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'downline',
+            'nama' => 'Mitra Dicari',
+            'email' => 'dicari@contoh.id',
+        ]);
+        Downline::buatUntuk($user, 'aktif', null, 'BUDI2026');
+
+        $this->actingAs($this->superadmin())
+            ->get(route('admin.users.index', ['q' => 'SITI9999']))
+            ->assertStatus(200)
+            ->assertDontSee('Mitra Dicari');
     }
 
     /** @return array{0: Prodi, 1: TahunAjar} */

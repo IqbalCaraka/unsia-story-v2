@@ -154,6 +154,15 @@ class UserController extends Controller
         // Hanya mahasiswa yang menyimpan data akademik.
         $isMahasiswa = $role === 'mahasiswa';
 
+        // Punya kemitraan downline: rolenya memang downline, ATAU ia mahasiswa
+        // yang dicentang merangkap downline.
+        //
+        // Rangkapnya dibatasi pada mahasiswa. Admin dan superadmin sengaja
+        // tidak boleh: merekalah yang menilai performa downline dan menetapkan
+        // nominal skemanya, jadi tidak pantas ikut jadi yang dinilai.
+        $punyaDownline = $role === 'downline'
+            || ($isMahasiswa && $request->boolean('jadi_downline'));
+
         return [
             'role' => ['required', Rule::in(User::ROLE_SEMUA)],
             'nama' => ['required', 'string', 'max:255'],
@@ -187,10 +196,23 @@ class UserController extends Controller
                 Rule::in(config('pendaftaran.jalur_masuk')),
             ],
 
-            // Kode downline digenerate sistem, jadi yang diisi admin hanya
-            // status dan skemanya.
+            // Centang "juga menjadi downline" pada akun mahasiswa.
+            'jadi_downline' => ['nullable', 'boolean'],
+
+            // Kode downline diketik superadmin, bukan diacak sistem: dialah
+            // yang tahu kode apa yang mudah diingat dan disebut lisan oleh
+            // mitranya. Bentuknya bebas; yang ditegakkan hanya keunikannya.
+            //
+            // ignore() memakai baris downline milik akun ini, supaya menyimpan
+            // form tanpa mengubah kodenya tidak ditolak karena bentrok dengan
+            // dirinya sendiri.
+            'kode_downline' => [
+                $punyaDownline ? 'required' : 'nullable',
+                'string', 'max:50',
+                Rule::unique('downlines', 'kode_downline')->ignore($user?->downline?->id),
+            ],
             'status_downline' => [
-                $role === 'downline' ? 'required' : 'nullable',
+                $punyaDownline ? 'required' : 'nullable',
                 Rule::in(Downline::STATUS),
             ],
 
@@ -198,7 +220,7 @@ class UserController extends Controller
             // downline tanpa skema bertarif nol, dan angka nol yang muncul
             // karena kelalaian tidak bisa dibedakan dari nol yang disengaja.
             'skema_downline_id' => [
-                $role === 'downline' ? 'required' : 'nullable',
+                $punyaDownline ? 'required' : 'nullable',
                 'exists:skema_downlines,id',
             ],
 
@@ -235,7 +257,13 @@ class UserController extends Controller
 
         // Bukan kolom di tabel users; ditangani sinkronkanDownline() dan
         // sinkronkanSocialMedia().
-        unset($data['status_downline'], $data['skema_downline_id'], $data['social_media']);
+        unset(
+            $data['jadi_downline'],
+            $data['kode_downline'],
+            $data['status_downline'],
+            $data['skema_downline_id'],
+            $data['social_media'],
+        );
 
         return $data;
     }
@@ -254,17 +282,36 @@ class UserController extends Controller
         // ter-cache sebelum role-nya berubah.
         $downline = $user->downline()->first();
 
-        if ($data['role'] === 'downline') {
+        // Sama seperti di rules(): rolenya downline, atau mahasiswa yang
+        // merangkap. Keduanya dihitung di satu tempat supaya tidak ada dua
+        // gagasan berbeda tentang siapa yang punya kemitraan.
+        $punyaDownline = $data['role'] === 'downline'
+            || ($data['role'] === 'mahasiswa' && ! empty($data['jadi_downline']));
+
+        if ($punyaDownline) {
             $status = $data['status_downline'] ?? 'aktif';
             $skemaId = $data['skema_downline_id'] ?? null;
 
+            // Dirapikan dari spasi di ujung: kode sering disalin-tempel, dan
+            // spasi yang tak terlihat membuat dua kode yang tampak sama
+            // diperlakukan sebagai kode berbeda.
+            $kode = trim((string) ($data['kode_downline'] ?? '')) ?: null;
+
             if ($downline) {
-                $downline->update([
+                $perubahan = [
                     'status' => $status,
                     'skema_downline_id' => $skemaId,
-                ]);
+                ];
+
+                // Kode hanya ditimpa kalau memang ada isinya. Kolom yang
+                // dikosongkan tidak boleh menghapus kode yang sudah tersebar.
+                if ($kode !== null) {
+                    $perubahan['kode_downline'] = $kode;
+                }
+
+                $downline->update($perubahan);
             } else {
-                $downline = Downline::buatUntuk($user, $status, $skemaId);
+                $downline = Downline::buatUntuk($user, $status, $skemaId, $kode);
             }
 
             $this->sinkronkanSocialMedia($downline, $data['social_media'] ?? []);
@@ -333,6 +380,8 @@ class UserController extends Controller
             'status_downline.required' => 'Status downline (aktif / tidak aktif) wajib dipilih.',
             'skema_downline_id.required' => 'Skema downline wajib dipilih. Buat dulu di menu Skema Downline kalau belum ada.',
             'skema_downline_id.exists' => 'Skema yang dipilih tidak ada.',
+            'kode_downline.required' => 'Kode downline wajib diisi.',
+            'kode_downline.unique' => 'Kode itu sudah dipakai downline lain. Pilih kode yang berbeda.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ];
     }
@@ -347,6 +396,7 @@ class UserController extends Controller
             'jalur_masuk' => 'jalur masuk',
             'status_downline' => 'status downline',
             'skema_downline_id' => 'skema downline',
+            'kode_downline' => 'kode downline',
         ];
     }
 }

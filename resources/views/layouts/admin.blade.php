@@ -332,10 +332,14 @@
             {{-- Mahasiswa memakai layout yang sama, tapi menunya hanya dua halaman
                  miliknya sendiri. Dipisah di sini supaya gaya sidebar cukup
                  dirawat di satu berkas. --}}
-            {{-- Cabangnya memeriksa tiap role secara tersurat. Sebelumnya hanya
-                 "mahasiswa atau selain itu", sehingga downline — yang bukan
-                 mahasiswa maupun pengelola — jatuh ke cabang admin dan melihat
-                 delapan menu yang semuanya ditolak middleware saat diklik. --}}
+            {{-- Bloknya BERTUMPUK, bukan saling meniadakan: seorang mahasiswa
+                 boleh merangkap downline, dan ia harus melihat kedua kelompok
+                 menunya sekaligus.
+
+                 Sebelumnya cabangnya hanya "mahasiswa atau selain itu",
+                 sehingga downline — yang bukan mahasiswa maupun pengelola —
+                 jatuh ke cabang admin dan melihat delapan menu yang semuanya
+                 ditolak middleware saat diklik. --}}
             @if (auth()->user()?->isMahasiswa())
                 <ul class="nav flex-column">
                     <li class="nav-item">
@@ -359,7 +363,14 @@
                         </li>
                     @endif
                 </ul>
-            @elseif (auth()->user()?->isDownline())
+            @endif
+
+            {{-- Diperiksa lewat baris downline-nya, bukan rolenya: mahasiswa
+                 yang merangkap downline tetap berhak atas menu ini. --}}
+            @if (auth()->user()?->downlineAktif())
+                @if (auth()->user()?->isMahasiswa())
+                    <hr class="mx-3 border-secondary">
+                @endif
                 <ul class="nav flex-column">
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('downline.calon.*') ? 'active' : '' }}"
@@ -368,7 +379,9 @@
                         </a>
                     </li>
                 </ul>
-            @elseif (auth()->user()?->isPengelola())
+            @endif
+
+            @if (auth()->user()?->isPengelola())
             <ul class="nav flex-column">
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
