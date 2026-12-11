@@ -100,13 +100,38 @@
                         <tr class="{{ $dl->aktif() ? '' : 'table-light' }}">
                             <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
                             <td>
-                                <div class="fw-semibold">{{ $dl->user->nama ?? $dl->user->name }}</div>
+                                <div class="fw-semibold">
+                                    {{ $dl->user->nama ?? $dl->user->name }}
+                                    {{-- Mahasiswa yang merangkap ditandai: perlakuannya
+                                         berbeda, dan tanpa penanda ia tak bisa dibedakan
+                                         dari mitra biasa di daftar ini. --}}
+                                    @if ($dl->user->isMahasiswa())
+                                        <span class="badge bg-info text-dark fw-normal">Mahasiswa</span>
+                                    @endif
+                                </div>
                                 <small class="text-muted">
                                     {{ $dl->kode_downline }}
                                     @if ($dl->user->email)
                                         &middot; {{ $dl->user->email }}
                                     @endif
                                 </small>
+
+                                {{-- Akun sosial media mitra, bisa diklik langsung.
+                                     rel="noopener noreferrer" karena tautannya menuju
+                                     alamat yang diketik orang lain. --}}
+                                @if ($dl->socialMedia->isNotEmpty())
+                                    <div class="mt-1 d-flex flex-wrap gap-2">
+                                        @foreach ($dl->socialMedia as $sosmed)
+                                            <a href="{{ $sosmed->url() }}"
+                                               target="_blank" rel="noopener noreferrer"
+                                               class="text-decoration-none small text-muted"
+                                               title="{{ $sosmed->label() }}: {{ $sosmed->akun }}">
+                                                <i class="{{ $sosmed->ikon() }}"></i>
+                                                {{ $sosmed->akun }}
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td data-label="Skema">
                                 @if ($dl->skema)

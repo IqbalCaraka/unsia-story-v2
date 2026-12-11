@@ -148,6 +148,90 @@ class DownlinePerformaTest extends TestCase
             ->assertDontSee('Mitra Murah');
     }
 
+    // ---------- Sosial media mitra ----------
+
+    /**
+     * Akun sosial media mitra ditampilkan di sini supaya superadmin bisa
+     * memeriksanya. Sebelumnya data itu tersimpan tapi tidak pernah dibaca
+     * halaman mana pun — diisi, lalu tidak ada yang bisa melihatnya.
+     */
+    public function test_sosial_media_mitra_ditampilkan_sebagai_tautan(): void
+    {
+        $dl = $this->downlineDengan('Mitra Satu', 'satu@contoh.id', 50000, ['baru']);
+
+        $dl->socialMedia()->create(['platform' => 'instagram', 'akun' => 'unsia.my.id']);
+        $dl->socialMedia()->create(['platform' => 'blog', 'akun' => 'https://blogsaya.id']);
+
+        $html = $this->actingAs($this->superadmin())
+            ->get(route('admin.downline.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Username berawalan platform; blog menyimpan URL utuh.
+        $this->assertStringContainsString('https://instagram.com/unsia.my.id', $html);
+        $this->assertStringContainsString('https://blogsaya.id', $html);
+
+        // Tautan ke alamat yang diketik orang lain harus dibuka terputus dari
+        // halaman asalnya.
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+    }
+
+    public function test_mitra_tanpa_sosial_media_tetap_tampil_normal(): void
+    {
+        $this->downlineDengan('Mitra Sepi', 'sepi@contoh.id', 50000, ['baru']);
+
+        $this->actingAs($this->superadmin())
+            ->get(route('admin.downline.index'))
+            ->assertStatus(200)
+            ->assertSee('Mitra Sepi');
+    }
+
+    public function test_mahasiswa_yang_merangkap_ditandai(): void
+    {
+        $skema = SkemaDownline::firstOrCreate(
+            ['nama' => 'Reguler'],
+            ['uang_pendapatan' => 50000, 'aktif' => true]
+        );
+
+        $mhs = User::factory()->create([
+            'role' => 'mahasiswa', 'nim' => '2209999999', 'nama' => 'Budi Rangkap',
+        ]);
+        Downline::buatUntuk($mhs, 'aktif', $skema->id);
+
+        $murni = User::factory()->create([
+            'role' => 'downline', 'email' => 'murni@contoh.id', 'nama' => 'Mitra Murni',
+        ]);
+        Downline::buatUntuk($murni, 'aktif', $skema->id);
+
+        $html = $this->actingAs($this->superadmin())
+            ->get(route('admin.downline.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Penandanya harus menempel pada baris mahasiswa, bukan sekadar ada
+        // di halaman: dicocokkan bersama namanya dalam satu potongan.
+        $this->assertMatchesRegularExpression(
+            '/Budi Rangkap\s*<span class="badge bg-info[^"]*"[^>]*>Mahasiswa<\/span>/',
+            $html,
+            'Mahasiswa yang merangkap tidak ditandai'
+        );
+
+        // Dan mitra murni TIDAK ditandai. Diperiksa pada barisnya sendiri,
+        // bukan pada seluruh halaman: penanda milik baris lain sudah pasti
+        // ada di sana, sehingga memeriksa seluruh halaman tidak membuktikan
+        // apa pun.
+        preg_match_all('#<tr\b.*?</tr>#s', $html, $baris);
+
+        $barisMurni = array_values(array_filter(
+            $baris[0],
+            fn ($b) => str_contains($b, 'Mitra Murni')
+        ));
+
+        $this->assertCount(1, $barisMurni, 'Baris Mitra Murni tidak ketemu');
+        $this->assertStringNotContainsString('>Mahasiswa</span>', $barisMurni[0],
+            'Mitra murni tidak boleh ikut ditandai sebagai mahasiswa');
+    }
+
     // ---------- Daftar calon lintas downline ----------
 
     public function test_superadmin_melihat_calon_dari_semua_downline(): void

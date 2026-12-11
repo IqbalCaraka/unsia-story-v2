@@ -22,7 +22,9 @@ class DownlineController extends Controller
     public function index(Request $request)
     {
         $downlines = Downline::query()
-            ->with(['user', 'skema'])
+            // socialMedia ikut dimuat di sini supaya tidak ada satu kueri
+            // tambahan untuk tiap baris saat ikonnya digambar.
+            ->with(['user', 'skema', 'socialMedia'])
             ->withCount([
                 'calonMahasiswa as jumlah_calon',
                 'calonMahasiswa as jumlah_berhasil' => fn ($q) => $q->berhasil(),
