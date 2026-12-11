@@ -35,10 +35,14 @@
                         </label>
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
-                            <input type="number" min="0" step="1000"
+                            {{-- type="text", bukan "number": kolom angka bawaan peramban
+                                 menolak titik pemisah ribuan, sehingga "50.000" tidak
+                                 bisa ditampilkan di dalamnya. inputmode="numeric" tetap
+                                 memunculkan papan tombol angka di ponsel. --}}
+                            <input type="text" inputmode="numeric" autocomplete="off"
                                    class="form-control @error('uang_pendapatan') is-invalid @enderror"
-                                   id="uang_pendapatan" name="uang_pendapatan"
-                                   value="{{ old('uang_pendapatan', 50000) }}" required>
+                                   id="uang_pendapatan" name="uang_pendapatan" data-ribuan
+                                   value="{{ old('uang_pendapatan', '50.000') }}" required>
                             @error('uang_pendapatan')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -48,12 +52,14 @@
 
                     <div class="mb-3">
                         <label for="deskripsi" class="form-label fw-semibold">Deskripsi</label>
+                        @include('admin.skema-downline.alat-teks', ['untuk' => 'deskripsi'])
                         <textarea class="form-control @error('deskripsi') is-invalid @enderror"
-                                  id="deskripsi" name="deskripsi" rows="3"
+                                  id="deskripsi" name="deskripsi" rows="4" data-teks-kaya
                                   placeholder="Siapa yang cocok masuk skema ini, dan apa syaratnya.">{{ old('deskripsi') }}</textarea>
                         @error('deskripsi')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+                        @include('admin.skema-downline.petunjuk-teks')
                     </div>
 
                     <div class="form-check mb-3">
@@ -92,8 +98,13 @@
                                     <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
                                     <td>
                                         <div class="fw-semibold">{{ $skema->nama }}</div>
+                                        {{-- {!! !!} aman di sini: deskripsiHtml() menerjemahkan
+                                             Markdown dengan html_input=escape, jadi tag HTML yang
+                                             terlanjur diketik tampil sebagai teks, bukan dijalankan. --}}
                                         @if ($skema->deskripsi)
-                                            <small class="text-muted">{{ $skema->deskripsi }}</small>
+                                            <div class="small text-muted isi-markdown">
+                                                {!! $skema->deskripsiHtml() !!}
+                                            </div>
                                         @endif
                                     </td>
                                     <td data-label="Per mahasiswa" class="fw-semibold">
@@ -176,9 +187,10 @@
                         </label>
                         <div class="input-group">
                             <span class="input-group-text">Rp</span>
-                            <input type="number" min="0" step="1000" class="form-control"
-                                   id="pendapatan-{{ $skema->id }}"
-                                   name="uang_pendapatan" value="{{ $skema->uang_pendapatan }}" required>
+                            <input type="text" inputmode="numeric" autocomplete="off"
+                                   class="form-control" data-ribuan
+                                   id="pendapatan-{{ $skema->id }}" name="uang_pendapatan"
+                                   value="{{ number_format($skema->uang_pendapatan, 0, ',', '.') }}" required>
                         </div>
                         @if ($skema->downlines_count > 0)
                             <div class="form-text text-warning-emphasis">
@@ -191,8 +203,10 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="deskripsi-{{ $skema->id }}">Deskripsi</label>
+                        @include('admin.skema-downline.alat-teks', ['untuk' => 'deskripsi-'.$skema->id])
                         <textarea class="form-control" id="deskripsi-{{ $skema->id }}"
-                                  name="deskripsi" rows="3">{{ $skema->deskripsi }}</textarea>
+                                  name="deskripsi" rows="4" data-teks-kaya>{{ $skema->deskripsi }}</textarea>
+                        @include('admin.skema-downline.petunjuk-teks')
                     </div>
 
                     <div class="form-check">
@@ -211,4 +225,104 @@
     </div>
 @endforeach
 
+@endsection
+
+@section('styles')
+<style>
+    /* Deskripsi yang sudah jadi HTML tampil di dalam sel tabel yang sempit,
+       jadi jarak bawaan paragraf dan daftar dirapatkan supaya barisnya tidak
+       melar. Hanya di dalam .isi-markdown, agar tidak mengganggu yang lain. */
+    .isi-markdown > :last-child { margin-bottom: 0; }
+    .isi-markdown p { margin-bottom: 0.35rem; }
+    .isi-markdown ul,
+    .isi-markdown ol { margin-bottom: 0.35rem; padding-left: 1.1rem; }
+</style>
+@endsection
+
+@section('scripts')
+<script>
+// Dua hal kecil di halaman ini:
+//
+//   1. Kolom nominal diberi titik pemisah ribuan sambil diketik.
+//   2. Tombol B / I / daftar menyisipkan tanda Markdown ke textarea.
+//
+// Keduanya hanya kenyamanan. Server tetap membersihkan titik sendiri di
+// SkemaDownlineController::rapikanNominal(), dan Markdown-nya tetap bisa
+// diketik manual — jadi kalau berkas ini gagal termuat, formnya tetap bekerja.
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ---------- 1. Pemisah ribuan ----------
+    function beriTitik(angka) {
+        return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    document.querySelectorAll('[data-ribuan]').forEach(function (kolom) {
+        function format() {
+            // Posisi kursor dihitung dari BELAKANG, bukan dari depan: jumlah
+            // titik di kiri kursor berubah setiap kali satu angka ditambah,
+            // sehingga indeks dari depan membuat kursor melompat sendiri.
+            const dariBelakang = kolom.value.length - kolom.selectionStart;
+
+            const angka = kolom.value.replace(/\D/g, '');
+            kolom.value = angka === '' ? '' : beriTitik(angka);
+
+            const posisi = Math.max(0, kolom.value.length - dariBelakang);
+            kolom.setSelectionRange(posisi, posisi);
+        }
+
+        kolom.addEventListener('input', format);
+        format();
+    });
+
+    // ---------- 2. Tombol penulisan ----------
+    const TANDA = {
+        tebal: { bungkus: '**', contoh: 'teks tebal' },
+        miring: { bungkus: '*', contoh: 'teks miring' },
+        poin: { awalan: '- ', contoh: 'poin pertama' },
+        nomor: { awalan: '1. ', contoh: 'langkah pertama' },
+    };
+
+    document.querySelectorAll('[data-teks]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            const area = document.getElementById(tombol.dataset.sasaran);
+            if (!area) return;
+
+            const aturan = TANDA[tombol.dataset.teks];
+            const awal = area.selectionStart;
+            const akhir = area.selectionEnd;
+            const terpilih = area.value.slice(awal, akhir);
+
+            let sisipan, pilihAwal, pilihAkhir;
+
+            if (aturan.bungkus) {
+                const isi = terpilih || aturan.contoh;
+                sisipan = aturan.bungkus + isi + aturan.bungkus;
+                pilihAwal = awal + aturan.bungkus.length;
+                pilihAkhir = pilihAwal + isi.length;
+            } else {
+                // Tiap baris yang terpilih diberi awalan; kalau tidak ada yang
+                // terpilih, dibuatkan satu baris contoh.
+                const isi = terpilih || aturan.contoh;
+                sisipan = isi.split('\n').map(function (baris, i) {
+                    const awalan = aturan.awalan === '1. ' ? (i + 1) + '. ' : aturan.awalan;
+                    return awalan + baris;
+                }).join('\n');
+
+                // Awalan daftar hanya dikenali kalau berada di awal baris.
+                const perluBarisBaru = awal > 0 && area.value[awal - 1] !== '\n';
+                if (perluBarisBaru) {
+                    sisipan = '\n' + sisipan;
+                }
+
+                pilihAwal = awal + sisipan.length - isi.length;
+                pilihAkhir = awal + sisipan.length;
+            }
+
+            area.value = area.value.slice(0, awal) + sisipan + area.value.slice(akhir);
+            area.focus();
+            area.setSelectionRange(pilihAwal, pilihAkhir);
+        });
+    });
+});
+</script>
 @endsection

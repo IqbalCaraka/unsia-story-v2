@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Jenis kemitraan downline beserta besar pendapatan per mahasiswa.
@@ -36,6 +37,33 @@ class SkemaDownline extends Model
     public function pendapatanRupiah(): string
     {
         return 'Rp '.number_format($this->uang_pendapatan, 0, ',', '.');
+    }
+
+    /**
+     * Deskripsi yang sudah dijadikan HTML.
+     *
+     * Disimpan sebagai Markdown, bukan HTML. Alasannya dua:
+     *
+     * 1. Konsisten di mana pun ditampilkan. Satu teks sumber, satu penerjemah;
+     *    tidak ada halaman yang kebetulan merendernya dengan cara berbeda.
+     * 2. Aman. html_input=escape membuat tag HTML yang terlanjur diketik
+     *    tampil sebagai teks biasa, bukan dijalankan — jadi isian ini tidak
+     *    bisa menyelundupkan <script> ke halaman mana pun yang menampilkannya,
+     *    sekarang maupun nanti.
+     *
+     * Dipanggil dengan {!! !!} di Blade. Itu aman HANYA karena kedua pilihan
+     * di atas; jangan diganti ke html_input=allow.
+     */
+    public function deskripsiHtml(): string
+    {
+        if (blank($this->deskripsi)) {
+            return '';
+        }
+
+        return Str::markdown($this->deskripsi, [
+            'html_input' => 'escape',
+            'allow_unsafe_links' => false,
+        ]);
     }
 
     public function statusLabel(): string

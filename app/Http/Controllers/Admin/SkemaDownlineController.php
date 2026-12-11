@@ -30,6 +30,8 @@ class SkemaDownlineController extends Controller
 
     public function store(Request $request)
     {
+        $this->rapikanNominal($request);
+
         $validated = $request->validate($this->rules($request), $this->messages());
 
         SkemaDownline::create($this->normalize($validated));
@@ -40,6 +42,8 @@ class SkemaDownlineController extends Controller
 
     public function update(Request $request, SkemaDownline $skemaDownline)
     {
+        $this->rapikanNominal($request);
+
         $validated = $request->validate($this->rules($request, $skemaDownline), $this->messages());
 
         $skemaDownline->update($this->normalize($validated));
@@ -72,6 +76,31 @@ class SkemaDownlineController extends Controller
 
         return redirect()->route('admin.skema-downline.index')
             ->with('success', 'Skema berhasil dihapus.');
+    }
+
+    /**
+     * Membuang titik pemisah ribuan sebelum nominalnya divalidasi.
+     *
+     * Kolomnya menampilkan "50.000" supaya mudah dibaca dan sulit salah hitung
+     * nolnya, tapi yang sampai ke validasi harus "50000" — aturan `integer`
+     * menolak titik.
+     *
+     * Dikerjakan di server, bukan hanya oleh JavaScript yang memformat kolom
+     * itu: kalau JS-nya mati atau gagal termuat, isian tetap tersimpan benar.
+     * Yang dibuang hanya karakter selain angka; nominal negatif memang tidak
+     * berlaku di sini dan sudah ditolak aturan `min:0`.
+     */
+    protected function rapikanNominal(Request $request): void
+    {
+        if (! $request->has('uang_pendapatan')) {
+            return;
+        }
+
+        $bersih = preg_replace('/\D/', '', (string) $request->input('uang_pendapatan'));
+
+        // Kolom yang dikosongkan tetap dibiarkan kosong, supaya aturan
+        // `required` yang melaporkannya — bukan berubah jadi 0 diam-diam.
+        $request->merge(['uang_pendapatan' => $bersih === '' ? null : $bersih]);
     }
 
     protected function rules(Request $request, ?SkemaDownline $skema = null): array
