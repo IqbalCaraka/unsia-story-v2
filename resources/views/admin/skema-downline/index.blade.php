@@ -7,6 +7,13 @@
 
 <p class="text-muted">
     Jenis kemitraan downline beserta besar pendapatan per mahasiswa yang ia bawa.
+    <br>
+    <span class="small">
+        <strong>Calon</strong> dihitung dari seluruh mahasiswa potensial yang didata
+        downline berskema itu. <strong>Potensi</strong> adalah calon dikali nominal
+        skemanya; angka hijau di bawahnya hanya dari calon yang sudah benar-benar
+        mendaftar.
+    </span>
 </p>
 
 <div class="row g-3">
@@ -86,10 +93,11 @@
                             <tr>
                                 <th class="ps-3" style="width: 50px;">#</th>
                                 <th>Skema</th>
-                                <th style="width: 150px;">Per Mahasiswa</th>
-                                <th style="width: 100px;">Dipakai</th>
-                                <th style="width: 110px;">Status</th>
-                                <th style="width: 110px;" class="text-end pe-3">Aksi</th>
+                                <th style="width: 120px;">Per Mahasiswa</th>
+                                <th style="width: 130px;">Dipakai</th>
+                                <th style="width: 140px;" class="text-end">Potensi</th>
+                                <th style="width: 100px;">Status</th>
+                                <th style="width: 100px;" class="text-end pe-3">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -110,8 +118,29 @@
                                     <td data-label="Per mahasiswa" class="fw-semibold">
                                         {{ $skema->pendapatanRupiah() }}
                                     </td>
-                                    <td data-label="Dipakai" class="text-muted">
-                                        {{ $skema->downlines_count }} downline
+                                    <td data-label="Dipakai" class="small">
+                                        <div>
+                                            <span class="fw-semibold">{{ $skema->downlines_count }}</span> downline
+                                            @if ($skema->downlines_count !== $skema->downlines_aktif_count)
+                                                <span class="text-muted">({{ $skema->downlines_aktif_count }} aktif)</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-muted">
+                                            <span class="fw-semibold">{{ $skema->calon_mahasiswa_count }}</span> calon
+                                            @if ($skema->calon_berhasil_count > 0)
+                                                &middot; {{ $skema->calon_berhasil_count }} jadi
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td data-label="Potensi" class="text-end small">
+                                        <div class="fw-semibold">
+                                            Rp {{ number_format($skema->uang_pendapatan * $skema->calon_mahasiswa_count, 0, ',', '.') }}
+                                        </div>
+                                        @if ($skema->calon_berhasil_count > 0)
+                                            <div class="text-success">
+                                                Rp {{ number_format($skema->uang_pendapatan * $skema->calon_berhasil_count, 0, ',', '.') }} jadi
+                                            </div>
+                                        @endif
                                     </td>
                                     <td data-label="Status">
                                         <span class="badge {{ $skema->aktif ? 'bg-success' : 'bg-secondary' }}">
@@ -146,13 +175,44 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-5 text-muted">
+                                    <td colspan="7" class="text-center py-5 text-muted">
                                         <i class="fas fa-layer-group mb-2" style="font-size: 2rem;"></i>
                                         <p class="mb-0">Belum ada skema. Tambahkan lewat form di samping.</p>
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
+
+                        {{-- Baris total hanya berarti kalau ada lebih dari satu skema;
+                             kalau cuma satu, angkanya sama persis dengan baris di atasnya
+                             dan hanya menambah barisan yang harus dibaca. --}}
+                        @if ($skemaList->count() > 1)
+                            <tfoot class="table-light">
+                                <tr class="fw-semibold">
+                                    <td class="ps-3 d-none d-lg-table-cell"></td>
+                                    <td>TOTAL</td>
+                                    <td class="text-muted small">semua skema</td>
+                                    <td data-label="Dipakai" class="small">
+                                        <div>{{ $totalDownline }} downline</div>
+                                        <div class="text-muted">
+                                            {{ $totalCalon }} calon
+                                            @if ($totalBerhasil > 0)
+                                                &middot; {{ $totalBerhasil }} jadi
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td data-label="Potensi" class="text-end small">
+                                        <div>Rp {{ number_format($totalPotensi, 0, ',', '.') }}</div>
+                                        @if ($totalBerhasil > 0)
+                                            <div class="text-success">
+                                                Rp {{ number_format($totalTerkonfirmasi, 0, ',', '.') }} jadi
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        @endif
                     </table>
                 </div>
             </div>

@@ -332,6 +332,139 @@ class SkemaDownlineTest extends TestCase
         );
     }
 
+    // ---------- Hitungan di halaman daftar ----------
+
+    /**
+     * Membuat satu downline berskema $skema beserta calonnya.
+     *
+     * @param  list<string>  $statusCalon  status tiap calon yang didata
+     */
+    private function downlineDengan(SkemaDownline $skema, string $email, array $statusCalon): Downline
+    {
+        $user = User::factory()->create(['role' => 'downline', 'email' => $email]);
+        $dl = Downline::buatUntuk($user, 'aktif', $skema->id);
+
+        foreach ($statusCalon as $i => $status) {
+            $dl->calonMahasiswa()->create([
+                'kode_downline' => $dl->kode_downline,
+                'nama' => "Calon {$email} {$i}",
+                'no_hp' => '08'.$dl->id.'000000'.$i,
+                'status' => $status,
+            ]);
+        }
+
+        return $dl;
+    }
+
+    public function test_jumlah_downline_dan_calon_dihitung_per_skema(): void
+    {
+        $skema = SkemaDownline::create($this->data(['uang_pendapatan' => 50000]));
+
+        // 2 downline, 5 calon seluruhnya, 2 di antaranya mendaftar.
+        $this->downlineDengan($skema, 'satu@contoh.id', ['baru', 'mendaftar']);
+        $this->downlineDengan($skema, 'dua@contoh.id', ['baru', 'mendaftar', 'batal']);
+
+        $skema = SkemaDownline::query()
+            ->withCount([
+                'downlines',
+                'calonMahasiswa',
+                'calonMahasiswa as calon_berhasil_count' => fn ($q) => $q->berhasil(),
+            ])
+            ->findOrFail($skema->id);
+
+        $this->assertSame(2, $skema->downlines_count);
+        $this->assertSame(5, $skema->calon_mahasiswa_count);
+        $this->assertSame(2, $skema->calon_berhasil_count);
+    }
+
+    /**
+     * Calon milik skema lain tidak boleh ikut terhitung. Inilah kesalahan yang
+     * paling mungkin terjadi pada relasi tembus, dan yang paling sulit terlihat
+     * kalau hanya ada satu skema saat dicoba.
+     */
+    public function test_hitungan_tidak_bocor_antar_skema(): void
+    {
+        $reguler = SkemaDownline::create($this->data(['nama' => 'Reguler', 'uang_pendapatan' => 50000]));
+        $premium = SkemaDownline::create($this->data(['nama' => 'Premium', 'uang_pendapatan' => 100000]));
+
+        $this->downlineDengan($reguler, 'reguler@contoh.id', ['baru', 'baru', 'baru']);
+        $this->downlineDengan($premium, 'premium@contoh.id', ['baru']);
+
+        $html = $this->actingAs($this->superadmin())
+            ->get(route('admin.skema-downline.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Reguler : 3 calon x Rp50.000  = Rp150.000
+        // Premium : 1 calon x Rp100.000 = Rp100.000
+        $this->assertStringContainsString('Rp 150.000', $html, 'Potensi Reguler salah');
+        $this->assertStringContainsString('Rp 100.000', $html, 'Potensi Premium salah');
+
+        // Kalau bocor, Reguler akan ikut menghitung 4 calon -> Rp200.000.
+        $this->assertStringNotContainsString('Rp 200.000', $html,
+            'Calon skema lain ikut terhitung');
+    }
+
+    public function test_baris_total_menjumlah_seluruh_skema(): void
+    {
+        $reguler = SkemaDownline::create($this->data(['nama' => 'Reguler', 'uang_pendapatan' => 50000]));
+        $premium = SkemaDownline::create($this->data(['nama' => 'Premium', 'uang_pendapatan' => 100000]));
+
+        $this->downlineDengan($reguler, 'reguler@contoh.id', ['baru', 'mendaftar']);
+        $this->downlineDengan($premium, 'premium@contoh.id', ['mendaftar']);
+
+        $html = $this->actingAs($this->superadmin())
+            ->get(route('admin.skema-downline.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Dicari DI DALAM tfoot, bukan di seluruh halaman: angka yang sama
+        // bisa kebetulan muncul di baris skema mana pun, dan tesnya akan lolos
+        // tanpa baris total benar-benar ada.
+        preg_match('#<tfoot.*?</tfoot>#s', $html, $cocok);
+        $this->assertNotEmpty($cocok, 'Baris TOTAL tidak ada');
+        $total = $cocok[0];
+
+        // Dua skema, masing-masing satu downline.
+        $this->assertStringContainsString('2 downline', $total);
+
+        // Reguler 2 calon + Premium 1 calon, dua di antaranya mendaftar.
+        $this->assertStringContainsString('3 calon', $total);
+        $this->assertStringContainsString('2 jadi', $total);
+
+        // Potensi  : (2 x 50rb) + (1 x 100rb) = Rp200.000
+        // Yang jadi: (1 x 50rb) + (1 x 100rb) = Rp150.000
+        $this->assertStringContainsString('Rp 200.000', $total);
+        $this->assertStringContainsString('Rp 150.000', $total);
+    }
+
+    /** Satu skema saja: baris total hanya mengulang isi barisnya. */
+    public function test_baris_total_tidak_muncul_kalau_skemanya_cuma_satu(): void
+    {
+        SkemaDownline::create($this->data());
+
+        $this->actingAs($this->superadmin())
+            ->get(route('admin.skema-downline.index'))
+            ->assertStatus(200)
+            ->assertDontSee('<tfoot', false);
+    }
+
+    public function test_skema_tanpa_downline_menampilkan_nol(): void
+    {
+        SkemaDownline::create($this->data(['uang_pendapatan' => 50000]));
+
+        $html = $this->actingAs($this->superadmin())
+            ->get(route('admin.skema-downline.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        // Angkanya dibungkus <span class="fw-semibold">, jadi "0 downline"
+        // tidak pernah muncul sebagai satu untaian utuh di dalam HTML-nya.
+        $this->assertMatchesRegularExpression('/>0<\/span>\s*downline/', $html);
+        $this->assertMatchesRegularExpression('/>0<\/span>\s*calon/', $html);
+        $this->assertStringContainsString('Rp 0', $html);
+    }
+
     // ---------- Tarif ----------
 
     public function test_downline_tanpa_skema_bertarif_nol(): void

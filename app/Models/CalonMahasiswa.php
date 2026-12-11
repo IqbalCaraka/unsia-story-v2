@@ -80,8 +80,16 @@ class CalonMahasiswa extends Model
         return \App\Support\Telepon::tautanWa($this->no_hp);
     }
 
+    /**
+     * Nama tabelnya disebut tersurat, bukan 'status' saja.
+     *
+     * Tabel `downlines` juga punya kolom `status` (aktif / tidak_aktif), dan
+     * begitu keduanya ikut dalam satu kueri — misalnya lewat relasi tembus
+     * dari SkemaDownline — MySQL menolak "status" karena ambigu. Menyebut
+     * tabelnya membuat scope ini aman dipakai di mana pun.
+     */
     public function scopeBerhasil($query)
     {
-        return $query->where('status', self::STATUS_BERHASIL);
+        return $query->where($this->getTable().'.status', self::STATUS_BERHASIL);
     }
 }

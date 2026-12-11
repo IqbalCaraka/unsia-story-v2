@@ -18,14 +18,35 @@ class SkemaDownlineController extends Controller
     public function index()
     {
         // withCount, bukan with: yang dibutuhkan daftar ini hanya angkanya,
-        // dan memuat seluruh baris downline hanya untuk dihitung akan
-        // menarik data yang tidak pernah ditampilkan.
-        $skemaList = SkemaDownline::withCount('downlines')
+        // dan memuat seluruh baris downline maupun calon hanya untuk dihitung
+        // akan menarik data yang tidak pernah ditampilkan.
+        $skemaList = SkemaDownline::query()
+            ->withCount([
+                'downlines',
+                'downlines as downlines_aktif_count' => fn ($q) => $q->where('downlines.status', 'aktif'),
+                'calonMahasiswa',
+                'calonMahasiswa as calon_berhasil_count' => fn ($q) => $q->berhasil(),
+            ])
             ->orderByDesc('aktif')
             ->orderBy('nama')
             ->get();
 
-        return view('admin.skema-downline.index', compact('skemaList'));
+        return view('admin.skema-downline.index', [
+            'skemaList' => $skemaList,
+
+            // Dihitung di sini, bukan di Blade: baris TOTAL harus memakai
+            // angka yang sama persis dengan baris-baris di atasnya, dan satu
+            // sumber hitungan lebih sulit menyimpang daripada dua.
+            'totalDownline' => $skemaList->sum('downlines_count'),
+            'totalCalon' => $skemaList->sum('calon_mahasiswa_count'),
+            'totalBerhasil' => $skemaList->sum('calon_berhasil_count'),
+            'totalPotensi' => $skemaList->sum(
+                fn ($s) => $s->uang_pendapatan * $s->calon_mahasiswa_count
+            ),
+            'totalTerkonfirmasi' => $skemaList->sum(
+                fn ($s) => $s->uang_pendapatan * $s->calon_berhasil_count
+            ),
+        ]);
     }
 
     public function store(Request $request)

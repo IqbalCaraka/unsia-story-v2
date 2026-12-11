@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Str;
 
 /**
@@ -26,6 +27,25 @@ class SkemaDownline extends Model
     public function downlines(): HasMany
     {
         return $this->hasMany(Downline::class);
+    }
+
+    /**
+     * Seluruh calon mahasiswa yang didata oleh downline berskema ini.
+     *
+     * Lewat relasi tembus, bukan dikumpulkan di PHP: dengan begini jumlahnya
+     * bisa dihitung basis data lewat withCount(), tanpa menarik satu pun baris
+     * calon ke memori hanya untuk dihitung.
+     */
+    public function calonMahasiswa(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            CalonMahasiswa::class,
+            Downline::class,
+            'skema_downline_id',  // kunci asing di tabel downlines
+            'downline_id',        // kunci asing di tabel calon_mahasiswa
+            'id',                 // kunci lokal di skema_downlines
+            'id',                 // kunci lokal di downlines
+        );
     }
 
     public function scopeAktif($query)
