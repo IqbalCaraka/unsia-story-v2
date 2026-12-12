@@ -268,7 +268,16 @@
             // supaya halaman tidak melempar galat kalau skrip Meta gagal
             // termuat — misalnya diblokir pemblokir iklan.
             if (typeof fbq === 'function') {
-                fbq('track', 'CompleteRegistration');
+                // Event-nya membawa identitasnya sendiri. Kolom URL di Test
+                // Events pernah melaporkan beranda padahal event ini berasal
+                // dari halaman Minta Dihubungi; dengan content_name dan
+                // source_url, asal event bisa dipastikan tanpa bergantung
+                // pada kolom yang keliru itu.
+                fbq('track', 'CompleteRegistration', {
+                    content_name: 'Minta Dihubungi',
+                    content_category: 'Lead',
+                    source_url: window.location.href
+                });
             }
         </script>
     @endif
