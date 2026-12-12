@@ -18,10 +18,27 @@ use Illuminate\Validation\Rule;
  */
 class MintaDihubungiController extends Controller
 {
-    /** Permintaan per alamat IP dalam satu jam. */
+    /** Permintaan per alamat IP dalam satu jam, kalau .env tidak menyebut lain. */
     private const MAKS_PERCOBAAN = 5;
 
     private const JENDELA_DETIK = 3600;
+
+    /**
+     * Batas permintaan per IP, dibaca dari config.
+     *
+     * Dibuat bisa diatur dari .env supaya bisa dimatikan sementara saat
+     * menguji pelacakan iklan — menguji konversi menuntut pengiriman form
+     * berkali-kali, dan batas lima per jam menghabiskannya dalam beberapa
+     * menit. Mematikannya lewat .env jauh lebih aman daripada membuang
+     * kodenya, sebab kode yang dibuang gampang lupa dikembalikan.
+     *
+     * Isi 0 untuk mematikan. Kosongkan atau hapus barisnya untuk kembali
+     * ke lima per jam.
+     */
+    private function batasPermintaan(): int
+    {
+        return (int) config('kontak.batas_minta_dihubungi', self::MAKS_PERCOBAAN);
+    }
 
     public function index()
     {
@@ -36,8 +53,9 @@ class MintaDihubungiController extends Controller
         // daftar kerja admin, jadi tanpa pembatasan satu orang bisa memenuhi
         // daftar itu dengan ratusan baris dalam hitungan menit.
         $kunci = 'minta-dihubungi:' . $request->ip();
+        $batas = $this->batasPermintaan();
 
-        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN)) {
+        if ($batas > 0 && RateLimiter::tooManyAttempts($kunci, $batas)) {
             $menit = (int) ceil(RateLimiter::availableIn($kunci) / 60);
 
             return back()->withInput()->with('error',
@@ -85,7 +103,12 @@ class MintaDihubungiController extends Controller
             ]);
         }
 
-        RateLimiter::hit($kunci, self::JENDELA_DETIK);
+        // Hitungannya hanya dicatat kalau pembatasnya menyala. Saat dimatikan,
+        // tidak ada jejak yang menumpuk dan langsung berlaku lagi begitu
+        // dinyalakan kembali.
+        if ($batas > 0) {
+            RateLimiter::hit($kunci, self::JENDELA_DETIK);
+        }
 
         CallbackRequest::create([
             'nama' => $validated['nama'],

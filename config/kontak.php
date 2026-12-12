@@ -80,4 +80,24 @@ return [
         'satu_baris' => 'Perumahan Wahana Pondok Gede, Q-1, 32, Jatisari, Jatiasih, Kota Bekasi, Jawa Barat 17426, Indonesia',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Batas Permintaan Form Minta Dihubungi
+    |--------------------------------------------------------------------------
+    |
+    | Berapa kali satu alamat IP boleh mengirim form dalam satu jam.
+    |
+    | Isi 0 di .env untuk MEMATIKANNYA sementara — berguna saat menguji
+    | pelacakan konversi iklan, yang menuntut pengiriman berkali-kali:
+    |
+    |     MINTA_DIHUBUNGI_BATAS=0
+    |
+    | Hapus baris itu dari .env untuk kembali ke lima per jam. Jangan
+    | dibiarkan 0 setelah pengujian selesai: form ini terbuka tanpa login,
+    | dan tanpa pembatas satu orang bisa memenuhi daftar kerja admin dengan
+    | ratusan baris dalam hitungan menit.
+    |
+    */
+    'batas_minta_dihubungi' => env('MINTA_DIHUBUNGI_BATAS', 5),
+
 ];
