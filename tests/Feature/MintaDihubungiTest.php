@@ -436,4 +436,55 @@ class MintaDihubungiTest extends TestCase
             'bukan nomor' => ['nama@contoh.id', null],
         ];
     }
+
+    // ---------- Konversi Meta Pixel ----------
+
+    /**
+     * Konversi hanya dihitung setelah permintaan benar-benar tersimpan.
+     *
+     * Memasang fbq('track','CompleteRegistration') saat halaman dimuat akan
+     * menghitung setiap pengunjung yang sekadar membuka halaman sebagai
+     * konversi. Angka iklannya jadi tidak bisa dipakai mengambil keputusan,
+     * dan kekeliruan itu tidak kelihatan dari layar — hanya dari laporan Meta
+     * yang angkanya kelewat bagus.
+     */
+    public function test_konversi_tidak_dihitung_saat_halaman_sekadar_dibuka(): void
+    {
+        $this->get(route('minta-dihubungi'))
+            ->assertStatus(200)
+            ->assertDontSee('CompleteRegistration');
+    }
+
+    public function test_konversi_dihitung_setelah_kiriman_berhasil(): void
+    {
+        $this->post(route('minta-dihubungi.store'), $this->data())
+            ->assertRedirect(route('minta-dihubungi'));
+
+        $this->followingRedirects()
+            ->post(route('minta-dihubungi.store'), $this->data(['telepon' => '0812 9999 8888']))
+            ->assertStatus(200)
+            ->assertSee('CompleteRegistration');
+    }
+
+    /**
+     * Kiriman yang ditolak validasi bukan konversi. Tanpa penjagaan ini,
+     * satu orang yang salah isi lalu mencoba berkali-kali akan terhitung
+     * sebagai beberapa konversi sekaligus.
+     */
+    public function test_konversi_tidak_dihitung_saat_kiriman_gagal(): void
+    {
+        $this->followingRedirects()
+            ->post(route('minta-dihubungi.store'), $this->data(['nama' => '']))
+            ->assertStatus(200)
+            ->assertDontSee('CompleteRegistration');
+    }
+
+    /** Pixel dasarnya tetap termuat di setiap halaman, seperti seharusnya. */
+    public function test_pixel_dasar_tetap_ada_di_halamannya(): void
+    {
+        $this->get(route('minta-dihubungi'))
+            ->assertStatus(200)
+            ->assertSee('fbq(', false)
+            ->assertSee("fbq('track', 'PageView')", false);
+    }
 }

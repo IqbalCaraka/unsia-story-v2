@@ -244,3 +244,32 @@
 </section>
 
 @endsection
+
+@section('scripts')
+    {{-- Konversi Meta Pixel.
+
+         Hanya dipasang pada halaman yang menampilkan pesan sukses, BUKAN pada
+         setiap kali halaman dimuat. Formulir ini mengirim lewat POST lalu
+         dialihkan kembali ke sini membawa pesan sukses di session, jadi
+         keberadaan pesan itulah penanda bahwa satu permintaan benar-benar
+         masuk ke basis data.
+
+         Memasangnya saat halaman dimuat akan menghitung setiap pengunjung
+         yang sekadar membuka halaman sebagai konversi — persis kekeliruan
+         yang dilaporkan Meta.
+
+         Data flash hanya bertahan satu permintaan, sehingga menyegarkan
+         halaman setelahnya tidak menghitung konversi kedua kali.
+
+         Dijaga MintaDihubungiTest. --}}
+    @if (session('success'))
+        <script>
+            // fbq dimuat dari partials/tracking.blade.php. Diperiksa dulu
+            // supaya halaman tidak melempar galat kalau skrip Meta gagal
+            // termuat — misalnya diblokir pemblokir iklan.
+            if (typeof fbq === 'function') {
+                fbq('track', 'CompleteRegistration');
+            }
+        </script>
+    @endif
+@endsection
