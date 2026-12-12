@@ -539,42 +539,15 @@
         <div class="row align-items-center justify-content-center">
             <div class="col-lg-10 col-md-12">
                 <div style="display:flex;gap:30px;align-items:stretch;flex-wrap:wrap;">
-                    <!-- FORM MINTA DIHUBUNGI -->
-                    <div style="flex:1;min-width:300px;background:#fff;border-radius:14px;padding:30px 35px;box-shadow:0 5px 25px rgba(0,0,0,0.08);">
-                        <h3 style="font-size:20px;font-weight:700;color:#0d1b2a;margin-bottom:5px;">Minta Dihubungi</h3>
-                        <p style="color:#888;font-size:13px;margin-bottom:20px;">Isi form di bawah, tim kami akan menghubungi kamu!</p>
-                        <form id="callbackForm">
-                            <div style="margin-bottom:12px;">
-                                <input type="text" name="nama" placeholder="Nama Lengkap" required style="width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:'Lexend',sans-serif;outline:none;transition:border 0.3s;" onfocus="this.style.borderColor='#2c7aff'" onblur="this.style.borderColor='#e0e0e0'">
-                            </div>
-                            <div style="margin-bottom:12px;">
-                                <input type="text" name="kontak" placeholder="No. WhatsApp atau Email" required style="width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:'Lexend',sans-serif;outline:none;transition:border 0.3s;" onfocus="this.style.borderColor='#2c7aff'" onblur="this.style.borderColor='#e0e0e0'">
-                            </div>
-                            <div style="display:flex;gap:10px;margin-bottom:12px;">
-                                <div style="flex:1;">
-                                    <label style="font-size:12px;color:#888;font-weight:600;display:block;margin-bottom:4px;">Tanggal dihubungi</label>
-                                    <input type="date" name="tanggal_hubungi" required style="width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:'Lexend',sans-serif;outline:none;transition:border 0.3s;" onfocus="this.style.borderColor='#2c7aff'" onblur="this.style.borderColor='#e0e0e0'">
-                                </div>
-                                <div style="flex:1;">
-                                    <label style="font-size:12px;color:#888;font-weight:600;display:block;margin-bottom:4px;">Rentang waktu</label>
-                                    <select name="waktu_hubungi" required style="width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:'Lexend',sans-serif;outline:none;background:#fff;transition:border 0.3s;" onfocus="this.style.borderColor='#2c7aff'" onblur="this.style.borderColor='#e0e0e0'">
-                                        <option value="">Pilih waktu</option>
-                                        {{-- Dari config, sama dengan halaman Minta Dihubungi dan
-                                             aturan validasinya. Sebelumnya daftar ini ditulis di
-                                             sini saja; menambah satu rentang berarti mengubahnya
-                                             di beberapa tempat, dan yang terlewat akan menawarkan
-                                             jam yang justru ditolak servernya sendiri. --}}
-                                        @foreach (config('kontak.rentang_waktu', []) as $rentang)
-                                            <option value="{{ $rentang }}">{{ $rentang }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                            <button type="submit" id="cbBtn" style="width:100%;padding:13px;background:#2c7aff;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;font-family:'Lexend',sans-serif;cursor:pointer;transition:background 0.3s;">
-                                <i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i> Kirim
-                            </button>
-                        </form>
-                        <div id="cbMsg" style="display:none;margin-top:12px;padding:10px 15px;border-radius:8px;font-size:13px;font-weight:600;"></div>
+                    <!-- AJAKAN KE HALAMAN MINTA DIHUBUNGI -->
+                    <div style="flex:1;min-width:300px;background:#fff;border-radius:14px;padding:35px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 5px 25px rgba(0,0,0,0.08);">
+                        <i class="fa-solid fa-headset" style="font-size:50px;color:#2c7aff;margin-bottom:15px;"></i>
+                        <h3 style="font-size:20px;font-weight:700;color:#0d1b2a;margin-bottom:8px;">Minta Dihubungi</h3>
+                        <p style="color:#666;font-size:14px;margin-bottom:20px;line-height:1.7;">Tinggalkan nama dan nomor kamu, lalu pilih kapan waktu yang pas untuk dihubungi. Tim kami yang menelepon.</p>
+                        <a href="{{ route('minta-dihubungi') }}" style="display:inline-flex;align-items:center;gap:10px;background:#2c7aff;color:#fff;text-decoration:none;padding:15px 35px;font-size:16px;border-radius:50px;font-weight:700;transition:opacity 0.3s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+                            <i class="fa-solid fa-paper-plane" style="font-size:18px;"></i> Isi Form Permintaan
+                        </a>
+                        <p style="color:#999;font-size:12px;margin-top:12px;">Gratis &mdash; tanpa biaya apa pun</p>
                     </div>
                     <!-- TOMBOL WA -->
                     <div style="flex:1;min-width:300px;background:linear-gradient(135deg,#0d1b2a,#1a2d4a);border-radius:14px;padding:35px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
@@ -612,55 +585,5 @@
 
 @section('scripts')
 <script>
-document.getElementById('callbackForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    var form = this;
-    var btn = document.getElementById('cbBtn');
-    var msg = document.getElementById('cbMsg');
-    var payload = {
-        nama: form.nama.value.trim(),
-        kontak: form.kontak.value.trim(),
-        tanggal_hubungi: form.tanggal_hubungi.value,
-        waktu_hubungi: form.waktu_hubungi.value
-    };
-    if (!payload.nama || !payload.kontak || !payload.tanggal_hubungi || !payload.waktu_hubungi) return;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...';
-    fetch('{{ route('api.callback') }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-        },
-        body: JSON.stringify(payload)
-    })
-    .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
-    .then(function(res) {
-        msg.style.display = 'block';
-        if (res.ok && res.data.success) {
-            msg.style.background = '#e8f5e9'; msg.style.color = '#2e7d32';
-            msg.innerHTML = '<i class="fa-solid fa-check-circle"></i> Terima kasih! Tim kami akan segera menghubungi kamu.';
-            form.reset();
-        } else {
-            msg.style.background = '#fce4ec'; msg.style.color = '#c62828';
-            msg.innerHTML = '<i class="fa-solid fa-exclamation-circle"></i> ' + (res.data.message || 'Terjadi kesalahan.');
-        }
-    })
-    .catch(function() {
-        msg.style.display = 'block'; msg.style.background = '#fce4ec'; msg.style.color = '#c62828';
-        msg.innerHTML = '<i class="fa-solid fa-exclamation-circle"></i> Gagal mengirim. Coba lagi.';
-    })
-    .finally(function() {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i> Kirim';
-    });
-});
-
-// Tanggal minimal = hari ini
-(function() {
-    var d = document.querySelector('#callbackForm input[name="tanggal_hubungi"]');
-    if (d) d.setAttribute('min', new Date().toISOString().split('T')[0]);
-})();
 </script>
 @endsection

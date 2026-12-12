@@ -295,21 +295,45 @@ class MintaDihubungiTest extends TestCase
         );
     }
 
-    // ---------- Form beranda tetap berjalan ----------
+    // ---------- Beranda mengarahkan ke sini, tidak lagi punya formnya sendiri ----------
 
     /**
-     * Halaman baru menambah jalan, bukan menggantikan yang lama. Form di
-     * beranda harus tetap ada dan tetap bisa mengirim.
+     * Beranda dulu memuat formnya sendiri. Sekarang hanya mengarahkan ke sini.
+     *
+     * Alasannya bukan teknis melainkan pengukuran: dengan dua form di dua
+     * halaman, konversi iklan terpecah dan sulit dibaca. Satu pintu masuk
+     * membuat angkanya bisa dipercaya.
      */
-    public function test_form_di_beranda_tidak_dihapus(): void
+    public function test_beranda_mengarahkan_ke_halaman_minta_dihubungi(): void
     {
         $this->get(route('home'))
             ->assertStatus(200)
-            ->assertSee('name="kontak"', false)
-            ->assertSee('name="tanggal_hubungi"', false);
+            ->assertSee('href="'.route('minta-dihubungi').'"', false);
     }
 
-    public function test_form_beranda_masih_bisa_mengirim(): void
+    public function test_beranda_tidak_lagi_memuat_formnya_sendiri(): void
+    {
+        $html = $this->get(route('home'))->assertStatus(200)->getContent();
+
+        // Kalau formnya kembali tanpa disengaja, calon mahasiswa yang
+        // mengisinya di beranda tidak akan terhitung sebagai konversi, sebab
+        // pixel hanya menyala di halaman Minta Dihubungi.
+        foreach (['callbackForm', 'name="tanggal_hubungi"', 'id="cbMsg"'] as $sisa) {
+            $this->assertStringNotContainsString($sisa, $html,
+                "Beranda masih memuat sisa form lama: {$sisa}");
+        }
+    }
+
+    /**
+     * Rute /api/callback sengaja dibiarkan hidup walau tidak ada lagi
+     * tampilan yang memakainya, supaya kiriman dari sumber luar — iklan lama,
+     * halaman pendaratan yang masih beredar — tidak mendadak gagal.
+     *
+     * Kalau kelak dipastikan tidak ada lagi yang memakainya, rute ini
+     * sebaiknya dibuang: endpoint tulis yang terbuka tapi tak terlihat dari
+     * mana pun adalah sasaran spam yang tidak pernah diperhatikan orang.
+     */
+    public function test_endpoint_lama_masih_menerima_kiriman(): void
     {
         $this->postJson(route('api.callback'), [
             'nama' => 'Siti Aminah',
@@ -319,16 +343,6 @@ class MintaDihubungiTest extends TestCase
         ])->assertStatus(201);
 
         $this->assertDatabaseHas('callback_requests', ['nama' => 'Siti Aminah']);
-    }
-
-    /** Dropdown beranda membaca daftar yang sama dengan servernya. */
-    public function test_rentang_di_beranda_mengikuti_config(): void
-    {
-        $html = $this->get(route('home'))->assertStatus(200)->getContent();
-
-        foreach (config('kontak.rentang_waktu') as $rentang) {
-            $this->assertStringContainsString('value="'.$rentang.'"', $html);
-        }
     }
 
     public function test_rentang_di_luar_daftar_ditolak_juga_di_form_beranda(): void
