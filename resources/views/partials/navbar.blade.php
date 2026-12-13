@@ -38,47 +38,78 @@
         min-width: 0;
     }
 
+    /* #nav-menu memakai d-flex, jadi <nav> di dalamnya perlu diminta
+       melebar. Tanpa ini ia selebar isinya saja, dan daftar menu tidak
+       punya sisa ruang untuk dibagi rata. */
+    #nav-menu > #main-menu {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
     #nav-cta {
         flex: 0 0 auto;
         width: auto;
+        padding-left: 18px;
         white-space: nowrap;
     }
 
-    /* Daftar menu tidak boleh pindah baris.
+    /* Daftar menu: satu baris, jaraknya diatur sendiri oleh peramban.
 
-       Kalau ia boleh membungkus, navbar diam-diam menjadi dua baris saat
-       ada menu baru dan tidak ada yang memberi tahu. Dengan nowrap,
-       kekurangan ruang terlihat langsung, dan ukuran di bawah dibuat
-       supaya ruangnya memang cukup di tiap lebar layar. */
+       Dua hal sekaligus di sini.
+
+       Pertama, nowrap. Kalau daftar ini boleh membungkus, navbar diam-diam
+       menjadi dua baris saat ada menu baru dan tidak ada yang memberi tahu.
+
+       Kedua, space-between. Jarak antarmenu tidak dipatok angka tetap,
+       melainkan sisa ruang dibagi rata oleh peramban. Angka tetap selalu
+       salah di salah satu ukuran layar: cukup longgar di layar lebar
+       berarti terlalu sesak di layar sempit, dan sebaliknya. Dengan
+       space-between, di layar lega menunya merenggang sendiri, di layar
+       sempit merapat sampai batas gap di bawah — tanpa pernah meluber. */
     #main-menu > ul {
         display: flex;
         flex-wrap: nowrap;
         align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
         margin: 0;
         padding: 0;
     }
 
     #main-menu > ul > li {
         white-space: nowrap;
-        padding: 0 5px;
+        padding: 0;
     }
 
     #main-menu > ul > li > a {
         font-size: 15px;
     }
 
+    /* Ruang untuk tanda panah dibuat dari padding, bukan margin.
+
+       Margin kanan akan terbaca sebagai jarak tambahan oleh space-between,
+       sehingga menu bertanda panah terlihat lebih renggang daripada menu
+       biasa. Padding ikut menjadi bagian lebar menunya, jadi jaraknya
+       tetap rata. */
     #navigation #main-menu > ul > li.menu-item-has-children {
-        margin-right: 14px;
+        margin-right: 0;
+        padding-right: 15px;
+    }
+
+    #navigation #main-menu > ul > li.menu-item-has-children::after {
+        right: 0;
     }
 
     /* Di bawah 1400px lebar isi halaman turun dari 1320px ke 1140px —
-       hampir 180px hilang sekaligus. Menunya ikut dirapatkan supaya tetap
-       satu baris. */
+       hampir 180px hilang sekaligus. Hurufnya ikut mengecil supaya
+       kedelapan menu tetap muat satu baris. */
     @media (max-width: 1399px) {
         #nav-logo { padding-right: 10px; }
-        #main-menu > ul > li { padding: 0 4px; }
-        #main-menu > ul > li > a { font-size: 13px; }
-        #navigation #main-menu > ul > li.menu-item-has-children { margin-right: 10px; }
+        #nav-cta { padding-left: 12px; }
+        #main-menu > ul { gap: 5px; }
+        #main-menu > ul > li > a { font-size: 14px; }
+        #navigation #main-menu > ul > li.menu-item-has-children { padding-right: 13px; }
         /* Ditulis dengan #navigation di depan agar lebih khusus daripada
            aturan .menu-sorot di bawah. Tanpa itu, aturan yang ditulis
            belakangan menang dan perapatan ini tidak berlaku — padahal
@@ -87,6 +118,24 @@
             padding-left: 10px !important;
             padding-right: 10px !important;
         }
+    }
+
+    /* Panel dropdown mengikuti panjang tulisannya.
+
+       Tema mematoknya 210px. "Tentang Kode Referral ASN/TNI/Polri" jauh
+       lebih panjang dari itu, jadi tulisannya keluar dari kotak putihnya.
+       Lebarnya kini menyesuaikan isi, dengan 210px sebagai batas bawah
+       supaya panel yang isinya pendek tidak jadi sempit. */
+    #navigation #main-menu > ul > li > ul {
+        width: auto;
+        min-width: 210px;
+        left: 0;
+    }
+
+    #navigation #main-menu > ul > li > ul li a {
+        white-space: nowrap;
+        font-size: 15px;
+        padding: 10px 24px;
     }
 
     /* Tombol Masuk di navbar.
