@@ -156,6 +156,7 @@
                                     <li><a href="{{ route('blog.index', ['kategori' => 'blog']) }}">Blog</a></li>
                                 </ul>
                             </li>
+                            <li><a href="{{ route('bantuan-pendidikan') }}">Bantuan Pendidikan</a></li>
                             <li><a href="{{ route('faq') }}">FAQ</a></li>
                             <li class="menu-sorot"><a href="{{ route('minta-dihubungi') }}">Minta Dihubungi</a></li>
                         </ul>
@@ -208,6 +209,7 @@
                             <li><a href="{{ route('blog.index', ['kategori' => 'blog']) }}">Blog</a></li>
                         </ul>
                     </li>
+                    <li><a href="{{ route('bantuan-pendidikan') }}">Bantuan Pendidikan</a></li>
                     <li><a href="{{ route('faq') }}">FAQ</a></li>
                     <li class="menu-sorot"><a href="{{ route('minta-dihubungi') }}">Minta Dihubungi</a></li>
                     @guest

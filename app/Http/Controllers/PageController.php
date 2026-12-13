@@ -34,6 +34,24 @@ class PageController extends Controller
         return view('pages.referral-tubel');
     }
 
+    /**
+     * Halaman program Bantuan Pendidikan — UNSIA Story Support.
+     *
+     * Seluruh isinya dibaca dari config/bantuan.php, yang disalin dari berkas
+     * FAQ final milik pemilik situs. Dengan begitu jawaban di halaman ini dan
+     * jawaban yang diberikan tim lewat WhatsApp berasal dari satu sumber, dan
+     * tidak bisa menyimpang diam-diam.
+     */
+    public function bantuanPendidikan()
+    {
+        $faq = collect(config('bantuan.faq', []))->groupBy('kelompok');
+
+        return view('pages.bantuan-pendidikan', [
+            'program' => config('bantuan'),
+            'faqPerKelompok' => $faq,
+        ]);
+    }
+
     public function faq()
     {
         return view('pages.faq');

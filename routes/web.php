@@ -39,6 +39,7 @@ Route::get('/', [PageController::class, 'index'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/tentang-kode-referral', [PageController::class, 'referral'])->name('referral');
 Route::get('/kode-referral-unsia-tubel', [PageController::class, 'referralTubel'])->name('referral.tubel');
+Route::get('/bantuan-pendidikan', [PageController::class, 'bantuanPendidikan'])->name('bantuan-pendidikan');
 Route::get('/faq', [PageController::class, 'faq'])->name('faq');
 Route::get('/kebijakan-privasi', [PageController::class, 'kebijakanPrivasi'])->name('kebijakan-privasi');
 

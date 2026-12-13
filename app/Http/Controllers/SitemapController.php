@@ -24,6 +24,7 @@ class SitemapController extends Controller
             // pencarian "kode referral unsia".
             ['url' => url('/tentang-kode-referral'), 'priority' => '0.9'],
             ['url' => url('/kode-referral-unsia-tubel'), 'priority' => '0.9'],
+            ['url' => url('/bantuan-pendidikan'), 'priority' => '0.8'],
 
             ['url' => url('/kebijakan-privasi'), 'priority' => '0.3'],
             // Dua alamat /bantuan-pendanaan dibuang dari sini.
