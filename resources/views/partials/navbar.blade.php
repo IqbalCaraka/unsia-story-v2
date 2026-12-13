@@ -20,17 +20,97 @@
         height: auto;
     }
 
-    /* Tombol Masuk di navbar. Dibuat outline supaya tidak bersaing
-       dengan tombol Daftar yang merupakan aksi utama. */
+    /* Lebar tiga kolom navbar.
+
+       Dulu dipatok persen — logo 12%, menu 69%, tombol 19%. Patokan itu
+       tidak tahu berapa lebar yang sebenarnya dibutuhkan menu, jadi begitu
+       satu menu ditambahkan, daftarnya meluber ke baris kedua.
+       Sekarang logo dan tombol memakai lebar seperlunya, dan menu
+       mengambil sisanya. */
+    #nav-logo {
+        flex: 0 0 auto;
+        width: auto;
+        padding-right: 14px;
+    }
+
+    #nav-menu {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    #nav-cta {
+        flex: 0 0 auto;
+        width: auto;
+        white-space: nowrap;
+    }
+
+    /* Daftar menu tidak boleh pindah baris.
+
+       Kalau ia boleh membungkus, navbar diam-diam menjadi dua baris saat
+       ada menu baru dan tidak ada yang memberi tahu. Dengan nowrap,
+       kekurangan ruang terlihat langsung, dan ukuran di bawah dibuat
+       supaya ruangnya memang cukup di tiap lebar layar. */
+    #main-menu > ul {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+    }
+
+    #main-menu > ul > li {
+        white-space: nowrap;
+        padding: 0 5px;
+    }
+
+    #main-menu > ul > li > a {
+        font-size: 15px;
+    }
+
+    #navigation #main-menu > ul > li.menu-item-has-children {
+        margin-right: 14px;
+    }
+
+    /* Di bawah 1400px lebar isi halaman turun dari 1320px ke 1140px —
+       hampir 180px hilang sekaligus. Menunya ikut dirapatkan supaya tetap
+       satu baris. */
+    @media (max-width: 1399px) {
+        #nav-logo { padding-right: 10px; }
+        #main-menu > ul > li { padding: 0 4px; }
+        #main-menu > ul > li > a { font-size: 13px; }
+        #navigation #main-menu > ul > li.menu-item-has-children { margin-right: 10px; }
+        /* Ditulis dengan #navigation di depan agar lebih khusus daripada
+           aturan .menu-sorot di bawah. Tanpa itu, aturan yang ditulis
+           belakangan menang dan perapatan ini tidak berlaku — padahal
+           keduanya sama-sama !important. */
+        #navigation #main-menu .menu-sorot > a {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+    }
+
+    /* Tombol Masuk di navbar.
+
+       Hanya ikon, tanpa tulisan. Tulisan "Masuk" memakan sekitar 70px —
+       ruang yang lebih berguna untuk menu. Judulnya tetap ada lewat title
+       dan aria-label, jadi tetap terbaca pembaca layar dan muncul sebagai
+       tooltip saat kursor berhenti di atasnya.
+
+       Dibuat outline supaya tidak bersaing dengan tombol Daftar yang
+       merupakan aksi utama. */
     .call_to_action .nav_masuk {
-        display: inline-block;
-        margin-right: 10px;
-        padding: 8px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        margin-right: 8px;
+        padding: 0;
         border: 1px solid #0d1b2a;
-        border-radius: 6px;
+        border-radius: 8px;
         color: #0d1b2a;
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 16px;
+        line-height: 1;
         text-decoration: none;
         vertical-align: middle;
         transition: background-color .2s ease, color .2s ease;
@@ -40,10 +120,6 @@
     .call_to_action .nav_masuk:focus {
         background-color: #0d1b2a;
         color: #f0c040;
-    }
-
-    @media (max-width: 1399px) {
-        .call_to_action .nav_masuk { display: none; }
     }
 
     /* Menu "Minta Dihubungi" diberi blok warna sendiri.
@@ -115,12 +191,12 @@
     <div id="navigation" class="navbar-light bg-faded site-navigation">
         <div class="container">
             <div class="row">
-                <div id="nav-logo" style="width:12%;flex-shrink:0;padding-right:10px;" class="align-self-center">
+                <div id="nav-logo" class="align-self-center">
                     <div class="site-logo">
                         <a href="{{ route('home') }}"><img src="{{ asset('assets/images/logo-unsia-horizontal.jpg') }}" alt="UNSIA Story" width="400" height="167"></a>
                     </div>
                 </div>
-                <div id="nav-menu" style="width:69%;flex-grow:1;" class="d-flex">
+                <div id="nav-menu" class="d-flex">
                     <nav id="main-menu">
                         <ul>
                             <li><a href="{{ route('home') }}">Beranda</a></li>
@@ -162,17 +238,18 @@
                         </ul>
                     </nav>
                 </div>
-                <div id="nav-cta" style="width:19%;flex-shrink:0;white-space:nowrap;" class="d-none d-xl-block text-end align-self-center">
+                <div id="nav-cta" class="d-none d-xl-block text-end align-self-center">
                     <div class="call_to_action">
                         @guest
-                            <a class="nav_masuk" href="{{ route('login') }}">
-                                <i class="fa-solid fa-right-to-bracket"></i> Masuk
+                            <a class="nav_masuk" href="{{ route('login') }}" title="Masuk" aria-label="Masuk">
+                                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                             </a>
                         @else
+                            @php($tujuanAkun = auth()->user()->isPengelola() ? 'Dashboard' : 'Akun Saya')
                             <a class="nav_masuk"
-                               href="{{ auth()->user()->isPengelola() ? route('admin.dashboard') : route('profil.edit') }}">
-                                <i class="fa-solid fa-user-circle"></i>
-                                {{ auth()->user()->isPengelola() ? 'Dashboard' : 'Akun Saya' }}
+                               href="{{ auth()->user()->isPengelola() ? route('admin.dashboard') : route('profil.edit') }}"
+                               title="{{ $tujuanAkun }}" aria-label="{{ $tujuanAkun }}">
+                                <i class="fa-solid fa-user-circle" aria-hidden="true"></i>
                             </a>
                         @endguest
                         <a class="btn_two" href="https://pmb.unsia.ac.id" target="_blank">Daftar <i class="fa-solid fa-arrow-right"></i></a>
