@@ -49,6 +49,158 @@
     </div>
 </div>
 
+{{-- Perjalanan mahasiswa sampai mengajukan.
+
+     Daftar di bawah hanya memperlihatkan yang sudah mengajukan. Yang tidak
+     terjawab dari sana justru yang paling berguna: dari seluruh mahasiswa,
+     berapa yang akunnya benar-benar dipakai, dan dari yang dipakai itu
+     berapa yang belum mengajukan — merekalah yang masih bisa dikejar.
+
+     Tiap persentase ditulis lengkap dengan pembaginya. Persentase tanpa
+     pembagi adalah cara paling gampang membuat angka terbaca keliru:
+     "40%" dari seluruh mahasiswa dan "40%" dari yang pernah masuk
+     berarti dua hal yang sangat berbeda. --}}
+@php
+    $persen = fn ($bagian, $dari) => $dari > 0 ? round($bagian / $dari * 100) : 0;
+@endphp
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <h6 class="fw-bold mb-0">
+                <i class="fas fa-chart-simple me-2 text-muted"></i>Jangkauan &amp; Hasil
+            </h6>
+            <span class="text-muted small">
+                {{ $periode
+                    ? 'Periode ' . ($periodeList->firstWhere('id', (int) $periode)?->label ?? '—')
+                    : 'Semua periode' }}
+            </span>
+        </div>
+
+        <div class="row g-4">
+            {{-- Sisi kiri: dari mahasiswa ke pengaju --}}
+            <div class="col-12 col-lg-6">
+                <div class="text-muted small text-uppercase fw-semibold mb-3"
+                     style="letter-spacing:.04em;">Perjalanan mahasiswa</div>
+
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="small">Total mahasiswa</span>
+                    <span class="fw-bold">{{ number_format($corong['total_mahasiswa'], 0, ',', '.') }}</span>
+                </div>
+                <div class="progress mb-3" style="height:6px;">
+                    <div class="progress-bar bg-secondary" style="width:100%"></div>
+                </div>
+
+                @php($pLogin = $persen($corong['pernah_login'], $corong['total_mahasiswa']))
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="small">Pernah masuk ke akunnya</span>
+                    <span class="fw-bold">
+                        {{ number_format($corong['pernah_login'], 0, ',', '.') }}
+                        <span class="text-muted fw-normal">({{ $pLogin }}%)</span>
+                    </span>
+                </div>
+                <div class="progress mb-1" style="height:6px;">
+                    <div class="progress-bar bg-primary" style="width:{{ $pLogin }}%"></div>
+                </div>
+                <div class="text-muted mb-3" style="font-size:.75rem;">
+                    dari {{ number_format($corong['total_mahasiswa'], 0, ',', '.') }} mahasiswa &middot;
+                    {{ number_format($corong['belum_login'], 0, ',', '.') }} belum pernah masuk
+                </div>
+
+                @php($pAjukan = $persen($corong['login_dan_mengajukan'], $corong['pernah_login']))
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="small">Sudah masuk <strong>dan</strong> mengajukan</span>
+                    <span class="fw-bold text-success">
+                        {{ number_format($corong['login_dan_mengajukan'], 0, ',', '.') }}
+                        <span class="text-muted fw-normal">({{ $pAjukan }}%)</span>
+                    </span>
+                </div>
+                <div class="progress mb-1" style="height:6px;">
+                    <div class="progress-bar bg-success" style="width:{{ $pAjukan }}%"></div>
+                </div>
+                <div class="text-muted mb-3" style="font-size:.75rem;">
+                    dari {{ number_format($corong['pernah_login'], 0, ',', '.') }} yang pernah masuk
+                </div>
+
+                @php($pBelum = $persen($corong['login_belum_mengajukan'], $corong['pernah_login']))
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="small">Sudah masuk, <strong>belum</strong> mengajukan</span>
+                    <span class="fw-bold text-warning">
+                        {{ number_format($corong['login_belum_mengajukan'], 0, ',', '.') }}
+                        <span class="text-muted fw-normal">({{ $pBelum }}%)</span>
+                    </span>
+                </div>
+                <div class="progress mb-1" style="height:6px;">
+                    <div class="progress-bar bg-warning" style="width:{{ $pBelum }}%"></div>
+                </div>
+                <div class="text-muted" style="font-size:.75rem;">
+                    dari {{ number_format($corong['pernah_login'], 0, ',', '.') }} yang pernah masuk —
+                    merekalah yang paling mungkin diajak mengajukan
+                </div>
+            </div>
+
+            {{-- Sisi kanan: hasil dari pengajuan yang masuk --}}
+            <div class="col-12 col-lg-6">
+                <div class="text-muted small text-uppercase fw-semibold mb-3"
+                     style="letter-spacing:.04em;">Hasil pengajuan</div>
+
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="small">Pengajuan masuk</span>
+                    <span class="fw-bold">{{ number_format($corong['pengajuan_total'], 0, ',', '.') }}</span>
+                </div>
+                <div class="text-muted mb-3" style="font-size:.75rem;">
+                    dari {{ number_format($corong['mengajukan'], 0, ',', '.') }} mahasiswa —
+                    satu orang bisa mengajukan lebih dari sekali
+                </div>
+
+                @foreach ([
+                    ['Sudah dibayar', $corong['pengajuan_dibayar'], 'success'],
+                    ['Siap dibayar', $corong['pengajuan_siap_bayar'], 'info'],
+                    ['Menunggu diperiksa', $corong['pengajuan_menunggu'], 'secondary'],
+                    ['Ditolak', $corong['pengajuan_ditolak'], 'danger'],
+                ] as [$label, $nilai, $warna])
+                    @php($p = $persen($nilai, $corong['pengajuan_total']))
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <span class="small">{{ $label }}</span>
+                        <span class="fw-bold text-{{ $warna }}">
+                            {{ number_format($nilai, 0, ',', '.') }}
+                            <span class="text-muted fw-normal">({{ $p }}%)</span>
+                        </span>
+                    </div>
+                    <div class="progress mb-3" style="height:6px;">
+                        <div class="progress-bar bg-{{ $warna }}" style="width:{{ $p }}%"></div>
+                    </div>
+                @endforeach
+
+                <div class="text-muted" style="font-size:.75rem;">
+                    Keempatnya dihitung dari {{ number_format($corong['pengajuan_total'], 0, ',', '.') }}
+                    pengajuan yang masuk.
+                </div>
+            </div>
+        </div>
+
+        {{-- Hanya muncul kalau selisihnya benar-benar ada. Pengajuan hanya bisa
+             dibuat dari dalam akun, jadi secara alur angka ini mustahil — kecuali
+             untuk pengajuan dari sebelum penanda waktu masuk dipasang. Disebutkan
+             supaya selisihnya tidak terbaca sebagai salah hitung. --}}
+        @if ($corong['mengajukan_tanpa_tanda_login'] > 0)
+            <div class="alert alert-light border mt-3 mb-0 small">
+                <i class="fas fa-circle-info me-1 text-muted"></i>
+                {{ number_format($corong['mengajukan_tanpa_tanda_login'], 0, ',', '.') }}
+                mahasiswa sudah mengajukan tetapi tidak bertanda pernah masuk. Mereka masuk
+                sebelum waktu login mulai dicatat, jadi penandanya kosong — bukan berarti
+                pengajuannya tidak sah.
+            </div>
+        @endif
+
+        <div class="text-muted mt-3" style="font-size:.75rem;">
+            <i class="fas fa-circle-info me-1"></i>
+            Angka di kartu ini mengikuti pilihan <strong>periode</strong>, tetapi tidak mengikuti
+            kotak pencarian — angka menyeluruh tentang satu orang tidak ada artinya.
+        </div>
+    </div>
+</div>
+
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <ul class="nav nav-pills nav-geser">
         @foreach (['menunggu' => 'Menunggu', 'diverifikasi' => 'Siap Dibayar', 'dibayar' => 'Dibayar', 'ditolak' => 'Ditolak'] as $nilai => $label)

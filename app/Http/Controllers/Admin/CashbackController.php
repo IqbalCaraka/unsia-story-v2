@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LogCashback;
 use App\Models\PengajuanCashback;
 use App\Models\TahunAjar;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -53,7 +54,72 @@ class CashbackController extends Controller
             ],
             'totalDibayar' => (float) $dasar()->where('status', 'dibayar')->sum('jumlah'),
             'totalTerutang' => (float) $dasar()->whereIn('status', ['menunggu', 'diverifikasi'])->sum('jumlah'),
+            'corong' => $this->corong($periode ? (int) $periode : null),
         ]);
+    }
+
+    /**
+     * Perjalanan mahasiswa sampai mengajukan cashback, dan hasil pengajuannya.
+     *
+     * Daftar di halaman ini hanya memperlihatkan yang sudah mengajukan.
+     * Pertanyaan yang tidak terjawab dari sana justru yang paling berguna:
+     * dari seluruh mahasiswa, berapa yang akunnya benar-benar dipakai, dan
+     * dari yang dipakai itu berapa yang belum mengajukan — merekalah yang
+     * masih bisa dikejar.
+     *
+     * Mengikuti pilihan PERIODE, tetapi tidak mengikuti kotak pencarian.
+     * Pencarian menyaring satu orang, dan angka menyeluruh tentang satu orang
+     * tidak ada artinya.
+     */
+    private function corong(?int $periode): array
+    {
+        $mahasiswa = fn () => User::query()->where('role', 'mahasiswa');
+
+        // Penyaring periode dipakai di dalam whereHas, bukan di luar: yang
+        // dibatasi periodenya adalah pengajuannya, bukan mahasiswanya.
+        $padaPeriode = fn ($q) => $q->when($periode, fn ($p) => $p->where('tahun_ajar_id', $periode));
+
+        $total = $mahasiswa()->count();
+        $pernahLogin = $mahasiswa()->whereNotNull('terakhir_login_pada')->count();
+        $mengajukan = $mahasiswa()->whereHas('pengajuanCashback', $padaPeriode)->count();
+
+        $loginDanMengajukan = $mahasiswa()
+            ->whereNotNull('terakhir_login_pada')
+            ->whereHas('pengajuanCashback', $padaPeriode)
+            ->count();
+
+        $loginBelumMengajukan = $mahasiswa()
+            ->whereNotNull('terakhir_login_pada')
+            ->whereDoesntHave('pengajuanCashback', $padaPeriode)
+            ->count();
+
+        $pengajuan = fn () => PengajuanCashback::query()
+            ->when($periode, fn ($q) => $q->where('tahun_ajar_id', $periode));
+
+        $pengajuanTotal = $pengajuan()->count();
+
+        return [
+            'total_mahasiswa' => $total,
+            'pernah_login' => $pernahLogin,
+            'belum_login' => $total - $pernahLogin,
+            'mengajukan' => $mengajukan,
+            'login_dan_mengajukan' => $loginDanMengajukan,
+            'login_belum_mengajukan' => $loginBelumMengajukan,
+
+            // Mahasiswa yang punya pengajuan tetapi tidak bertanda pernah
+            // masuk. Mustahil secara alur — mengajukan hanya bisa dari dalam
+            // akun — jadi ini pasti pengajuan dari sebelum penanda waktu masuk
+            // dipasang pada 27 November 2026. Dimunculkan supaya selisih antara
+            // "mengajukan" dan "login & mengajukan" tidak terbaca sebagai
+            // kesalahan hitung.
+            'mengajukan_tanpa_tanda_login' => $mengajukan - $loginDanMengajukan,
+
+            'pengajuan_total' => $pengajuanTotal,
+            'pengajuan_dibayar' => $pengajuan()->where('status', 'dibayar')->count(),
+            'pengajuan_siap_bayar' => $pengajuan()->where('status', 'diverifikasi')->count(),
+            'pengajuan_menunggu' => $pengajuan()->where('status', 'menunggu')->count(),
+            'pengajuan_ditolak' => $pengajuan()->where('status', 'ditolak')->count(),
+        ];
     }
 
     /**
