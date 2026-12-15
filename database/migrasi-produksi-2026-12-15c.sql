@@ -95,25 +95,41 @@ DEALLOCATE PREPARE jalankan;
 --   c. hasil di luar 11-15 digit dianggap bukan nomor -> NULL
 --
 -- REGEXP_REPLACE tersedia sejak MySQL 8.0; server ini memakai MySQL 8.4.
+--
+-- DIKERJAKAN BERTAHAP, TIGA PERINTAH, BUKAN SATU.
+--
+-- Versi sebelumnya menyusunnya bertingkat supaya hasil REGEXP_REPLACE tidak
+-- perlu ditulis berkali-kali. Itu tidak sah: tabel turunan - subquery di
+-- dalam FROM - TIDAK BOLEH menyebut kolom dari UPDATE di luarnya, dan MySQL
+-- menolaknya dengan "Unknown column 'callback_requests.kontak' in 'field
+-- list'".
+--
+-- Tiga perintah di bawah ini memakai kolom tujuannya sendiri sebagai tempat
+-- singgah, jadi tidak ada tingkatan sama sekali. Tetap aman dijalankan
+-- ulang: perintah (a) selalu menghitung ulang dari kolom `kontak`.
 -- ---------------------------------------------------------------------
+
+-- (a) Ambil angkanya saja. LEFT(...,20) menjaga agar isian lama yang
+--     kepanjangan tidak menolak masuk ke kolom VARCHAR(20) - nilai sepanjang
+--     itu toh akan dibuang di langkah (c) karena bukan nomor mana pun.
 UPDATE `callback_requests`
-SET `kontak_normal` = (
-    SELECT CASE
-        WHEN CHAR_LENGTH(x.angka62) BETWEEN 11 AND 15 THEN x.angka62
-        ELSE NULL
-    END
-    FROM (
-        SELECT CASE
-            WHEN d.angka = ''            THEN ''
-            WHEN d.angka LIKE '0%'       THEN CONCAT('62', SUBSTRING(d.angka, 2))
-            WHEN d.angka LIKE '62%'      THEN d.angka
-            ELSE CONCAT('62', d.angka)
-        END AS angka62
-        FROM (
-            SELECT REGEXP_REPLACE(COALESCE(`callback_requests`.`kontak`, ''), '[^0-9]', '') AS angka
-        ) AS d
-    ) AS x
-);
+SET `kontak_normal` = LEFT(REGEXP_REPLACE(COALESCE(`kontak`, ''), '[^0-9]', ''), 20);
+
+-- (b) Samakan awalannya menjadi 62.
+UPDATE `callback_requests`
+SET `kontak_normal` = CASE
+    WHEN `kontak_normal` = ''         THEN NULL
+    WHEN `kontak_normal` LIKE '0%'    THEN CONCAT('62', SUBSTRING(`kontak_normal`, 2))
+    WHEN `kontak_normal` LIKE '62%'   THEN `kontak_normal`
+    ELSE CONCAT('62', `kontak_normal`)
+END;
+
+-- (c) Buang yang panjangnya mustahil: 62 + 9 digit terpendek,
+--     62 + 13 digit terpanjang.
+UPDATE `callback_requests`
+SET `kontak_normal` = NULL
+WHERE `kontak_normal` IS NOT NULL
+  AND CHAR_LENGTH(`kontak_normal`) NOT BETWEEN 11 AND 15;
 
 -- Emailnya. Baris lama bisa menyimpan email di kolom `kontak`, bukan di
 -- kolom `email`: form di beranda dulu menerima nomor MAUPUN email di satu
@@ -151,7 +167,9 @@ WHERE NOT EXISTS (
 -- =====================================================================
 
 -- 4a. Harus muncul dua baris: kontak_normal dan email_normal.
-SHOW COLUMNS FROM `callback_requests` LIKE '%_normal';
+--     Polanya ditulis '%normal', bukan '%_normal': di dalam LIKE, garis
+--     bawah berarti "satu huruf apa saja", bukan garis bawah itu sendiri.
+SHOW COLUMNS FROM `callback_requests` LIKE '%normal';
 
 -- 4b. Lihat hasil pembakuannya. Kolom kontak_normal harus berisi angka
 --     berawalan 62 untuk setiap baris yang nomornya memang benar; yang
