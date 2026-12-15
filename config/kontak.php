@@ -72,12 +72,11 @@ return [
     // 'satu_baris' saat harus memadat dalam satu kalimat (footer, disclaimer).
     'alamat' => [
         'baris' => [
-            'Perumahan Wahana Pondok Gede, Q-1, 32',
-            'Jatisari, Jatiasih',
-            'Kota Bekasi, Jawa Barat 17426',
-            'Indonesia',
+            'PERUM WAHANA PONDOK GEDE BLOK Q. 1 NO. 32',
+            'Desa/Kelurahan Jatisari, Kecamatan Jatiasih',
+            'Kota Bekasi, Provinsi Jawa Barat',
         ],
-        'satu_baris' => 'Perumahan Wahana Pondok Gede, Q-1, 32, Jatisari, Jatiasih, Kota Bekasi, Jawa Barat 17426, Indonesia',
+        'satu_baris' => 'PERUM WAHANA PONDOK GEDE BLOK Q. 1 NO. 32, Desa/Kelurahan Jatisari, Kecamatan Jatiasih, Kota Bekasi, Provinsi Jawa Barat',
     ],
 
     /*
