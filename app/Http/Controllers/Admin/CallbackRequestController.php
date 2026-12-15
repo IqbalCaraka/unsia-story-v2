@@ -5,14 +5,217 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CallbackRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class CallbackRequestController extends Controller
 {
-    public function index()
-    {
-        $callbacks = CallbackRequest::latest()->paginate(15);
+    /** Pilihan rentang siap pakai, dalam jumlah hari ke belakang. */
+    public const RENTANG = [
+        '30' => '30 hari',
+        '90' => '90 hari',
+        '365' => '12 bulan',
+        'semua' => 'Semua',
+    ];
 
-        return view('admin.callback.index', compact('callbacks'));
+    public function index(Request $request)
+    {
+        [$dari, $sampai] = $this->batasWaktu($request);
+
+        // Satu penyaringan dipakai ulang untuk daftar, ringkasan, dan kedua
+        // grafik — supaya semuanya bicara tentang potongan waktu yang sama.
+        // Grafik yang memakai potongan berbeda dari daftar di bawahnya adalah
+        // cara paling halus membuat orang salah simpulan.
+        $dasar = fn () => CallbackRequest::query()
+            ->when($dari, fn ($q) => $q->where('created_at', '>=', $dari))
+            ->when($sampai, fn ($q) => $q->where('created_at', '<=', $sampai));
+
+        $callbacks = $dasar()->latest()->paginate(15)->withQueryString();
+
+        return view('admin.callback.index', [
+            'callbacks' => $callbacks,
+            'rentang' => $request->input('rentang', 'semua'),
+            'dari' => $request->input('dari'),
+            'sampai' => $request->input('sampai'),
+            'ringkasan' => $this->ringkasan($dasar()),
+            'bulanan' => $this->bulanan($dasar(), $dari, $sampai),
+            'perWaktu' => $this->perWaktu($dasar()),
+        ]);
+    }
+
+    /** Zona waktu pembacanya. Waktu di basis data tersimpan dalam UTC. */
+    private function zona(): string
+    {
+        return config('waktu.zona', 'Asia/Jakarta');
+    }
+
+    /**
+     * Batas bawah dan atas waktu, dari pilihan siap pakai atau tanggal sendiri.
+     *
+     * Tanggal yang diisi sendiri menang atas pilihan siap pakai: kalau orang
+     * repot mengetik tanggal, itulah yang ia maksud.
+     *
+     * TANGGALNYA DIBACA SEBAGAI WIB, LALU DIUBAH KE UTC.
+     *
+     * Admin yang mengetik "1 Desember" maksudnya pukul 00:00 WIB, bukan 00:00
+     * UTC — dan keduanya berjarak tujuh jam. Tanpa penerjemahan ini,
+     * menyaring sejak 1 Desember ikut menyeret permintaan yang masuk pada
+     * sore 30 November, dan tidak ada yang kelihatan salah di layar.
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    private function batasWaktu(Request $request): array
+    {
+        $zona = $this->zona();
+
+        if ($request->filled('dari') || $request->filled('sampai')) {
+            return [
+                $request->filled('dari')
+                    ? Carbon::parse($request->dari, $zona)->startOfDay()->utc()
+                    : null,
+                // endOfDay, bukan tengah malam. Tanpa itu, menyaring "sampai
+                // hari ini" justru membuang permintaan hari ini sendiri —
+                // kesalahan yang diam-diam menyembunyikan data terbaru.
+                $request->filled('sampai')
+                    ? Carbon::parse($request->sampai, $zona)->endOfDay()->utc()
+                    : null,
+            ];
+        }
+
+        $rentang = $request->input('rentang', 'semua');
+
+        if (! array_key_exists($rentang, self::RENTANG) || $rentang === 'semua') {
+            return [null, null];
+        }
+
+        return [
+            Carbon::now($zona)->subDays((int) $rentang)->startOfDay()->utc(),
+            Carbon::now($zona)->endOfDay()->utc(),
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     */
+    private function ringkasan($query): array
+    {
+        $perStatus = $query->selectRaw('status, COUNT(*) AS n')
+            ->groupBy('status')->pluck('n', 'status');
+
+        $sudah = (int) ($perStatus['contacted'] ?? 0);
+        $belum = (int) ($perStatus['pending'] ?? 0);
+        $total = $sudah + $belum;
+
+        return [
+            'total' => $total,
+            'sudah' => $sudah,
+            'belum' => $belum,
+            'persen_sudah' => $total > 0 ? (int) round($sudah / $total * 100) : 0,
+        ];
+    }
+
+    /**
+     * Jumlah permintaan per bulan, dipecah menurut sudah atau belum dihubungi.
+     *
+     * Pengelompokan bulannya dikerjakan di PHP, bukan di SQL. Alasannya satu:
+     * memotong tanggal menjadi "tahun-bulan" ditulis berbeda di tiap mesin
+     * basis data — DATE_FORMAT di MySQL, strftime di SQLite. Bercabang menurut
+     * mesin berarti jalur MySQL tidak pernah ikut diuji, sebab tesnya berjalan
+     * di SQLite. Dengan dikerjakan di PHP, yang diuji persis yang berjalan di
+     * server. Volume halaman ini kecil — satu formulir prospek, bukan catatan
+     * transaksi — jadi harganya tidak terasa. Kalau suatu saat barisnya sampai
+     * puluhan ribu, barulah ini perlu dipindah ke SQL.
+     *
+     * Bulan kosong tetap dimunculkan. Melompati bulan tanpa data membuat jeda
+     * sepi terbaca seolah tidak pernah ada, padahal justru itu yang perlu
+     * dilihat.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     */
+    private function bulanan($query, ?Carbon $dari, ?Carbon $sampai): array
+    {
+        $zona = $this->zona();
+        $lokal = config('waktu.lokal', 'id');
+
+        $baris = $query->get(['created_at', 'status']);
+
+        $terkumpul = [];
+        foreach ($baris as $b) {
+            // Diubah ke WIB dulu. Permintaan yang masuk pukul 02:00 WIB
+            // tanggal 1 Desember tersimpan sebagai 19:00 UTC 30 November —
+            // dikelompokkan apa adanya, ia jatuh ke bulan yang salah.
+            $kunci = $b->created_at->copy()->timezone($zona)->format('Y-m');
+            $terkumpul[$kunci] ??= ['sudah' => 0, 'belum' => 0];
+            $terkumpul[$kunci][$b->status === 'contacted' ? 'sudah' : 'belum']++;
+        }
+
+        if ($terkumpul === [] && ($dari === null || $sampai === null)) {
+            return [];
+        }
+
+        $kunci = array_keys($terkumpul);
+        sort($kunci);
+
+        $mulai = $dari
+            ? $dari->copy()->timezone($zona)->startOfMonth()
+            : Carbon::createFromFormat('Y-m-d H:i:s', reset($kunci) . '-01 00:00:00', $zona)->startOfMonth();
+
+        $akhir = $sampai
+            ? $sampai->copy()->timezone($zona)->startOfMonth()
+            : Carbon::createFromFormat('Y-m-d H:i:s', end($kunci) . '-01 00:00:00', $zona)->startOfMonth();
+
+        $hasil = [];
+        for ($bulan = $mulai->copy(); $bulan->lte($akhir); $bulan->addMonth()) {
+            $k = $bulan->format('Y-m');
+            $sudah = $terkumpul[$k]['sudah'] ?? 0;
+            $belum = $terkumpul[$k]['belum'] ?? 0;
+
+            $hasil[] = [
+                'kunci' => $k,
+                // translatedFormat, bukan format: format() selalu memulangkan
+                // nama bulan dalam bahasa Inggris, sehingga "Des" tertulis
+                // "Dec" di tengah panel yang seluruhnya berbahasa Indonesia.
+                'label' => $bulan->locale($lokal)->translatedFormat('M'),
+                'tahun' => $bulan->format('Y'),
+                'label_penuh' => $bulan->locale($lokal)->translatedFormat('F Y'),
+                'sudah' => $sudah,
+                'belum' => $belum,
+                'total' => $sudah + $belum,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Sebaran rentang waktu yang dipilih pemohon.
+     *
+     * Daftarnya diambil dari config, bukan dari data. Rentang yang belum
+     * pernah dipilih siapa pun tetap muncul dengan nilai nol — dan justru itu
+     * temuannya: jam yang tidak pernah diminta sama berartinya dengan jam yang
+     * paling ramai.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     */
+    private function perWaktu($query): array
+    {
+        $terkumpul = $query->selectRaw('waktu_hubungi, COUNT(*) AS n')
+            ->groupBy('waktu_hubungi')->pluck('n', 'waktu_hubungi');
+
+        $hasil = [];
+        foreach (config('kontak.rentang_waktu', []) as $rentang) {
+            $hasil[] = ['label' => $rentang, 'jumlah' => (int) ($terkumpul[$rentang] ?? 0)];
+        }
+
+        // Nilai di luar daftar config — misalnya dari pilihan lama yang sudah
+        // dibuang. Dimunculkan, bukan dibuang diam-diam, supaya jumlah di
+        // grafik ini selalu sama dengan jumlah di kartu ringkasan.
+        foreach ($terkumpul as $label => $n) {
+            if ($label !== null && ! in_array($label, config('kontak.rentang_waktu', []), true)) {
+                $hasil[] = ['label' => $label, 'jumlah' => (int) $n];
+            }
+        }
+
+        return $hasil;
     }
 
     public function markContacted(string $id)
@@ -37,7 +240,8 @@ class CallbackRequestController extends Controller
         $callback = CallbackRequest::findOrFail($id);
         $callback->update(['status' => $status]);
 
-        return redirect()->route('admin.callback.index')->with('success', $pesan);
+        return redirect()->route('admin.callback.index', $this->penyaringAktif())
+            ->with('success', $pesan);
     }
 
     public function destroy(string $id)
@@ -45,7 +249,23 @@ class CallbackRequestController extends Controller
         $callback = CallbackRequest::findOrFail($id);
         $callback->delete();
 
-        return redirect()->route('admin.callback.index')
+        return redirect()->route('admin.callback.index', $this->penyaringAktif())
             ->with('success', 'Permintaan callback berhasil dihapus.');
+    }
+
+    /**
+     * Penyaring yang sedang dipakai, untuk dibawa kembali setelah suatu
+     * tombol ditekan.
+     *
+     * Tanpa ini, menandai satu permintaan membuang penyaring dan halamannya —
+     * admin yang sedang menelusuri bulan tertentu terlempar ke halaman satu
+     * tanpa penyaring, lalu harus mengatur ulang tiap kali menekan satu tombol.
+     *
+     * array_filter membuang yang kosong, sehingga saat tidak ada penyaring
+     * aktif alamat tujuannya tetap polos seperti sebelumnya.
+     */
+    private function penyaringAktif(): array
+    {
+        return array_filter(request()->only(['rentang', 'dari', 'sampai', 'page']));
     }
 }

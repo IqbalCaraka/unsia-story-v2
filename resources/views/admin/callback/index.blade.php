@@ -5,9 +5,11 @@
 
 @section('content')
 
-<div class="mb-4">
+<div class="mb-3">
     <p class="text-muted mb-0">Daftar permintaan untuk dihubungi dari pengunjung website</p>
 </div>
+
+@include('admin.callback.partials.statistik')
 
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
