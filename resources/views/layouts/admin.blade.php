@@ -450,6 +450,12 @@
                             <i class="fas fa-layer-group"></i> Skema Downline
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.log-email.*') ? 'active' : '' }}"
+                           href="{{ route('admin.log-email.index') }}">
+                            <i class="fas fa-envelope-open-text"></i> Log Email
+                        </a>
+                    </li>
                 @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.tahun-ajar.*') ? 'active' : '' }}"

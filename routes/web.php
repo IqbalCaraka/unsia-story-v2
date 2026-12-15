@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CallbackRequestController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DownlineController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\LogEmailController;
 use App\Http\Controllers\Admin\SkemaDownlineController;
 use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahasiswaController;
 use App\Http\Controllers\Admin\PengajuanBantuanController;
@@ -247,6 +248,15 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
          */
         Route::get('downline', [DownlineController::class, 'index'])->name('downline.index');
         Route::get('downline/calon', [DownlineController::class, 'calon'])->name('downline.calon');
+
+        /*
+         | Riwayat permintaan email.
+         |
+         | Ikut khusus superadmin: isinya alamat email mahasiswa beserta pesan
+         | galat mentah dari server email, dan sejalan dengan manajemen
+         | pengguna yang juga dibatasi di sini.
+         */
+        Route::get('log-email', [LogEmailController::class, 'index'])->name('log-email.index');
 
         Route::get('skema-downline', [SkemaDownlineController::class, 'index'])->name('skema-downline.index');
         Route::post('skema-downline', [SkemaDownlineController::class, 'store'])->name('skema-downline.store');

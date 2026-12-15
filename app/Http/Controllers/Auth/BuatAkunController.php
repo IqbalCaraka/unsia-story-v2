@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Mail\PasswordAkunMahasiswa;
+use App\Models\LogEmail;
 use App\Models\User;
 use App\Support\PasswordAwal;
 use Illuminate\Http\Request;
@@ -53,28 +54,36 @@ class BuatAkunController extends Controller
         }
 
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+        $alasanDilewati = $user ? $this->alasanDilewati($user) : 'Email tidak terdaftar';
 
         // Seluruh pemeriksaan di bawah berujung pada pesan yang sama. Yang
         // berbeda hanya apakah emailnya benar-benar dikirim.
-        if ($user && $this->bolehDibuatkan($user)) {
+        if ($alasanDilewati === null) {
             // Kegagalan kirim dilaporkan apa adanya, walau itu berarti
             // jawabannya tidak lagi seragam untuk email terdaftar dan tidak.
             // Gangguan layanan harus terlihat: membiarkan mahasiswa menunggu
             // email yang tidak pernah datang jauh lebih merugikan daripada
             // kebocoran kecil itu, dan keadaannya pun tidak berlangsung lama.
-            if (! $this->buatkanPassword($user)) {
+            if (! $this->buatkanPassword($user, $request->ip())) {
                 return back()->withInput()->withErrors([
                     'email' => 'Layanan email kami sedang bermasalah sehingga password belum bisa dikirim. '
                         . 'Coba lagi beberapa saat lagi, atau hubungi admin.',
                 ]);
             }
-        } elseif ($user) {
-            // Akun ada tapi sudah pernah dipakai masuk. Dicatat di log supaya
-            // admin bisa melihatnya kalau ada mahasiswa yang mengeluh.
-            Log::info('Permintaan buat akun ditolak, akun sudah aktif', [
-                'user_id' => $user->id,
-                'ip' => $request->ip(),
-            ]);
+        } else {
+            // Permintaan yang sengaja tidak dilayani tetap dicatat, lengkap
+            // dengan alasannya. Inilah yang dicari admin saat ada mahasiswa
+            // mengeluh tidak menerima email: tanpa baris ini, permintaannya
+            // tidak meninggalkan jejak apa pun dan tidak bisa dibedakan dari
+            // permintaan yang tidak pernah dikirim.
+            LogEmail::catat(
+                tujuan: $email,
+                jenis: LogEmail::JENIS_PASSWORD_AKUN,
+                status: LogEmail::STATUS_DILEWATI,
+                userId: $user?->id,
+                keterangan: $alasanDilewati,
+                ip: $request->ip(),
+            );
         }
 
         return back()->with('status', self::PESAN_SERAGAM);
@@ -86,12 +95,29 @@ class BuatAkunController extends Controller
      * Batasan "belum pernah masuk" itu yang mencegah orang lain menekan tombol
      * ini berulang kali: tiap penekanan mengganti password, dan tanpa batasan
      * tersebut mahasiswa yang sudah aktif bisa terkunci di luar akunnya sendiri.
+     *
+     * Alasannya dikembalikan sebagai kalimat, bukan sekadar benar atau salah,
+     * supaya bisa ditulis apa adanya ke log email. Tanpa itu admin hanya tahu
+     * emailnya tidak dikirim tanpa tahu kenapa — padahal justru itu yang
+     * ditanyakan mahasiswa yang mengeluh.
+     *
+     * Mengembalikan null kalau permintaannya boleh dilayani.
      */
-    private function bolehDibuatkan(User $user): bool
+    private function alasanDilewati(User $user): ?string
     {
-        return $user->isMahasiswa()
-            && $user->terakhir_login_pada === null
-            && filled($user->email);
+        if (! $user->isMahasiswa()) {
+            return 'Akun bukan mahasiswa';
+        }
+
+        if ($user->terakhir_login_pada !== null) {
+            return 'Akun sudah pernah dipakai masuk';
+        }
+
+        if (blank($user->email)) {
+            return 'Akun tidak punya alamat email';
+        }
+
+        return null;
     }
 
     /**
@@ -104,7 +130,7 @@ class BuatAkunController extends Controller
      * nilai acak yang tidak diketahui siapa pun, sehingga akunnya tidak bisa
      * dipakai masuk sama sekali.
      */
-    private function buatkanPassword(User $user): bool
+    private function buatkanPassword(User $user, ?string $ip = null): bool
     {
         $password = PasswordAwal::buat();
 
@@ -121,10 +147,31 @@ class BuatAkunController extends Controller
                 'galat' => $e->getMessage(),
             ]);
 
+            LogEmail::catat(
+                tujuan: $user->email,
+                jenis: LogEmail::JENIS_PASSWORD_AKUN,
+                status: LogEmail::STATUS_GAGAL,
+                userId: $user->id,
+                keterangan: $e->getMessage(),
+                ip: $ip,
+            );
+
             return false;
         }
 
         $user->forceFill(['password' => Hash::make($password)])->save();
+
+        // Dicatat SETELAH passwordnya tersimpan, bukan sebelumnya. Kalau
+        // penyimpanan itu gagal, mahasiswa menerima email berisi password yang
+        // tidak berlaku — keadaan yang membingungkan dan harus ditangani
+        // sendiri, bukan dicatat sebagai pengiriman yang beres.
+        LogEmail::catat(
+            tujuan: $user->email,
+            jenis: LogEmail::JENIS_PASSWORD_AKUN,
+            status: LogEmail::STATUS_TERKIRIM,
+            userId: $user->id,
+            ip: $ip,
+        );
 
         return true;
     }
