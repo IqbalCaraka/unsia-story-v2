@@ -103,9 +103,43 @@ class MintaDihubungiController extends Controller
             ]);
         }
 
+        /*
+         | Menolak permintaan ganda.
+         |
+         | Diperiksa pada bentuk BAKU nomor dan email, bukan pada teks yang
+         | diketik. "0813-3333-1686" dan "+62 813 3333 1686" adalah nomor yang
+         | sama; pemeriksaan yang membandingkan teks apa adanya bisa dilewati
+         | hanya dengan menambah satu tanda hubung, dan itu bukan pemeriksaan.
+         |
+         | Pesannya menyebut terus terang bahwa nomornya sudah terdaftar. Itu
+         | memang memberi tahu penanya bahwa nomor tertentu pernah mengirim
+         | permintaan — tetapi menyamarkannya jauh lebih merugikan: orang yang
+         | benar-benar ingin dihubungi akan mengira permintaannya masuk,
+         | padahal tidak ada yang tersimpan. Penyalahgunaannya pun tertahan
+         | pembatas laju di atas, yang hanya mengizinkan lima percobaan per jam
+         | per alamat IP.
+         */
+        if (CallbackRequest::nomorSudahDipakai($validated['telepon'])) {
+            return back()->withInput()->withErrors([
+                'telepon' => 'Nomor HP ini sudah pernah mengirim permintaan. '
+                    . 'Tim kami akan menghubungi Anda. Kalau mendesak, silakan chat WhatsApp kami.',
+            ]);
+        }
+
+        if (CallbackRequest::emailSudahDipakai($validated['email'])) {
+            return back()->withInput()->withErrors([
+                'email' => 'Email ini sudah pernah mengirim permintaan. '
+                    . 'Tim kami akan menghubungi Anda. Kalau mendesak, silakan chat WhatsApp kami.',
+            ]);
+        }
+
         // Hitungannya hanya dicatat kalau pembatasnya menyala. Saat dimatikan,
         // tidak ada jejak yang menumpuk dan langsung berlaku lagi begitu
         // dinyalakan kembali.
+        //
+        // Dicatat SETELAH pemeriksaan ganda. Kalau dicatat lebih dulu, orang
+        // yang nomornya terlanjur terdaftar menghabiskan jatahnya hanya untuk
+        // menerima penolakan — padahal ia belum sempat mengirim apa pun.
         if ($batas > 0) {
             RateLimiter::hit($kunci, self::JENDELA_DETIK);
         }

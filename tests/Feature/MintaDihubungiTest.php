@@ -209,16 +209,23 @@ class MintaDihubungiTest extends TestCase
      */
     public function test_permintaan_dibatasi_per_perangkat(): void
     {
+        // Nomor DAN emailnya dibuat berbeda tiap kali. Kalau salah satunya
+        // diulang, yang menahan kiriman kedua adalah penolakan permintaan
+        // ganda, bukan pembatas laju — dan tes ini akan tetap hijau tanpa
+        // pernah benar-benar menguji pembatasnya.
         foreach (range(1, 5) as $i) {
             $this->post(route('minta-dihubungi.store'), $this->data([
+                'telepon' => '08123456700' . $i,
                 'email' => "budi{$i}@contoh.id",
             ]))->assertSessionHasNoErrors();
         }
 
         $this->assertDatabaseCount('callback_requests', 5);
 
-        $this->post(route('minta-dihubungi.store'), $this->data(['email' => 'budi6@contoh.id']))
-            ->assertSessionHas('error');
+        $this->post(route('minta-dihubungi.store'), $this->data([
+            'telepon' => '081234567006',
+            'email' => 'budi6@contoh.id',
+        ]))->assertSessionHas('error');
 
         $this->assertDatabaseCount('callback_requests', 5);
     }
@@ -474,8 +481,13 @@ class MintaDihubungiTest extends TestCase
         $this->post(route('minta-dihubungi.store'), $this->data())
             ->assertRedirect(route('minta-dihubungi'));
 
+        // Nomor dan email dua-duanya diganti: kiriman kedua harus benar-benar
+        // berhasil, sebab yang diuji adalah penanda konversi setelah berhasil.
         $this->followingRedirects()
-            ->post(route('minta-dihubungi.store'), $this->data(['telepon' => '0812 9999 8888']))
+            ->post(route('minta-dihubungi.store'), $this->data([
+                'telepon' => '0812 9999 8888',
+                'email' => 'orangkedua@contoh.id',
+            ]))
             ->assertStatus(200)
             ->assertSee('CompleteRegistration');
     }
