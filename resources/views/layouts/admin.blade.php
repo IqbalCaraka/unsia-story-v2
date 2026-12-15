@@ -451,6 +451,12 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.status-akun.*') ? 'active' : '' }}"
+                           href="{{ route('admin.status-akun.index') }}">
+                            <i class="fas fa-user-check"></i> Status Akun
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('admin.log-email.*') ? 'active' : '' }}"
                            href="{{ route('admin.log-email.index') }}">
                             <i class="fas fa-envelope-open-text"></i> Log Email

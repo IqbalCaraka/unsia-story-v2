@@ -62,7 +62,14 @@ class PengirimPasswordAwal
             return null;
         }
 
-        $user->forceFill(['password' => Hash::make($password)])->save();
+        // Penandanya disimpan bersamaan dengan passwordnya, dalam satu
+        // penyimpanan. Kalau dipisah menjadi dua save, ada celah sempit saat
+        // passwordnya sudah berganti tetapi penandanya belum — dan akun itu
+        // akan terhitung "belum pernah dikirimi" padahal sudah.
+        $user->forceFill([
+            'password' => Hash::make($password),
+            'password_dikirim_pada' => now(),
+        ])->save();
 
         // Dicatat SETELAH passwordnya tersimpan, bukan sebelumnya. Kalau
         // penyimpanan itu gagal, penerima memegang password yang tidak

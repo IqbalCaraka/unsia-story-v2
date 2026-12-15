@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\KirimPasswordController;
 use App\Http\Controllers\Admin\LogEmailController;
 use App\Http\Controllers\Admin\SkemaDownlineController;
+use App\Http\Controllers\Admin\StatusAkunController;
 use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahasiswaController;
 use App\Http\Controllers\Admin\PengajuanBantuanController;
 use App\Http\Controllers\Admin\TahunAjarController;
@@ -245,6 +246,12 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         // hanya karena alamatnya dibuka atau dirayapi.
         Route::post('users/{user}/kirim-password', KirimPasswordController::class)
             ->name('users.kirim-password');
+
+        // Siapa yang sudah mengambil passwordnya dan siapa yang belum.
+        // Didaftarkan di luar resource users supaya "status-akun" tidak
+        // pernah terbaca sebagai id pengguna.
+        Route::get('status-akun', [StatusAkunController::class, 'index'])
+            ->name('status-akun.index');
 
         /*
          | Pemantauan downline dan skemanya.
