@@ -3,14 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Mail\PasswordAkunMahasiswa;
 use App\Models\LogEmail;
 use App\Models\User;
-use App\Support\PasswordAwal;
+use App\Support\PengirimPasswordAwal;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -124,56 +120,18 @@ class BuatAkunController extends Controller
      * Membuat password baru dan mengirimkannya. Mengembalikan false kalau
      * emailnya gagal dikirim.
      *
-     * Emailnya dikirim LEBIH DULU, passwordnya disimpan setelah pengiriman
-     * berhasil. Urutan sebaliknya pernah dipakai dan berbahaya: begitu
-     * pengiriman gagal, password mahasiswa sudah terlanjur diganti menjadi
-     * nilai acak yang tidak diketahui siapa pun, sehingga akunnya tidak bisa
-     * dipakai masuk sama sekali.
+     * Pekerjaannya dilakukan PengirimPasswordAwal, yang dipakai bersama dengan
+     * tombol Kirim Password Baru di panel admin. Aturan urutannya — email dulu,
+     * simpan belakangan — ada di sana, satu tempat saja, supaya kedua jalur
+     * tidak sempat berbeda.
+     *
+     * Password aslinya sengaja dibuang di sini. Yang meminta adalah
+     * mahasiswanya sendiri lewat halaman publik, jadi tidak ada yang boleh
+     * melihatnya selain lewat emailnya.
      */
     private function buatkanPassword(User $user, ?string $ip = null): bool
     {
-        $password = PasswordAwal::buat();
-
-        try {
-            // Dikirim langsung, bukan lewat antrean: belum ada worker antrean
-            // yang berjalan di server ini, dan email yang tertahan di antrean
-            // tidak akan pernah sampai.
-            Mail::to($user->email)->send(new PasswordAkunMahasiswa($user, $password));
-        } catch (\Throwable $e) {
-            // Password lama dibiarkan utuh, jadi mahasiswa bisa mencoba lagi
-            // setelah gangguannya beres.
-            Log::error('Gagal mengirim password akun mahasiswa', [
-                'user_id' => $user->id,
-                'galat' => $e->getMessage(),
-            ]);
-
-            LogEmail::catat(
-                tujuan: $user->email,
-                jenis: LogEmail::JENIS_PASSWORD_AKUN,
-                status: LogEmail::STATUS_GAGAL,
-                userId: $user->id,
-                keterangan: $e->getMessage(),
-                ip: $ip,
-            );
-
-            return false;
-        }
-
-        $user->forceFill(['password' => Hash::make($password)])->save();
-
-        // Dicatat SETELAH passwordnya tersimpan, bukan sebelumnya. Kalau
-        // penyimpanan itu gagal, mahasiswa menerima email berisi password yang
-        // tidak berlaku — keadaan yang membingungkan dan harus ditangani
-        // sendiri, bukan dicatat sebagai pengiriman yang beres.
-        LogEmail::catat(
-            tujuan: $user->email,
-            jenis: LogEmail::JENIS_PASSWORD_AKUN,
-            status: LogEmail::STATUS_TERKIRIM,
-            userId: $user->id,
-            ip: $ip,
-        );
-
-        return true;
+        return PengirimPasswordAwal::kirim($user, LogEmail::JENIS_PASSWORD_AKUN, $ip) !== null;
     }
 
     /**

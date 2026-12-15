@@ -5,6 +5,40 @@
 
 @section('content')
 
+{{-- Password baru, ditampilkan SEKALI.
+
+     Isinya tidak tersimpan di mana pun — hanya numpang lewat di flash
+     session. Begitu halaman ini dimuat ulang, angkanya hilang selamanya dan
+     satu-satunya cara mendapatkannya lagi adalah membuat password baru.
+     Karena itu peringatannya ditulis tegas, bukan sebagai catatan kecil. --}}
+@if (session('passwordBaru'))
+    <div class="alert alert-warning border-warning shadow-sm mb-4">
+        <div class="d-flex align-items-start">
+            <i class="fas fa-key fa-lg me-3 mt-1"></i>
+            <div class="flex-grow-1">
+                <div class="fw-bold mb-1">
+                    Password baru untuk {{ session('passwordBaruUntuk') }}
+                </div>
+                <p class="small mb-2">
+                    Sudah dikirim ke emailnya. Yang di bawah ini hanya untuk jaga-jaga kalau
+                    emailnya tidak sampai — <strong>salin sekarang</strong>, sebab begitu halaman
+                    ini ditinggalkan atau dimuat ulang, password ini hilang dan tidak bisa
+                    dilihat lagi.
+                </p>
+                <div class="input-group" style="max-width: 420px;">
+                    <input type="text" id="passwordBaru" class="form-control font-monospace fw-bold"
+                           value="{{ session('passwordBaru') }}" readonly
+                           onclick="this.select()">
+                    <button class="btn btn-outline-dark" type="button" id="salinPassword">
+                        <i class="fas fa-copy me-1"></i>Salin
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+@endif
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <p class="text-muted mb-0">Kelola akun admin dan mahasiswa</p>
     <div class="d-flex gap-2">
@@ -126,6 +160,36 @@
                                    class="btn btn-sm btn-outline-primary me-1" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>
+
+                                {{-- Kirim password baru.
+
+                                     Disembunyikan untuk akun sendiri: tombol ini
+                                     mengganti password pemiliknya, dan tidak ada
+                                     gunanya melakukan itu pada akun yang sedang
+                                     dipakai. Akun tanpa email ditampilkan dalam
+                                     keadaan mati beserta alasannya, bukan
+                                     dihilangkan — tombol yang hilang tanpa
+                                     penjelasan membuat orang mengira fiturnya
+                                     rusak. --}}
+                                @if ($user->id !== auth()->id())
+                                    @if (filled($user->email))
+                                        <form action="{{ route('admin.users.kirim-password', $user->id) }}"
+                                              method="POST" class="d-inline"
+                                              onsubmit="return confirm('Buat password baru untuk {{ $user->nama ?? $user->name }} dan kirim ke {{ $user->email }}?\n\nPassword lamanya langsung berhenti berlaku.')">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary me-1"
+                                                    title="Kirim password baru ke {{ $user->email }}">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <button class="btn btn-sm btn-outline-secondary me-1" disabled
+                                                title="Akun ini belum punya alamat email">
+                                            <i class="fas fa-key"></i>
+                                        </button>
+                                    @endif
+                                @endif
+
                                 @if ($user->id !== auth()->id())
                                     <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST"
                                           class="d-inline"
@@ -167,4 +231,32 @@
     </div>
 @endif
 
+@endsection
+
+{{-- Layout admin memanggil @yield('scripts'), bukan @stack. Blok ini harus
+     berada di luar section content, kalau tidak isinya tidak pernah muncul. --}}
+@section('scripts')
+<script>
+    document.getElementById('salinPassword')?.addEventListener('click', function () {
+        const kotak = document.getElementById('passwordBaru');
+        kotak.select();
+
+        const selesai = () => {
+            this.innerHTML = '<i class="fas fa-check me-1"></i>Tersalin';
+            setTimeout(() => {
+                this.innerHTML = '<i class="fas fa-copy me-1"></i>Salin';
+            }, 2000);
+        };
+
+        // navigator.clipboard hanya tersedia di koneksi aman. execCommand sudah
+        // usang tetapi masih jalan, dan dipakai sebagai cadangan supaya
+        // tombolnya tidak diam saja kalau panel dibuka lewat http biasa.
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(kotak.value).then(selesai);
+        } else {
+            document.execCommand('copy');
+            selesai();
+        }
+    });
+</script>
 @endsection

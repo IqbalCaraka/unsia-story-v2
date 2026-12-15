@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CallbackRequestController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DownlineController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\KirimPasswordController;
 use App\Http\Controllers\Admin\LogEmailController;
 use App\Http\Controllers\Admin\SkemaDownlineController;
 use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahasiswaController;
@@ -238,6 +239,12 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         Route::post('users/import', [UserImportController::class, 'store'])->name('users.import.store');
 
         Route::resource('users', UserController::class)->except(['show']);
+
+        // Membuatkan password baru lalu mengirimkannya. POST, bukan GET:
+        // tindakan ini mengubah password seseorang, jadi tidak boleh terpicu
+        // hanya karena alamatnya dibuka atau dirayapi.
+        Route::post('users/{user}/kirim-password', KirimPasswordController::class)
+            ->name('users.kirim-password');
 
         /*
          | Pemantauan downline dan skemanya.

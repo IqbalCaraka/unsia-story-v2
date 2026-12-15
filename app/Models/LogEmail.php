@@ -24,6 +24,14 @@ class LogEmail extends Model
 
     public const JENIS_PASSWORD_AKUN = 'password-akun';
 
+    /**
+     * Dibedakan dari yang di atas supaya terlihat di panel siapa yang memulai.
+     * Permintaan mahasiswa sendiri dan pengiriman ulang oleh admin punya arti
+     * yang berbeda saat menelusuri keluhan: yang pertama berarti mahasiswanya
+     * aktif mencoba, yang kedua berarti kita yang turun tangan.
+     */
+    public const JENIS_PASSWORD_AKUN_ADMIN = 'password-akun-admin';
+
     public const STATUS_TERKIRIM = 'terkirim';
     public const STATUS_GAGAL = 'gagal';
     public const STATUS_DILEWATI = 'dilewati';
@@ -33,7 +41,8 @@ class LogEmail extends Model
      * jenis baru cukup di sini, tidak perlu migrasi.
      */
     public const JENIS = [
-        self::JENIS_PASSWORD_AKUN => 'Password akun mahasiswa',
+        self::JENIS_PASSWORD_AKUN => 'Password akun (diminta sendiri)',
+        self::JENIS_PASSWORD_AKUN_ADMIN => 'Password akun (dikirim admin)',
     ];
 
     public const STATUS = [
