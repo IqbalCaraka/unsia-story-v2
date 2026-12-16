@@ -14,6 +14,55 @@
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
     # =====================================================================
+    #  mail.unsia.my.id  ->  webmail
+    #
+    #  Nama "mail" adalah CNAME ke unsia.my.id, jadi membukanya di peramban
+    #  mendarat di situs ini — bukan di webmail. Orang yang mengetik
+    #  mail.unsia.my.id jelas sedang mencari kotak suratnya, bukan beranda
+    #  kampus, jadi dilempar ke sana.
+    #
+    #  Tujuannya memakai port 2096, layanan webmail cPanel yang sebenarnya.
+    #  Alamat tanpa port (webmail.unsia.my.id) memang menampilkan halaman
+    #  login, tetapi loginnya tidak tembus di server ini — proxy bawaan
+    #  cPanel di port 443 tidak beres, dan itu di luar jangkauan kita.
+    #
+    #  PATH-nya SENGAJA DIBUANG, selalu ke akar. Membawa path ikut serta
+    #  hanya memindahkan 404 dari sini ke sana: tidak ada /blog atau /faq di
+    #  dalam webmail.
+    #
+    #  302, BUKAN 301. Peramban menyimpan 301 nyaris selamanya, bahkan
+    #  setelah aturannya dihapus dari berkas ini — kalau suatu saat
+    #  mail.unsia.my.id perlu dipakai untuk hal lain, 301 membuatnya tidak
+    #  bisa diambil kembali tanpa menyuruh tiap orang membersihkan
+    #  peramban masing-masing.
+    #
+    #  /.well-known/ DIKECUALIKAN. Di situlah Let's Encrypt menaruh berkas
+    #  pembuktian saat AutoSSL memperpanjang sertifikat, dan sertifikat yang
+    #  sekarang mencakup mail.unsia.my.id. Kalau jalur itu ikut dialihkan,
+    #  perpanjangannya gagal — diam-diam, dan baru ketahuan tiga bulan lagi
+    #  saat sertifikatnya kedaluwarsa.
+    #
+    #  Email sendiri tidak tersentuh: IMAP, POP3, dan SMTP memakai portnya
+    #  masing-masing dan tidak pernah melewati aturan web ini.
+    #
+    #  PENGECUALIANNYA DIPERIKSA LEWAT THE_REQUEST, BUKAN REQUEST_URI.
+    #  Front controller di bawah me-rewrite semua URL ke index.php, lalu
+    #  mod_rewrite memproses ulang hasilnya dari atas — dan pada putaran
+    #  kedua REQUEST_URI sudah berubah menjadi "/index.php", sehingga
+    #  pengecualiannya tidak lagi cocok dan /.well-known/ tetap teralih.
+    #  Versi pertama aturan ini memakai REQUEST_URI dan lolos begitu saja
+    #  saat dibaca; yang menangkapnya adalah Apache sungguhan. THE_REQUEST
+    #  berisi baris permintaan asli dari peramban dan tidak ikut berubah.
+    #
+    #  Tanda "?" di ujung tujuannya membuang query string bawaan. Tanpa itu
+    #  mod_rewrite menempelkannya, sehingga /blog?x=1 mendarat di webmail
+    #  sebagai /?x=1.
+    # =====================================================================
+    RewriteCond %{HTTP_HOST} ^mail\.unsia\.my\.id$ [NC]
+    RewriteCond %{THE_REQUEST} !\s/+\.well-known/
+    RewriteRule ^ https://mail.unsia.my.id:2096/? [R=302,L]
+
+    # =====================================================================
     #  Redirect warisan situs v1 (PHP biasa) ke URL Laravel v2.
     #
     #  301 = pindah permanen, sehingga peringkat dan backlink URL lama
