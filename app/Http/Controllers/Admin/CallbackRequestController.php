@@ -17,17 +17,33 @@ class CallbackRequestController extends Controller
         'semua' => 'Semua',
     ];
 
+    /**
+     * Panjang maksimal kata kunci pencarian.
+     *
+     * Dipotong, bukan ditolak dengan pesan galat. Penyaring di panel ini
+     * dikendalikan lewat alamat URL, dan URL bisa diketik, disalin, atau
+     * terbawa dari tautan lama — menggagalkan permintaan karena kata kuncinya
+     * kepanjangan hanya membuat halaman tidak bisa dibuka sama sekali.
+     */
+    private const MAKS_CARI = 100;
+
     public function index(Request $request)
     {
         [$dari, $sampai] = $this->batasWaktu($request);
+        $cari = $this->kataKunci($request);
 
         // Satu penyaringan dipakai ulang untuk daftar, ringkasan, dan kedua
         // grafik — supaya semuanya bicara tentang potongan waktu yang sama.
         // Grafik yang memakai potongan berbeda dari daftar di bawahnya adalah
         // cara paling halus membuat orang salah simpulan.
+        //
+        // Pencarian pun ikut menyaring semuanya, dengan alasan yang sama:
+        // kartu bertuliskan 1.200 permintaan di atas daftar berisi satu baris
+        // akan dibaca sebagai dua kenyataan yang berbeda.
         $dasar = fn () => CallbackRequest::query()
             ->when($dari, fn ($q) => $q->where('created_at', '>=', $dari))
-            ->when($sampai, fn ($q) => $q->where('created_at', '<=', $sampai));
+            ->when($sampai, fn ($q) => $q->where('created_at', '<=', $sampai))
+            ->when($cari !== null, fn ($q) => $this->saringPencarian($q, $cari));
 
         $callbacks = $dasar()->latest()->paginate(15)->withQueryString();
 
@@ -36,10 +52,88 @@ class CallbackRequestController extends Controller
             'rentang' => $request->input('rentang', 'semua'),
             'dari' => $request->input('dari'),
             'sampai' => $request->input('sampai'),
+            'cari' => $cari,
             'ringkasan' => $this->ringkasan($dasar()),
             'bulanan' => $this->bulanan($dasar(), $dari, $sampai),
             'perWaktu' => $this->perWaktu($dasar()),
         ]);
+    }
+
+    /** Kata kunci pencarian yang sudah dirapikan, atau null kalau kosong. */
+    private function kataKunci(Request $request): ?string
+    {
+        $cari = trim((string) $request->input('cari', ''));
+
+        if ($cari === '') {
+            return null;
+        }
+
+        return mb_substr($cari, 0, self::MAKS_CARI);
+    }
+
+    /**
+     * Mencari nama, nomor telepon, atau email.
+     *
+     * DIBUNGKUS SATU where() TERSENDIRI. Tanpa kurung itu, orWhere di dalamnya
+     * akan berdiri sejajar dengan penyaring tanggal di luar, sehingga satu
+     * nama yang cocok membatalkan batas waktunya — daftar "30 hari" lalu
+     * memuat baris dari tahun lalu.
+     *
+     * NOMORNYA DICOCOKKAN PADA BENTUK BAKUNYA, BUKAN PADA TEKS ASLINYA.
+     * Admin menyalin nomor dari WhatsApp sebagai "+62 813-3333-1686",
+     * sedangkan pengunjung menuliskannya "081333331686". Mencocokkan teks apa
+     * adanya membuat pencarian nomor nyaris selalu gagal, padahal justru nomor
+     * yang paling sering dicari. Karena itu angkanya diambil saja, awalan 0
+     * atau 62 dibuang, lalu dicocokkan ke kolom kontak_normal yang isinya
+     * sudah dibakukan.
+     *
+     * Soal keamanan: seluruh nilai di sini dikirim sebagai parameter terikat
+     * oleh Eloquent, tidak pernah disambung ke dalam teks SQL. Tanda kutip,
+     * titik koma, atau "OR 1=1" di dalam kata kunci diperlakukan sebagai huruf
+     * biasa yang dicari, bukan sebagai perintah. Tanda % dan _ memang masih
+     * berlaku sebagai jokernya LIKE, tetapi itu hanya membuat hasilnya lebih
+     * luas — bukan lubang keamanan, dan sengaja tidak dilarikan karena lambang
+     * pelariannya sendiri berbeda antara MySQL dan SQLite.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function saringPencarian($query, string $cari)
+    {
+        $digit = $this->digitInti($cari);
+
+        return $query->where(function ($q) use ($cari, $digit) {
+            $q->where('nama', 'like', '%'.$cari.'%')
+                ->orWhere('kontak', 'like', '%'.$cari.'%')
+                ->orWhere('email', 'like', '%'.$cari.'%');
+
+            if ($digit !== null) {
+                $q->orWhere('kontak_normal', 'like', '%'.$digit.'%');
+            }
+        });
+    }
+
+    /**
+     * Inti angka dari kata kunci: hanya digitnya, tanpa awalan 0 atau 62.
+     *
+     * "0813-3333-1686", "+62 813 3333 1686", dan "813 3333 1686" menunjuk satu
+     * nomor yang sama. Ketiganya disempitkan menjadi "8133331686", yang cocok
+     * dengan bentuk baku "628133331686" lewat pencocokan sebagian.
+     *
+     * Memulangkan null kalau tidak ada angka tersisa — kata kunci "0" atau
+     * "62" saja akan cocok dengan hampir semua nomor, dan itu bukan pencarian.
+     */
+    private function digitInti(string $cari): ?string
+    {
+        $digit = preg_replace('/[^0-9]/', '', $cari);
+
+        if ($digit === '') {
+            return null;
+        }
+
+        $digit = preg_replace('/^(?:62|0)/', '', $digit);
+
+        return $digit === '' ? null : $digit;
     }
 
     /** Zona waktu pembacanya. Waktu di basis data tersimpan dalam UTC. */
@@ -266,6 +360,6 @@ class CallbackRequestController extends Controller
      */
     private function penyaringAktif(): array
     {
-        return array_filter(request()->only(['rentang', 'dari', 'sampai', 'page']));
+        return array_filter(request()->only(['rentang', 'dari', 'sampai', 'cari', 'page']));
     }
 }

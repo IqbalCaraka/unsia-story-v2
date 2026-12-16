@@ -11,6 +11,28 @@
 
 @include('admin.callback.partials.statistik')
 
+@php
+    /* Penyaring yang sedang aktif, dibawa pada setiap tombol aksi.
+
+       Controller sudah punya penyaringAktif() yang membaca penyaring dari
+       permintaan lalu memasangnya kembali pada alamat tujuan. Tetapi tombol di
+       sini mengirim ke alamat polos tanpa tanda tanya sama sekali, jadi yang
+       dibaca selalu kosong dan penyaringnya tetap hilang — centang satu baris,
+       dan admin terlempar ke halaman satu tanpa penyaring. Dengan pencarian,
+       kehilangannya jauh lebih terasa: hasil pencarian ikut hilang tiap satu
+       baris ditandai.
+
+       array_filter membuang yang kosong, sehingga saat tidak ada penyaring
+       aktif alamatnya tetap polos seperti sebelumnya. */
+    $penyaring = array_filter([
+        'rentang' => request('rentang'),
+        'dari' => request('dari'),
+        'sampai' => request('sampai'),
+        'cari' => $cari,
+        'page' => request('page'),
+    ]);
+@endphp
+
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -75,7 +97,7 @@
                             <td class="text-muted small" data-label="Masuk">{{ \App\Support\Waktu::lengkap($cb->created_at) }}</td>
                             <td class="text-end pe-3 sel-aksi">
                                 @if ($cb->status === 'pending')
-                                    <form action="{{ route('admin.callback.contacted', $cb->id) }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.callback.contacted', ['id' => $cb->id] + $penyaring) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="btn btn-sm btn-outline-success me-1"
@@ -86,7 +108,7 @@
                                 @else
                                     {{-- Pembatal untuk tombol centang yang salah klik. Tanpa ini
                                          satu-satunya jalan keluar adalah menghapus barisnya. --}}
-                                    <form action="{{ route('admin.callback.pending', $cb->id) }}" method="POST" class="d-inline">
+                                    <form action="{{ route('admin.callback.pending', ['id' => $cb->id] + $penyaring) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="btn btn-sm btn-outline-secondary me-1"
@@ -95,7 +117,7 @@
                                         </button>
                                     </form>
                                 @endif
-                                <form action="{{ route('admin.callback.destroy', $cb->id) }}" method="POST"
+                                <form action="{{ route('admin.callback.destroy', ['id' => $cb->id] + $penyaring) }}" method="POST"
                                       class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
                                     @csrf
                                     @method('DELETE')
@@ -107,9 +129,21 @@
                         </tr>
                     @empty
                         <tr>
+                            {{-- Pesan kosongnya dibedakan. "Belum ada permintaan
+                                 callback" saat sedang mencari terbaca seolah
+                                 datanya hilang, padahal cuma tidak ada yang
+                                 cocok dengan kata kuncinya. --}}
                             <td colspan="8" class="text-center py-5 text-muted">
-                                <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
-                                <p class="mb-0">Belum ada permintaan callback.</p>
+                                @if ($cari)
+                                    <i class="fas fa-magnifying-glass mb-2" style="font-size: 2rem;"></i>
+                                    <p class="mb-1">Tidak ada yang cocok dengan "{{ $cari }}".</p>
+                                    <p class="mb-0 small">
+                                        Coba sebagian namanya saja, atau beberapa angka terakhir nomornya.
+                                    </p>
+                                @else
+                                    <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
+                                    <p class="mb-0">Belum ada permintaan callback.</p>
+                                @endif
                             </td>
                         </tr>
                     @endforelse

@@ -189,12 +189,28 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div class="viz-judul mb-0">Statistik permintaan</div>
 
+            {{-- Satu formulir untuk pencarian dan rentang tanggal sekaligus.
+                 Kalau pencariannya berdiri sebagai formulir sendiri, menekan
+                 Enter di kotak cari akan mengirim formulir tanpa tanggal dan
+                 diam-diam membuang rentang yang sedang dipakai. --}}
             <form method="GET" action="{{ route('admin.callback.index') }}"
                   class="d-flex align-items-center flex-wrap gap-2">
+                <div class="input-group input-group-sm" style="width:250px;">
+                    <span class="input-group-text bg-white">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="search" class="form-control" name="cari" value="{{ $cari }}"
+                           placeholder="Cari nama, nomor, atau email"
+                           aria-label="Cari nama, nomor telepon, atau email">
+                </div>
+
                 <div class="btn-group btn-group-sm" role="group">
                     @foreach (\App\Http\Controllers\Admin\CallbackRequestController::RENTANG as $nilai => $label)
+                        {{-- Kata kunci ikut dibawa: menekan tombol rentang saat
+                             sedang mencari seharusnya mempersempit hasilnya,
+                             bukan melempar admin kembali ke daftar penuh. --}}
                         <a class="btn {{ ! $dari && ! $sampai && $rentang === $nilai ? 'btn-dark' : 'btn-outline-secondary' }}"
-                           href="{{ route('admin.callback.index', ['rentang' => $nilai]) }}">{{ $label }}</a>
+                           href="{{ route('admin.callback.index', array_filter(['rentang' => $nilai, 'cari' => $cari])) }}">{{ $label }}</a>
                     @endforeach
                 </div>
 
@@ -204,7 +220,7 @@
                 <input type="date" class="form-control form-control-sm" name="sampai"
                        value="{{ $sampai }}" style="width:150px;" aria-label="Sampai tanggal">
                 <button type="submit" class="btn btn-sm btn-dark">Terapkan</button>
-                @if ($dari || $sampai)
+                @if ($dari || $sampai || $cari)
                     <a href="{{ route('admin.callback.index') }}"
                        class="btn btn-sm btn-outline-secondary" title="Bersihkan">
                         <i class="fas fa-xmark"></i>
@@ -212,6 +228,21 @@
                 @endif
             </form>
         </div>
+
+        {{-- Pencarian menyaring kartu dan kedua grafik juga, bukan cuma
+             daftarnya. Itu harus dikatakan: tanpa baris ini, kartu "Permintaan
+             masuk: 1" setelah mencari satu nama mudah terbaca sebagai seluruh
+             data ikut hilang. --}}
+        @if ($cari)
+            <div class="alert alert-secondary py-2 px-3 small mb-3">
+                <i class="fas fa-filter me-1"></i>
+                Hasil pencarian <strong>{{ $cari }}</strong> —
+                {{ number_format($ringkasan['total'], 0, ',', '.') }} permintaan.
+                Angka dan grafik di bawah ikut disaring.
+                <a href="{{ route('admin.callback.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai])) }}"
+                   class="ms-1">Tampilkan semua</a>
+            </div>
+        @endif
 
         {{-- Ringkasan. Angka tunggal memang bukan grafik — dan tidak perlu
              dijadikan grafik. --}}
