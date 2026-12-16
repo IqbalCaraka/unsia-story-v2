@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PengajuanUbahNim;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,12 +14,7 @@ class ProfilController extends Controller
     {
         $user = Auth::user()->load(['prodi', 'tahunAjar']);
 
-        return view('profil.edit', [
-            'user' => $user,
-            'pengajuanMenunggu' => $user->pengajuanNimMenunggu(),
-            'riwayatPengajuan' => $user->pengajuanUbahNim()
-                ->with('pemroses')->latest('id')->limit(5)->get(),
-        ]);
+        return view('profil.edit', ['user' => $user]);
     }
 
     /**
@@ -80,59 +74,6 @@ class ProfilController extends Controller
         $user->update(['foto_profil' => null]);
 
         return redirect()->route('profil.edit')->with('success', 'Foto profil dihapus.');
-    }
-
-    /**
-     * Mahasiswa tidak bisa mengubah NIM sendiri, hanya mengajukan ke admin.
-     */
-    public function ajukanUbahNim(Request $request)
-    {
-        $user = Auth::user();
-
-        if (! $user->isMahasiswa()) {
-            return back()->with('error', 'Pengajuan ubah NIM hanya untuk akun mahasiswa.');
-        }
-
-        if ($user->pengajuanNimMenunggu()) {
-            return back()->with('error', 'Masih ada pengajuan yang menunggu keputusan admin.');
-        }
-
-        $validated = $request->validate([
-            'nim_baru' => [
-                'required', 'string', 'max:20',
-                Rule::unique('users', 'nim'),
-                Rule::unique('pengajuan_ubah_nim', 'nim_baru')->where('status', 'menunggu'),
-                Rule::notIn([$user->nim]),
-            ],
-            'alasan' => ['required', 'string', 'min:10', 'max:500'],
-        ], [
-            'nim_baru.unique' => 'NIM tersebut sudah dipakai atau sedang diajukan orang lain.',
-            'nim_baru.not_in' => 'NIM baru sama dengan NIM Anda sekarang.',
-            'alasan.min' => 'Jelaskan alasannya minimal 10 karakter.',
-        ], [
-            'nim_baru' => 'NIM baru',
-        ]);
-
-        PengajuanUbahNim::create([
-            'user_id' => $user->id,
-            'nim_lama' => $user->nim,
-            'nim_baru' => $validated['nim_baru'],
-            'alasan' => $validated['alasan'],
-        ]);
-
-        return redirect()->route('profil.edit')
-            ->with('success', 'Pengajuan ubah NIM terkirim dan menunggu persetujuan admin.');
-    }
-
-    public function batalkanPengajuan(PengajuanUbahNim $pengajuan)
-    {
-        if ($pengajuan->user_id !== Auth::id() || ! $pengajuan->isMenunggu()) {
-            abort(403);
-        }
-
-        $pengajuan->delete();
-
-        return redirect()->route('profil.edit')->with('success', 'Pengajuan dibatalkan.');
     }
 
     protected function simpanFoto($file): string

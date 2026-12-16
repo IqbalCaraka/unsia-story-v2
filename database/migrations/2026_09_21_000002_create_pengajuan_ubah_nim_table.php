@@ -4,6 +4,19 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * TABEL INI SUDAH TIDAK DIPAKAI.
+ *
+ * Fitur "Pengajuan Perubahan NIM" dihentikan pada 16 Desember 2026: form di
+ * halaman profil, menu Pengajuan NIM di panel, model, dan route-nya dihapus.
+ * NIM sekarang hanya bisa diubah admin lewat Panel > Pengguna.
+ *
+ * Migrasinya sengaja tidak dihapus dan tabelnya sengaja tidak di-drop. Baris
+ * yang sudah telanjur masuk adalah catatan permintaan mahasiswa yang pernah
+ * ada, dan menghapus berkas ini hanya akan membuat basis data produksi tidak
+ * cocok lagi dengan riwayat migrasi. Biarkan saja: tidak ada kode yang
+ * menyentuhnya.
+ */
 return new class extends Migration
 {
     public function up(): void

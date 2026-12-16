@@ -469,15 +469,6 @@
                         <i class="fas fa-calendar-alt"></i> Tahun Ajar
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.pengajuan-nim.*') ? 'active' : '' }}"
-                       href="{{ route('admin.pengajuan-nim.index') }}">
-                        <i class="fas fa-id-card"></i> Pengajuan NIM
-                        @if (($jumlahPengajuanNim ?? 0) > 0)
-                            <span class="badge rounded-pill bg-danger ms-auto">{{ $jumlahPengajuanNim }}</span>
-                        @endif
-                    </a>
-                </li>
                 {{-- routeIs dibatasi pada 'index' dan route turunannya yang
                      bukan log. Tanpa pembatasan itu, membuka halaman log
                      membuat kedua menu ini menyala bersamaan — dan menu yang

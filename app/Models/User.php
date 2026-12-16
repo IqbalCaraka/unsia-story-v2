@@ -100,22 +100,9 @@ class User extends Authenticatable
         return $this->hasOne(Downline::class);
     }
 
-    public function pengajuanUbahNim(): HasMany
-    {
-        return $this->hasMany(PengajuanUbahNim::class);
-    }
-
     public function pengajuanCashback(): HasMany
     {
         return $this->hasMany(PengajuanCashback::class);
-    }
-
-    /**
-     * Pengajuan ubah NIM yang masih menunggu keputusan admin, kalau ada.
-     */
-    public function pengajuanNimMenunggu(): ?PengajuanUbahNim
-    {
-        return $this->pengajuanUbahNim()->menunggu()->latest('id')->first();
     }
 
     /**

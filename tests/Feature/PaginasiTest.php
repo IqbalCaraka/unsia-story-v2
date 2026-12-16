@@ -152,7 +152,6 @@ class PaginasiTest extends TestCase
             'log cashback' => ['admin.cashback.log', []],
             'blog' => ['admin.blog.index', []],
             'callback' => ['admin.callback.index', []],
-            'pengajuan NIM' => ['admin.pengajuan-nim.index', []],
         ];
     }
 }

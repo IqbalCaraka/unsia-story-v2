@@ -31,7 +31,6 @@ class AdminResponsifTest extends TestCase
         'admin.cashback.index',
         'admin.downline.index',
         'admin.downline.calon',
-        'admin.pengajuan-nim.index',
         'admin.skema-downline.index',
         'admin.tahun-ajar.index',
         'admin.users.index',

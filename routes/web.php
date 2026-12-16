@@ -26,7 +26,6 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CashbackController;
 use App\Http\Controllers\KonversiController;
 use App\Http\Controllers\MintaDihubungiController;
-use App\Http\Controllers\Admin\PengajuanUbahNimController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SitemapController;
@@ -132,9 +131,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::delete('/profil/foto', [ProfilController::class, 'hapusFoto'])->name('profil.foto.hapus');
-    Route::post('/profil/ubah-nim', [ProfilController::class, 'ajukanUbahNim'])->name('profil.ubah-nim');
-    Route::delete('/profil/ubah-nim/{pengajuan}', [ProfilController::class, 'batalkanPengajuan'])
-        ->name('profil.ubah-nim.batal');
 
     // Pengajuan cashback oleh mahasiswa
     Route::get('/cashback', [CashbackController::class, 'index'])->name('cashback.index');
@@ -220,13 +216,6 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     // Mengganti bukti yang terlanjur salah unggah. POST, bukan PATCH, sebab
     // isinya unggahan berkas — PATCH tidak mengirim multipart di peramban.
     Route::post('/cashback/{cashback}/bukti', [AdminCashbackController::class, 'gantiBukti'])->name('cashback.bukti.ganti');
-
-    // Pengajuan ubah NIM dari mahasiswa
-    Route::get('/pengajuan-nim', [PengajuanUbahNimController::class, 'index'])->name('pengajuan-nim.index');
-    Route::patch('/pengajuan-nim/{pengajuan}/setujui', [PengajuanUbahNimController::class, 'setujui'])
-        ->name('pengajuan-nim.setujui');
-    Route::patch('/pengajuan-nim/{pengajuan}/tolak', [PengajuanUbahNimController::class, 'tolak'])
-        ->name('pengajuan-nim.tolak');
 
     /*
      | Manajemen pengguna: khusus superadmin. Admin biasa tidak berwenang
