@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Kode Referral unsia.tubel untuk ASN, TNI & Polri | UNSIA Story')
-@section('description', 'Kode referral unsia.tubel untuk ASN, TNI, dan Polri yang kuliah S1 di Universitas Siber Asia. Berlaku untuk tugas belajar maupun izin belajar, dengan pendampingan pemetaan SKS dan pengurusan perizinan.')
-@section('keywords', 'kode referral unsia tubel, kuliah asn, kuliah tni polri, tugas belajar asn, izin belajar asn, kuliah online asn, d3 ke s1 asn, penyesuaian ijazah')
+@section('title', 'Kode Referral unsia.tubel — Alih Jenjang & Transfer ASN, TNI, Polri | UNSIA Story')
+@section('description', 'Kode referral unsia.tubel untuk ASN, TNI, dan Polri yang melanjutkan ke S1 Universitas Siber Asia lewat jalur Alih Jenjang dan Transfer — bukan jalur Reguler. Berlaku untuk tugas belajar maupun izin belajar, dengan pendampingan pemetaan SKS dan pengurusan perizinan.')
+@section('keywords', 'kode referral unsia tubel, alih jenjang asn, transfer kuliah asn, kuliah asn, kuliah tni polri, tugas belajar asn, izin belajar asn, kuliah online asn, d3 ke s1 asn, penyesuaian ijazah')
 
 @section('hero')
     @include('partials.page-hero', [
@@ -18,12 +18,37 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-7 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
-                <h4 style="color:#0d47a1;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Jalur Aparatur Negara</h4>
+                {{-- Dulu "Jalur Aparatur Negara". Diganti karena di halaman ini
+                     kata "jalur" sudah dipakai untuk nama jalur resmi PMB, dan
+                     jalur bernama "Aparatur Negara" tidak ada di portal. --}}
+                <h4 style="color:#0d47a1;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">Untuk Aparatur Negara</h4>
                 <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">Sudah Lama Mengabdi, Ijazahnya Masih Tertunda</h2>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Banyak ASN, anggota TNI, dan Polri menunda kuliah bukan karena tidak mau, melainkan karena jadwal dinas tidak pernah memberi ruang. Padahal ijazah S1 sering jadi syarat kenaikan pangkat dan penyesuaian ijazah.</p>
-                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Universitas Siber Asia menyelenggarakan kuliah <strong>100% daring</strong>, sehingga bisa diikuti tanpa meninggalkan tugas. Untuk aparatur negara, kami menyediakan kode referral tersendiri beserta pendampingan yang memang dibutuhkan di lingkungan kepegawaian.</p>
+                <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Universitas Siber Asia menyelenggarakan kuliah <strong>100% daring</strong>, sehingga bisa diikuti tanpa meninggalkan tugas. Untuk aparatur negara yang <strong>melanjutkan dari D3</strong> atau <strong>pindah dari kampus lain</strong>, kami menyediakan kode referral tersendiri beserta pendampingan yang memang dibutuhkan di lingkungan kepegawaian.</p>
 
-                <div style="background:#fff3e0;border-radius:10px;padding:15px 20px;margin-top:20px;border-left:4px solid #ff9800;">
+                {{-- Batas kelayakan, bukan keterangan tambahan.
+
+                     Kode ini hanya berlaku di jalur Alih Jenjang dan Transfer.
+                     Seorang ASN lulusan SMA yang memakainya di jalur Reguler
+                     baru mengetahui kodenya tidak terpakai SETELAH membayar
+                     UKT — dan kode tidak bisa diproses mundur (lihat peringatan
+                     merah di bagian Cara Memakainya). Karena itu syaratnya
+                     ditaruh di layar pertama, sebelum ketujuh manfaatnya,
+                     bukan di catatan kaki.
+
+                     Nama jalurnya mengikuti penulisan resmi di portal PMB:
+                     "Alih Jenjang dan Transfer" adalah SATU jalur, bukan dua. --}}
+                <div style="background:#e3f2fd;border-radius:10px;padding:15px 20px;margin-top:20px;border-left:4px solid #0d47a1;">
+                    <p style="margin:0;color:#555;font-size:14px;line-height:1.8;">
+                        <i class="fa-solid fa-user-check" style="color:#0d47a1;margin-right:6px;"></i>
+                        Kode ini khusus jalur <strong>Alih Jenjang dan Transfer</strong> bagi ASN, TNI, dan Polri &mdash;
+                        <strong>bukan jalur Reguler</strong>. Kalau Anda mendaftar dari ijazah SMA/SMK sederajat,
+                        gunakan kode umum
+                        <a href="{{ route('referral') }}" style="color:#2c7aff;font-weight:600;">{{ \App\Support\Referral::kode() }}</a>.
+                    </p>
+                </div>
+
+                <div style="background:#fff3e0;border-radius:10px;padding:15px 20px;margin-top:15px;border-left:4px solid #ff9800;">
                     <p style="margin:0;color:#555;font-size:14px;line-height:1.8;">
                         <i class="fa-solid fa-circle-info" style="color:#e65100;margin-right:6px;"></i>
                         Kode ini berlaku untuk <strong>tugas belajar</strong> maupun <strong>izin belajar</strong>. Memakainya <strong>tidak mengubah status kepegawaian</strong> Anda &mdash; pengurusan izin tetap melalui instansi masing-masing.
@@ -35,7 +60,8 @@
                 <div style="background:linear-gradient(135deg,#1565c0,#0d47a1);border-radius:16px;padding:40px 30px;text-align:center;">
                     <p style="color:rgba(255,255,255,0.6);font-size:13px;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;">Kode Referral</p>
                     <p style="color:#f0c040;font-size:34px;font-weight:800;letter-spacing:2px;margin-bottom:12px;word-break:break-all;">unsia.tubel</p>
-                    <p style="color:rgba(255,255,255,0.85);font-size:15px;margin:0;">Khusus ASN, TNI, dan Polri</p>
+                    <p style="color:rgba(255,255,255,0.85);font-size:15px;margin:0 0 6px;">Khusus ASN, TNI, dan Polri</p>
+                    <p style="color:rgba(255,255,255,0.65);font-size:13px;line-height:1.6;margin:0;">Jalur Alih Jenjang dan Transfer<br>&mdash; bukan jalur Reguler</p>
                 </div>
             </div>
         </div>
@@ -146,13 +172,27 @@
         <div class="row">
             <div class="col-lg-7 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.1s">
                 <h2 style="font-weight:700;font-size:30px;margin-bottom:20px;">Untuk Siapa Kode Ini?</h2>
+                {{-- Tiap butir harus menyiratkan pendidikan tinggi yang sudah
+                     ditempuh. Versi sebelumnya berbunyi "ASN yang membutuhkan
+                     ijazah S1" tanpa syarat apa pun, sehingga ASN lulusan SMA
+                     ikut merasa halaman ini untuknya — padahal ia masuk jalur
+                     Reguler dan kodenya tidak akan terpakai. --}}
                 <ul style="color:#555;font-size:16px;line-height:2.2;padding-left:20px;">
-                    <li><strong>ASN</strong> yang membutuhkan ijazah S1 untuk kenaikan pangkat atau penyesuaian ijazah</li>
-                    <li><strong>Anggota TNI</strong> yang ingin melanjutkan pendidikan tanpa meninggalkan satuan</li>
-                    <li><strong>Anggota Polri</strong> yang menempuh jenjang karier dan membutuhkan gelar sarjana</li>
-                    <li><strong>Pemegang ijazah D3</strong>, termasuk lulusan sekolah kedinasan, yang ingin alih jenjang ke S1</li>
-                    <li><strong>Yang pernah kuliah tapi berhenti</strong> karena penugasan atau mutasi</li>
+                    <li><strong>ASN pemegang ijazah D3</strong> yang membutuhkan ijazah S1 untuk kenaikan pangkat atau penyesuaian ijazah</li>
+                    <li><strong>Anggota TNI</strong> lulusan D3 yang ingin melanjutkan ke S1 tanpa meninggalkan satuan</li>
+                    <li><strong>Anggota Polri</strong> yang sudah menempuh D3 dan membutuhkan gelar sarjana untuk jenjang kariernya</li>
+                    <li><strong>Lulusan sekolah kedinasan</strong> berijazah setara D3 yang ingin alih jenjang ke S1</li>
+                    <li><strong>Yang pernah kuliah S1 tapi berhenti</strong> karena penugasan atau mutasi &mdash; mata kuliahnya dibawa lewat jalur Transfer</li>
                 </ul>
+
+                <div style="background:#f5f5f5;border-radius:10px;padding:16px 20px;margin-top:10px;border-left:4px solid #9e9e9e;">
+                    <p style="margin:0;color:#555;font-size:14px;line-height:1.8;">
+                        <strong>Belum pernah kuliah?</strong> Aparatur yang mendaftar dari ijazah SMA/SMK sederajat masuk
+                        <strong>jalur Reguler</strong>, dan jalur itu tidak memakai kode ini. Manfaat tunainya tetap sama
+                        &mdash; silakan pakai kode umum
+                        <a href="{{ route('referral') }}" style="color:#2c7aff;font-weight:600;">{{ \App\Support\Referral::kode() }}</a>.
+                    </p>
+                </div>
             </div>
 
             <div class="col-lg-5 col-md-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
@@ -179,7 +219,11 @@
         <div class="row">
             @php
                 $langkah = [
-                    ['judul' => 'Daftar di Portal PMB', 'teks' => 'Buka pmb.unsia.ac.id dan pilih jalur sesuai kondisi Anda — Reguler, Alih Jenjang, atau Transfer.'],
+                    // Langkah ini sempat menyuruh "pilih jalur sesuai kondisi
+                    // Anda — Reguler, Alih Jenjang, atau Transfer", yang
+                    // bertentangan dengan syarat di layar pertama. Jalurnya
+                    // bukan pilihan bebas: kode ini hanya terbaca di satu jalur.
+                    ['judul' => 'Daftar di Portal PMB', 'teks' => 'Buka pmb.unsia.ac.id, lalu pilih jalur <strong>Alih Jenjang dan Transfer</strong>. Jangan pilih Reguler — kode ini tidak berlaku di sana.'],
                     ['judul' => 'Isi Biodata', 'teks' => 'Lengkapi data diri sampai ke bagian yang meminta kode referral.'],
                     ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.tubel</strong> pada kolom referral, <strong>sebelum membayar UKT</strong>.'],
                     ['judul' => 'Kabari Kami', 'teks' => 'Hubungi kami lewat WhatsApp agar pendampingan pemetaan SKS dan pengurusan perizinan bisa segera dimulai.'],
@@ -218,7 +262,7 @@
                 <div style="background:linear-gradient(135deg,#0d2b1f,#1b3a2f);border-radius:16px;padding:45px 35px;text-align:center;">
                     <p style="color:rgba(255,255,255,0.55);font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;">Kode Referral Khusus Aparatur</p>
                     <p style="color:#f0c040;font-size:36px;font-weight:800;letter-spacing:2px;margin-bottom:15px;word-break:break-all;">unsia.tubel</p>
-                    <p style="color:rgba(255,255,255,0.8);font-size:16px;line-height:1.8;margin-bottom:25px;">Tugas Belajar maupun Izin Belajar. Sampaikan latar belakang pendidikan dan instansi Anda, agar kami bisa membantu mengarahkan.</p>
+                    <p style="color:rgba(255,255,255,0.8);font-size:16px;line-height:1.8;margin-bottom:25px;">Untuk jalur <strong>Alih Jenjang dan Transfer</strong>, Tugas Belajar maupun Izin Belajar. Sampaikan latar belakang pendidikan dan instansi Anda, agar kami bisa membantu mengarahkan &mdash; termasuk kalau ternyata jalur Reguler yang lebih sesuai.</p>
                     <a href="{{ \App\Support\Telepon::tautanWa(config('kontak.cs.wa'), 'Halo, saya ASN/TNI/Polri dan ingin bertanya tentang kode referral unsia.tubel') }}"
                        target="_blank" rel="noopener noreferrer" class="btn_two" style="display:inline-block;margin:5px;">
                         <i class="fa-brands fa-whatsapp" style="margin-right:6px;"></i>Konsultasi via WhatsApp

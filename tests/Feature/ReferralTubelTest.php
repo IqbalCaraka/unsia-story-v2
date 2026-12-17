@@ -111,6 +111,67 @@ class ReferralTubelTest extends TestCase
             ->assertSee('kewenangan kampus', false);
     }
 
+    /**
+     * Kode ini hanya berlaku di jalur Alih Jenjang dan Transfer.
+     *
+     * Batas kelayakan, bukan keterangan tambahan: ASN lulusan SMA yang
+     * mendaftar lewat jalur Reguler baru tahu kodenya tidak terpakai SETELAH
+     * membayar UKT, dan kode tidak bisa diproses mundur. Nama jalurnya mengikuti
+     * penulisan resmi portal PMB, yang juga dipakai config/pendaftaran.php —
+     * "Alih Jenjang dan Transfer" adalah satu jalur, bukan dua.
+     */
+    public function test_menyebut_jalurnya_alih_jenjang_dan_transfer(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee('Alih Jenjang dan Transfer', false);
+    }
+
+    public function test_menegaskan_bukan_jalur_reguler(): void
+    {
+        $html = $this->get('/kode-referral-unsia-tubel')->assertStatus(200)->getContent();
+        $teks = preg_replace('/\s+/', ' ', strip_tags($html));
+
+        $this->assertMatchesRegularExpression(
+            '/bukan jalur Reguler/i',
+            $teks,
+            'Halaman harus menyatakan kode ini tidak berlaku di jalur Reguler'
+        );
+    }
+
+    /**
+     * Langkah pendaftaran tidak boleh menyodorkan Reguler sebagai pilihan.
+     *
+     * Pernah berbunyi "pilih jalur sesuai kondisi Anda — Reguler, Alih Jenjang,
+     * atau Transfer", yang bertentangan dengan syarat di layar pertama halaman
+     * yang sama. Polanya dicari, bukan kalimat persisnya, supaya penulisan ulang
+     * yang kembali menawarkan Reguler ikut tertangkap.
+     */
+    public function test_tidak_menawarkan_jalur_reguler_sebagai_pilihan(): void
+    {
+        $html = $this->get('/kode-referral-unsia-tubel')->assertStatus(200)->getContent();
+        $teks = preg_replace('/\s+/', ' ', strip_tags($html));
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/pilih jalur[^.]*Reguler/i',
+            $teks,
+            'Jalur Reguler tidak boleh ditawarkan sebagai pilihan di halaman ini'
+        );
+    }
+
+    /**
+     * Yang tidak memenuhi syarat harus diberi jalan keluar, bukan sekadar
+     * ditolak. Aparatur lulusan SMA tetap berhak atas manfaat tunai yang sama
+     * lewat kode umum, dan halaman ini mengarahkannya ke sana.
+     */
+    public function test_mengarahkan_pendaftar_reguler_ke_kode_umum(): void
+    {
+        $this->get('/kode-referral-unsia-tubel')
+            ->assertStatus(200)
+            ->assertSee(\App\Support\Referral::kode(), false)
+            ->assertSee(route('referral'), false);
+    }
+
     /** Memakai kode ini tidak memberi status kepegawaian apa pun. */
     public function test_menegaskan_tidak_mengubah_status_kepegawaian(): void
     {
