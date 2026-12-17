@@ -29,11 +29,61 @@
         'dari' => request('dari'),
         'sampai' => request('sampai'),
         'cari' => $cari,
+        'status' => $status,
         'page' => request('page'),
     ]);
+
+    /* Penyaring yang dibawa saat BERPINDAH TAB — sama dengan di atas, tanpa
+       status dan tanpa halaman.
+
+       Statusnya ditinggal karena justru itu yang sedang diganti. Halamannya
+       ditinggal karena tiap tab punya jumlah baris sendiri: pindah dari
+       halaman 4 tab "Semua" ke tab "Belum" yang cuma punya satu halaman
+       mendarat di halaman kosong, dan itu terbaca seolah tidak ada yang
+       belum ditindaklanjuti. */
+    $dasarTab = array_filter([
+        'rentang' => request('rentang'),
+        'dari' => request('dari'),
+        'sampai' => request('sampai'),
+        'cari' => $cari,
+    ]);
+
+    $tab = [
+        'pending' => ['label' => 'Belum ditindaklanjuti', 'jumlah' => $ringkasan['belum'], 'warna' => 'warning text-dark'],
+        'contacted' => ['label' => 'Sudah dihubungi', 'jumlah' => $ringkasan['sudah'], 'warna' => 'success'],
+        '' => ['label' => 'Semua', 'jumlah' => $ringkasan['total'], 'warna' => 'secondary'],
+    ];
 @endphp
 
+{{-- Tab status.
+
+     DITARUH DI DALAM KARTU DAFTAR, bukan di baris penyaring bersama rentang
+     dan pencarian. Letaknya itu yang memberi tahu cakupannya: tab ini
+     menyaring daftar di bawahnya saja, sementara ringkasan dan kedua grafik
+     di atas tetap memuat semua status. Alasannya ada di controller — tiga
+     dari empat kartu ringkasan adalah perbandingan antar status, dan
+     menyaringnya menurut status justru membuang pembandingnya.
+
+     Angka di tiap tab mengikuti rentang dan pencarian yang sedang aktif,
+     karena diambil dari ringkasan yang sama. --}}
 <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white pt-3 pb-0 px-3 border-bottom-0">
+        <ul class="nav nav-tabs card-header-tabs">
+            @foreach ($tab as $nilai => $t)
+                @php($aktif = $status === ($nilai === '' ? null : $nilai))
+                <li class="nav-item">
+                    <a class="nav-link {{ $aktif ? 'active fw-semibold' : 'text-muted' }}"
+                       @if ($aktif) aria-current="page" @endif
+                       href="{{ route('admin.callback.index', $dasarTab + array_filter(['status' => $nilai])) }}">
+                        {{ $t['label'] }}
+                        <span class="badge rounded-pill bg-{{ $t['warna'] }} ms-1">
+                            {{ number_format($t['jumlah'], 0, ',', '.') }}
+                        </span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 tabel-kartu">
@@ -137,9 +187,30 @@
                                 @if ($cari)
                                     <i class="fas fa-magnifying-glass mb-2" style="font-size: 2rem;"></i>
                                     <p class="mb-1">Tidak ada yang cocok dengan "{{ $cari }}".</p>
-                                    <p class="mb-0 small">
-                                        Coba sebagian namanya saja, atau beberapa angka terakhir nomornya.
-                                    </p>
+                                    @if ($status)
+                                        {{-- Nihilnya bisa jadi karena tabnya, bukan karena
+                                             kata kuncinya. Mencari "Budi" di tab "Belum"
+                                             sementara Budi sudah dihubungi memulangkan
+                                             halaman kosong yang terbaca seolah datanya
+                                             tidak ada sama sekali. --}}
+                                        <p class="mb-0 small">
+                                            Pencarian ini hanya mencakup tab
+                                            <strong>{{ \App\Http\Controllers\Admin\CallbackRequestController::STATUS[$status] }}</strong>.
+                                            <a href="{{ route('admin.callback.index', $dasarTab) }}">Cari di semua status</a>
+                                        </p>
+                                    @else
+                                        <p class="mb-0 small">
+                                            Coba sebagian namanya saja, atau beberapa angka terakhir nomornya.
+                                        </p>
+                                    @endif
+                                @elseif ($status === 'pending')
+                                    {{-- Kosongnya tab ini kabar baik, bukan ketiadaan
+                                         data — dan harus terbaca begitu. --}}
+                                    <i class="fas fa-circle-check mb-2 text-success" style="font-size: 2rem;"></i>
+                                    <p class="mb-0">Semua permintaan sudah ditindaklanjuti.</p>
+                                @elseif ($status === 'contacted')
+                                    <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
+                                    <p class="mb-0">Belum ada yang ditandai sudah dihubungi.</p>
                                 @else
                                     <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
                                     <p class="mb-0">Belum ada permintaan callback.</p>

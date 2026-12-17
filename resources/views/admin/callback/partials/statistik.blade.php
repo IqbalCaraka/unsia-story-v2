@@ -195,6 +195,13 @@
                  diam-diam membuang rentang yang sedang dipakai. --}}
             <form method="GET" action="{{ route('admin.callback.index') }}"
                   class="d-flex align-items-center flex-wrap gap-2">
+                {{-- Tab yang sedang dibuka ikut dikirim. Formulir GET hanya
+                     mengirim isiannya sendiri, jadi tanpa baris ini menekan
+                     "Terapkan" diam-diam mengembalikan admin ke tab Semua. --}}
+                @if ($status)
+                    <input type="hidden" name="status" value="{{ $status }}">
+                @endif
+
                 <div class="input-group input-group-sm" style="width:250px;">
                     <span class="input-group-text bg-white">
                         <i class="fas fa-search text-muted"></i>
@@ -206,11 +213,12 @@
 
                 <div class="btn-group btn-group-sm" role="group">
                     @foreach (\App\Http\Controllers\Admin\CallbackRequestController::RENTANG as $nilai => $label)
-                        {{-- Kata kunci ikut dibawa: menekan tombol rentang saat
-                             sedang mencari seharusnya mempersempit hasilnya,
-                             bukan melempar admin kembali ke daftar penuh. --}}
+                        {{-- Kata kunci dan tab ikut dibawa: menekan tombol
+                             rentang saat sedang mencari seharusnya mempersempit
+                             hasilnya, bukan melempar admin kembali ke daftar
+                             penuh di tab yang lain. --}}
                         <a class="btn {{ ! $dari && ! $sampai && $rentang === $nilai ? 'btn-dark' : 'btn-outline-secondary' }}"
-                           href="{{ route('admin.callback.index', array_filter(['rentang' => $nilai, 'cari' => $cari])) }}">{{ $label }}</a>
+                           href="{{ route('admin.callback.index', array_filter(['rentang' => $nilai, 'cari' => $cari, 'status' => $status])) }}">{{ $label }}</a>
                     @endforeach
                 </div>
 
@@ -220,8 +228,12 @@
                 <input type="date" class="form-control form-control-sm" name="sampai"
                        value="{{ $sampai }}" style="width:150px;" aria-label="Sampai tanggal">
                 <button type="submit" class="btn btn-sm btn-dark">Terapkan</button>
+                {{-- Membersihkan penyaring, bukan tabnya: tab adalah bagian
+                     mana dari daftar yang sedang dilihat, bukan penyempitan
+                     yang perlu dibatalkan. Admin yang sedang menelusuri yang
+                     belum ditindaklanjuti tetap di sana. --}}
                 @if ($dari || $sampai || $cari)
-                    <a href="{{ route('admin.callback.index') }}"
+                    <a href="{{ route('admin.callback.index', array_filter(['status' => $status])) }}"
                        class="btn btn-sm btn-outline-secondary" title="Bersihkan">
                         <i class="fas fa-xmark"></i>
                     </a>
@@ -239,7 +251,7 @@
                 Hasil pencarian <strong>{{ $cari }}</strong> —
                 {{ number_format($ringkasan['total'], 0, ',', '.') }} permintaan.
                 Angka dan grafik di bawah ikut disaring.
-                <a href="{{ route('admin.callback.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai])) }}"
+                <a href="{{ route('admin.callback.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai, 'status' => $status])) }}"
                    class="ms-1">Tampilkan semua</a>
             </div>
         @endif

@@ -18,6 +18,19 @@ class CallbackRequestController extends Controller
     ];
 
     /**
+     * Tab status pada daftar. Kuncinya harus sama dengan isi kolom status.
+     *
+     * Tab tanpa pilihan — "Semua" — tidak ada di sini dengan sengaja: ia
+     * diwakili oleh ketiadaan parameter, bukan oleh nilai khusus seperti
+     * 'semua'. Nilai khusus semacam itu lama-lama harus diingat dan
+     * dikecualikan di setiap tempat yang membandingkan status.
+     */
+    public const STATUS = [
+        'pending' => 'Belum ditindaklanjuti',
+        'contacted' => 'Sudah dihubungi',
+    ];
+
+    /**
      * Panjang maksimal kata kunci pencarian.
      *
      * Dipotong, bukan ditolak dengan pesan galat. Penyaring di panel ini
@@ -45,7 +58,26 @@ class CallbackRequestController extends Controller
             ->when($sampai, fn ($q) => $q->where('created_at', '<=', $sampai))
             ->when($cari !== null, fn ($q) => $this->saringPencarian($q, $cari));
 
-        $callbacks = $dasar()->latest()->paginate(15)->withQueryString();
+        $status = $this->status($request);
+
+        // STATUS MENYARING DAFTARNYA SAJA, BUKAN RINGKASAN DAN GRAFIK.
+        //
+        // Ini sengaja berbeda dari rentang dan pencarian, yang menyaring
+        // segalanya. Alasannya ada pada isi ringkasan itu sendiri: tiga dari
+        // empat kartunya — sudah dihubungi, belum dihubungi, dan persentase
+        // terhubungi — adalah perbandingan ANTAR status. Menyaringnya menurut
+        // status berarti membuang pembandingnya, sehingga tab "Belum" akan
+        // menampilkan "Sudah dihubungi: 0" dan "Terhubungi: 0%" untuk data
+        // yang sebenarnya sehat. Grafik bulanannya pun bertumpuk dua warna
+        // menurut status; disaring, ia tinggal satu warna dan kehilangan
+        // seluruh maksudnya.
+        //
+        // Karena itu tabnya diletakkan DI DALAM kartu daftar, bukan di baris
+        // penyaring bersama rentang dan pencarian — supaya terlihat bahwa
+        // cakupannya memang hanya daftar di bawahnya.
+        $callbacks = $dasar()
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->latest()->paginate(15)->withQueryString();
 
         return view('admin.callback.index', [
             'callbacks' => $callbacks,
@@ -53,10 +85,30 @@ class CallbackRequestController extends Controller
             'dari' => $request->input('dari'),
             'sampai' => $request->input('sampai'),
             'cari' => $cari,
+            'status' => $status,
             'ringkasan' => $this->ringkasan($dasar()),
             'bulanan' => $this->bulanan($dasar(), $dari, $sampai),
             'perWaktu' => $this->perWaktu($dasar()),
         ]);
+    }
+
+    /**
+     * Tab status yang sedang dibuka, atau null untuk semua.
+     *
+     * Nilai di luar daftar diperlakukan sebagai "semua", bukan ditolak dengan
+     * galat. Alamat panel ini bisa diketik, disalin, atau terbawa dari tautan
+     * lama — dan halaman yang tidak bisa dibuka lebih merepotkan daripada tab
+     * yang meleset. Alasannya sama dengan pemotongan kata kunci pencarian.
+     *
+     * Nilainya tidak pernah masuk ke SQL sebagai teks: ia hanya lolos kalau
+     * cocok persis dengan kunci di self::STATUS, lalu dikirim sebagai
+     * parameter terikat.
+     */
+    private function status(Request $request): ?string
+    {
+        $status = (string) $request->input('status', '');
+
+        return array_key_exists($status, self::STATUS) ? $status : null;
     }
 
     /** Kata kunci pencarian yang sudah dirapikan, atau null kalau kosong. */
@@ -357,9 +409,13 @@ class CallbackRequestController extends Controller
      *
      * array_filter membuang yang kosong, sehingga saat tidak ada penyaring
      * aktif alamat tujuannya tetap polos seperti sebelumnya.
+     *
+     * 'status' ikut dibawa supaya admin tetap berada di tab yang sama. Tanpa
+     * itu, menandai satu baris dari tab "Belum ditindaklanjuti" melemparkannya
+     * ke daftar campuran — persis keluhan yang membuat tab ini dibuat.
      */
     private function penyaringAktif(): array
     {
-        return array_filter(request()->only(['rentang', 'dari', 'sampai', 'cari', 'page']));
+        return array_filter(request()->only(['rentang', 'dari', 'sampai', 'cari', 'status', 'page']));
     }
 }
