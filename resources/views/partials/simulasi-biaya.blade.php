@@ -278,7 +278,47 @@
             </div>
         </div>
 
-        <p class="text-center" style="margin: 10px 0 0; font-size: 14px; color: #666;">
+        {{-- Bantuan Pendidikan — UNSIA Story Support.
+
+             DI LUAR KEDUA PANEL, jadi tampil baik di tab Bayar Lunas maupun
+             Cicilan, dan tampil juga sebelum kode diketik — ini justru alasan
+             untuk mengetiknya.
+
+             SENGAJA TIDAK DIMASUKKAN KE DALAM HITUNGAN, dan sengaja tidak
+             ditaruh di antara baris-baris rupiah di dalam kartu. Potongan dan
+             cashback pasti diterima setiap pengguna kode; bantuan ini harus
+             diseleksi dan belum tentu didapat. Diletakkan sebaris dengan angka
+             lain, ia akan ikut dijumlahkan pembaca ke dalam "Hemat
+             Rp600.000" — dan itu menjadi janji yang tidak bisa kami tepati.
+             Keterangan di bawah menyatakan hal itu dengan kalimat sendiri,
+             bukan hanya mengandalkan letaknya.
+
+             Besaran dan kuotanya tidak disebut, mengikuti aturan yang sudah
+             berlaku di config/bantuan.php dan di kedua halaman kode referral:
+             yang dijanjikan hanya kesempatan mengikuti seleksinya. Nama
+             programnya ditarik dari config, bukan diketik ulang. --}}
+        <div class="row justify-content-center" style="margin-top: 6px;">
+            <div class="col-lg-10 col-12">
+                <div data-sim-bantuan
+                     style="background: #fffaf0; border: 1px solid #f0d9a0; border-left: 4px solid #f0a000; border-radius: 10px; padding: 16px 20px;">
+                    <p style="margin: 0; font-size: 15px; color: #555; line-height: 1.8;">
+                        <i class="fa-solid fa-graduation-cap" style="color: #f0a000; margin-right: 8px;"></i>
+                        Di luar potongan dan cashback di atas, pendaftar yang memakai kode referal kami
+                        <strong>berkesempatan mengikuti seleksi {{ config('bantuan.nama') }}</strong>
+                        &mdash; bantuan biaya kuliah dari UNSIA Story yang diseleksi berdasarkan prestasi
+                        akademik di semester 1.
+                    </p>
+                    <p style="margin: 8px 0 0; font-size: 13px; color: #888; line-height: 1.7;">
+                        Berupa kesempatan mengikuti seleksi, bukan bantuan yang otomatis diterima &mdash;
+                        karena itu nilainya tidak ikut dihitung dalam simulasi di atas.
+                        <em>Syarat dan ketentuan berlaku.</em>
+                        <a href="{{ route('bantuan-pendidikan') }}" style="color: #2c7aff; font-weight: 600;">Pelajari programnya</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center" style="margin: 14px 0 0; font-size: 14px; color: #666;">
             Kode dimasukkan saat mengisi biodata di
             <a href="https://pmb.unsia.ac.id" target="_blank" style="color: #2c7aff; font-weight: 600;">pmb.unsia.ac.id</a>,
             <strong>sebelum</strong> membayar UKT.

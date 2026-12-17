@@ -109,6 +109,118 @@ class SimulasiBiayaTest extends TestCase
         );
     }
 
+    // ------------------------------------- keterangan Bantuan Pendidikan
+
+    /** Simpul keterangan Bantuan Pendidikan di dalam simulasi. */
+    private function simpulBantuan(string $html): \DOMElement
+    {
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+
+        $simpul = (new \DOMXPath($dom))->query('//div[@data-sim-bantuan]');
+
+        $this->assertSame(
+            1, $simpul->length,
+            'Keterangan Bantuan Pendidikan harus ada tepat satu di simulasi'
+        );
+
+        return $simpul->item(0);
+    }
+
+    public function test_simulasi_menyebut_bantuan_pendidikan(): void
+    {
+        $teks = preg_replace('/\s+/', ' ', $this->simpulBantuan(
+            $this->get('/')->assertStatus(200)->getContent()
+        )->textContent);
+
+        $this->assertStringContainsString(config('bantuan.nama'), $teks);
+        $this->assertStringContainsString('berkesempatan mengikuti seleksi', $teks);
+    }
+
+    /**
+     * KETERANGANNYA HARUS DI LUAR KEDUA PANEL DAN DI LUAR BLOK TERSEMBUNYI.
+     *
+     * Di dalam panel, ia hanya tampil di satu skema pembayaran — tertulis di
+     * panel lunas, ia lenyap begitu pengunjung menekan "Cicil 3x". Di dalam
+     * blok data-sim-terbuka, ia baru muncul setelah kode diketik, padahal
+     * justru inilah salah satu alasan untuk mengetiknya.
+     *
+     * Diperiksa lewat struktur DOM-nya, bukan urutan teks: hanya leluhurnya
+     * yang membuktikan letaknya, dan pemeriksaan posisi di dalam teks mentah
+     * tetap hijau walau simpulnya bersarang di tempat yang salah.
+     */
+    public function test_keterangan_bantuan_di_luar_panel_dan_selalu_tampak(): void
+    {
+        $simpul = $this->simpulBantuan($this->get('/')->assertStatus(200)->getContent());
+
+        for ($induk = $simpul->parentNode; $induk instanceof \DOMElement; $induk = $induk->parentNode) {
+            $this->assertFalse(
+                $induk->hasAttribute('data-sim-panel'),
+                'Keterangan Bantuan Pendidikan berada di dalam panel skema pembayaran, '
+                .'sehingga hilang saat skema lain dipilih'
+            );
+
+            $this->assertFalse(
+                $induk->hasAttribute('data-sim-terkunci') || $induk->hasAttribute('data-sim-terbuka'),
+                'Keterangan Bantuan Pendidikan bergantung pada kode yang sudah diketik'
+            );
+
+            $this->assertFalse(
+                $induk->hasAttribute('hidden'),
+                'Keterangan Bantuan Pendidikan berada di dalam blok yang tersembunyi'
+            );
+        }
+    }
+
+    /**
+     * Bantuan ini TIDAK boleh tampak sebagai bagian dari hitungan.
+     *
+     * Potongan dan cashback pasti diterima setiap pengguna kode; bantuan ini
+     * harus diseleksi dan belum tentu didapat. Menyebut nominal di keterangan
+     * yang berdiri tepat di bawah angka "Hemat" membuat pembaca menjumlahkan
+     * keduanya, dan itu janji yang tidak bisa ditepati. Besaran dan kuotanya
+     * memang tidak disebut di mana pun — aturan yang sudah tertulis di
+     * config/bantuan.php.
+     */
+    public function test_keterangan_bantuan_tidak_menyebut_nominal(): void
+    {
+        $teks = preg_replace('/\s+/', ' ', $this->simpulBantuan(
+            $this->get('/')->assertStatus(200)->getContent()
+        )->textContent);
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/Rp\s?\.?\s?\d/i',
+            $teks,
+            'Keterangan Bantuan Pendidikan tidak boleh menyebut nominal'
+        );
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/\d+\s?(ribu|juta)/i',
+            $teks,
+            'Keterangan Bantuan Pendidikan tidak boleh menyebut nominal'
+        );
+    }
+
+    /** Harus menyatakan sendiri bahwa nilainya tidak ikut dihitung. */
+    public function test_keterangan_bantuan_menyatakan_tidak_ikut_dihitung(): void
+    {
+        $teks = preg_replace('/\s+/', ' ', $this->simpulBantuan(
+            $this->get('/')->assertStatus(200)->getContent()
+        )->textContent);
+
+        $this->assertStringContainsString('tidak ikut dihitung', $teks);
+        $this->assertStringContainsString('bukan bantuan yang otomatis diterima', $teks);
+    }
+
+    public function test_keterangan_bantuan_menautkan_halaman_programnya(): void
+    {
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee(route('bantuan-pendidikan'), false);
+    }
+
     /**
      * Bentuk ringkas dipakai di kalimat mengalir seperti disclaimer footer.
      * Ia tetap dihitung dari config, supaya nominal di prosa tidak bisa
