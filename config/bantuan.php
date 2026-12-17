@@ -37,7 +37,12 @@ return [
     'tahapan' => [
         [
             'judul' => 'Daftar pakai kode referral',
-            'teks' => 'Saat mendaftar di pmb.unsia.ac.id, isi kolom kode referral dengan unsia.my.id, atau unsia.tubel bagi ASN, TNI, dan Polri.',
+            // unsia.tubel punya dua syarat, bukan satu. Kalimat ini sempat
+            // menyebut keaparaturan saja, sehingga ASN jalur Reguler terbaca
+            // berhak memakainya - padahal kode itu hanya berlaku di jalur
+            // Alih Jenjang dan Transfer, dan kode yang tidak terpakai baru
+            // ketahuan setelah UKT dibayar.
+            'teks' => 'Saat mendaftar di pmb.unsia.ac.id, isi kolom kode referral dengan unsia.my.id. Khusus ASN, TNI, dan Polri yang masuk lewat jalur Alih Jenjang dan Transfer, pakai unsia.tubel.',
             'ikon' => 'fa-ticket',
         ],
         [

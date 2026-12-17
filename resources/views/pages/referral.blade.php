@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
 @section('title', 'Tentang Kode Referral unsia.my.id - Potongan UKT & Cashback | UNSIA Story')
-@section('description', 'Keuntungan kode referral unsia.my.id untuk tahun ajar genap 2026/2027: total Rp600.000 — potongan UKT Rp500.000 dari UNSIA dan cashback Rp100.000 dari UNSIA Story, plus pendampingan grup dan webinar gratis.')
-@section('keywords', 'kode referral unsia, potongan ukt unsia, cashback unsia, referral unsia.my.id, diskon kuliah unsia, pendampingan kuliah unsia')
+@section('description', 'Keuntungan kode referral unsia.my.id untuk tahun ajar genap 2026/2027: total Rp600.000 — potongan UKT Rp500.000 dari UNSIA dan cashback Rp100.000 dari UNSIA Story, plus pendampingan grup dan webinar gratis. Berlaku untuk jalur Reguler maupun Alih Jenjang dan Transfer.')
+@section('keywords', 'kode referral unsia, potongan ukt unsia, cashback unsia, referral unsia.my.id, diskon kuliah unsia, pendampingan kuliah unsia, jalur reguler unsia, alih jenjang unsia, transfer kuliah unsia')
 
 @section('hero')
     @include('partials.page-hero', [
@@ -22,6 +22,33 @@
                 <h2 style="font-weight:700;font-size:32px;margin-bottom:20px;">Satu Kode, Lima Keuntungan</h2>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Kode referral <strong style="color:#2c7aff;">unsia.my.id</strong> adalah kode yang kamu masukkan saat mengisi biodata pendaftaran di <a href="https://pmb.unsia.ac.id" target="_blank" style="color:#2c7aff;font-weight:600;">pmb.unsia.ac.id</a>. Kode ini menandakan bahwa kamu mendaftar melalui kami sebagai mitra pemasaran Universitas Siber Asia.</p>
                 <p style="color:#555;font-size:16px;line-height:1.8;margin-bottom:15px;">Memakai kode ini <strong>tidak menambah biaya apa pun</strong>. Proses pendaftaran, seleksi, dan status kemahasiswaanmu sama persis dengan pendaftar lain — bedanya kamu mendapat potongan biaya dari universitas, plus pendampingan dari kami.</p>
+
+                {{-- Cakupan jalurnya ditulis tersurat.
+
+                     Halaman ini tidak pernah menyebut jalur sama sekali,
+                     sementara halaman unsia.tubel dengan tegas menolak jalur
+                     Reguler. Orang yang membaca keduanya wajar menyimpulkan
+                     kode di sini juga punya batasan yang tidak disebutkan, lalu
+                     ragu memakainya. Kode umum memang tidak punya batasan itu,
+                     dan itu harus dikatakan, bukan dibiarkan tersirat.
+
+                     Nama jalurnya mengikuti penulisan resmi portal PMB, sama
+                     dengan config/pendaftaran.php: "Alih Jenjang dan Transfer"
+                     adalah satu jalur, bukan dua. --}}
+                <div style="background:#e8f5e9;padding:15px 20px;border-radius:8px;border-left:4px solid #2e7d32;margin-bottom:15px;">
+                    <p style="margin:0 0 8px;color:#555;font-size:14px;line-height:1.8;">
+                        <i class="fa-solid fa-circle-check" style="color:#2e7d32;margin-right:6px;"></i>
+                        <strong>Berlaku untuk semua jalur pendaftaran</strong> &mdash; <strong>Reguler</strong> maupun
+                        <strong>Alih Jenjang dan Transfer</strong>. Baik kamu mendaftar dari ijazah SMA/SMK sederajat
+                        maupun melanjutkan dari D3 atau pindahan dari kampus lain, keuntungannya sama persis.
+                    </p>
+                    <p style="margin:0;color:#777;font-size:13px;line-height:1.8;">
+                        Khusus <strong>ASN, TNI, dan Polri</strong> yang masuk lewat Alih Jenjang dan Transfer, ada kode
+                        tersendiri dengan pendampingan pemetaan SKS dan pengurusan izin belajar &mdash;
+                        <a href="{{ route('referral.tubel') }}" style="color:#2c7aff;font-weight:600;">lihat kode unsia.tubel</a>.
+                    </p>
+                </div>
+
                 <div style="background:#e3f2fd;padding:15px 20px;border-radius:8px;border-left:4px solid #2c7aff;">
                     <p style="margin:0;color:#555;font-size:14px;line-height:1.8;"><i class="fa-solid fa-triangle-exclamation" style="color:#e65100;margin-right:6px;"></i> <strong>Penting:</strong> kode harus dimasukkan <strong>sebelum</strong> kamu membayar UKT. Kode yang dimasukkan setelah pembayaran tidak bisa diproses mundur.</p>
                 </div>
@@ -30,7 +57,8 @@
                 <div style="background:linear-gradient(135deg,#0d1b2a,#1a2d4a);border-radius:16px;padding:40px 30px;margin-top:30px;">
                     <p style="color:rgba(255,255,255,0.6);font-size:13px;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;">Kode Referral</p>
                     <h2 style="color:#f0c040;font-size:30px;font-weight:700;margin-bottom:15px;letter-spacing:1px;">unsia.my.id</h2>
-                    <p style="color:rgba(255,255,255,0.75);font-size:14px;margin:0;">Ketik persis seperti di atas pada kolom referral</p>
+                    <p style="color:rgba(255,255,255,0.75);font-size:14px;margin:0 0 6px;">Ketik persis seperti di atas pada kolom referral</p>
+                    <p style="color:rgba(255,255,255,0.55);font-size:13px;line-height:1.6;margin:0;">Berlaku di jalur Reguler<br>maupun Alih Jenjang dan Transfer</p>
                 </div>
             </div>
         </div>
@@ -147,7 +175,7 @@
         <div class="row">
             @php
                 $langkah = [
-                    ['judul' => 'Buka Portal PMB', 'teks' => 'Masuk ke <strong>pmb.unsia.ac.id</strong> dan mulai pendaftaran mahasiswa baru.'],
+                    ['judul' => 'Buka Portal PMB', 'teks' => 'Masuk ke <strong>pmb.unsia.ac.id</strong>, lalu pilih jalur sesuai kondisimu — <strong>Reguler</strong> atau <strong>Alih Jenjang dan Transfer</strong>. Kode ini berlaku di keduanya.'],
                     ['judul' => 'Isi Biodata', 'teks' => 'Lengkapi data diri sampai ke bagian yang meminta kode referral.'],
                     ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.my.id</strong> pada kolom referral, sebelum membayar UKT.'],
                     ['judul' => 'Kabari Kami', 'teks' => 'Hubungi kami lewat WhatsApp agar pendampingan dan akses webinar bisa segera dibuka.'],

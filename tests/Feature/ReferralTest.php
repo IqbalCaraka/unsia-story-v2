@@ -65,6 +65,74 @@ class ReferralTest extends TestCase
         );
     }
 
+    /**
+     * Kode umum berlaku di kedua jalur pendaftaran.
+     *
+     * Halaman ini semula tidak menyebut jalur sama sekali, sementara halaman
+     * unsia.tubel dengan tegas menolak jalur Reguler. Pembaca yang melihat
+     * keduanya wajar menduga kode umum pun punya batasan yang tidak disebutkan,
+     * lalu ragu memakainya. Penulisan jalurnya mengikuti config/pendaftaran.php.
+     */
+    public function test_menyebut_berlaku_di_kedua_jalur(): void
+    {
+        $halaman = $this->get('/tentang-kode-referral')->assertStatus(200);
+
+        foreach (['Reguler', 'Alih Jenjang dan Transfer'] as $jalur) {
+            $halaman->assertSee($jalur, false);
+        }
+    }
+
+    /**
+     * Nama jalurnya harus persis seperti yang tercatat di config, bukan versi
+     * karangan sendiri seperti "Alih Jenjang/Transfer" atau "Alih Jenjang &
+     * Transfer". Pendaftar mencocokkan apa yang dibacanya di sini dengan
+     * pilihan yang tersedia di portal PMB.
+     */
+    public function test_nama_jalur_sesuai_daftar_resmi(): void
+    {
+        $resmi = config('pendaftaran.jalur_masuk');
+
+        $this->assertContains('Reguler', $resmi);
+        $this->assertContains('Alih Jenjang dan Transfer', $resmi);
+
+        $this->get('/tentang-kode-referral')
+            ->assertStatus(200)
+            ->assertSee('Alih Jenjang dan Transfer', false);
+    }
+
+    /**
+     * Halaman ini tidak boleh ikut menolak jalur mana pun.
+     *
+     * Kalimat penolakan itu milik halaman unsia.tubel, yang memang terbatas.
+     * Tersalin ke sini, ia akan mengusir separuh pendaftar dari kode yang
+     * sebenarnya terbuka untuk mereka.
+     */
+    public function test_tidak_menolak_jalur_mana_pun(): void
+    {
+        $html = $this->get('/tentang-kode-referral')->assertStatus(200)->getContent();
+        $teks = preg_replace('/\s+/', ' ', strip_tags($html));
+
+        foreach (['/bukan jalur/i', '/tidak berlaku di jalur/i', '/hanya untuk jalur/i'] as $pola) {
+            $this->assertDoesNotMatchRegularExpression(
+                $pola, $teks, 'Halaman kode umum tidak boleh menolak jalur pendaftaran'
+            );
+        }
+    }
+
+    /**
+     * ASN, TNI, dan Polri yang masuk lewat Alih Jenjang dan Transfer lebih
+     * untung memakai unsia.tubel — pendampingan pemetaan SKS dan pengurusan
+     * izin belajar hanya ada di sana. Hanya satu kode yang bisa diketik saat
+     * mendaftar, jadi halaman ini harus menunjukkan jalannya ke sana.
+     */
+    public function test_menautkan_ke_kode_khusus_aparatur(): void
+    {
+        $this->get('/tentang-kode-referral')
+            ->assertStatus(200)
+            ->assertSee(route('referral.tubel'), false)
+            ->assertSee('unsia.tubel', false);
+    }
+
     public function test_menu_tentang_punya_dua_pilihan(): void
     {
         $this->get('/')
