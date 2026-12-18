@@ -48,10 +48,26 @@
         'cari' => $cari,
     ]);
 
+    // "Semua" memakai nilai khusus, bukan parameter kosong: tanpa parameter
+    // berarti tab kerja, sebab itulah tab bawaan panel ini sekarang.
     $tab = [
         'pending' => ['label' => 'Belum ditindaklanjuti', 'jumlah' => $ringkasan['belum'], 'warna' => 'warning text-dark'],
         'contacted' => ['label' => 'Sudah dihubungi', 'jumlah' => $ringkasan['sudah'], 'warna' => 'success'],
-        '' => ['label' => 'Semua', 'jumlah' => $ringkasan['total'], 'warna' => 'secondary'],
+        'wa_not_found' => ['label' => 'WA tidak ditemukan', 'jumlah' => $ringkasan['wa_tidak_ada'], 'warna' => 'secondary'],
+        \App\Http\Controllers\Admin\CallbackRequestController::SEMUA => ['label' => 'Semua', 'jumlah' => $ringkasan['total'], 'warna' => 'dark'],
+    ];
+
+    // Label dan warna lencana status, disiapkan DI SINI bersama yang lain.
+    //
+    // Bukan di dalam perulangan barisnya: berkas ini memakai arahan php bentuk
+    // sebaris di bawah, dan Blade memasangkan pembuka-penutup blok php lebih
+    // dulu - bentuk sebaris ikut terhitung sebagai pembuka, sehingga satu blok
+    // baru di tengah tabel akan berpasangan dengannya dan menelan @foreach-nya.
+    $labelStatus = \App\Http\Controllers\Admin\CallbackRequestController::STATUS;
+    $warnaStatus = [
+        'pending' => 'warning text-dark',
+        'contacted' => 'success',
+        'wa_not_found' => 'secondary',
     ];
 @endphp
 
@@ -70,11 +86,11 @@
     <div class="card-header bg-white pt-3 pb-0 px-3 border-bottom-0">
         <ul class="nav nav-tabs card-header-tabs">
             @foreach ($tab as $nilai => $t)
-                @php($aktif = $status === ($nilai === '' ? null : $nilai))
+                @php($aktif = $status === ($nilai === \App\Http\Controllers\Admin\CallbackRequestController::SEMUA ? null : $nilai))
                 <li class="nav-item">
                     <a class="nav-link {{ $aktif ? 'active fw-semibold' : 'text-muted' }}"
                        @if ($aktif) aria-current="page" @endif
-                       href="{{ route('admin.callback.index', $dasarTab + array_filter(['status' => $nilai])) }}">
+                       href="{{ route('admin.callback.index', $dasarTab + ['status' => $nilai]) }}">
                         {{ $t['label'] }}
                         <span class="badge rounded-pill bg-{{ $t['warna'] }} ms-1">
                             {{ number_format($t['jumlah'], 0, ',', '.') }}
@@ -137,12 +153,14 @@
                                 {{ $cb->tanggal_hubungi ? $cb->tanggal_hubungi->format('d M Y') : '—' }}
                             </td>
                             <td data-label="Waktu">{{ $cb->waktu_hubungi }}</td>
-                            <td>
-                                @if ($cb->status === 'pending')
-                                    <span class="badge bg-warning text-dark">Pending</span>
-                                @else
-                                    <span class="badge bg-success">Contacted</span>
-                                @endif
+                            {{-- Labelnya dibaca dari daftar status di controller, bukan
+                                 ditulis ulang di sini. Status baru cukup ditambahkan di
+                                 satu tempat, dan tidak ada lagi baris yang terbaca
+                                 "Contacted" hanya karena ia bukan "pending". --}}
+                            <td data-label="Status">
+                                <span class="badge bg-{{ $warnaStatus[$cb->status] ?? 'dark' }}">
+                                    {{ $labelStatus[$cb->status] ?? $cb->status }}
+                                </span>
                             </td>
                             <td class="text-muted small" data-label="Masuk">{{ \App\Support\Waktu::lengkap($cb->created_at) }}</td>
                             <td class="text-end pe-3 sel-aksi">
@@ -153,6 +171,23 @@
                                         <button type="submit" class="btn btn-sm btn-outline-success me-1"
                                                 title="Tandai sudah dihubungi">
                                             <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+
+                                    {{-- Nomornya tidak terdaftar di WhatsApp. Terpisah dari
+                                         tombol centang karena keduanya menjawab pertanyaan
+                                         yang sangat berbeda: yang satu "sudah saya hubungi",
+                                         yang ini "tidak akan pernah bisa dihubungi lewat
+                                         nomor ini". Tanpa tombol ini admin harus memilih di
+                                         antara dua kebohongan — menandainya terhubungi
+                                         padahal tidak pernah tersambung, atau membiarkannya
+                                         menggantung selamanya di daftar kerja. --}}
+                                    <form action="{{ route('admin.callback.wa-tidak-ada', ['id' => $cb->id] + $penyaring) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary me-1"
+                                                title="Nomor WhatsApp-nya tidak ditemukan">
+                                            <i class="fas fa-user-slash"></i>
                                         </button>
                                     </form>
                                 @else
@@ -203,14 +238,23 @@
                                             Coba sebagian namanya saja, atau beberapa angka terakhir nomornya.
                                         </p>
                                     @endif
-                                @elseif ($status === 'pending')
+                                @elseif ($status === 'pending' && $ringkasan['total'] > 0)
                                     {{-- Kosongnya tab ini kabar baik, bukan ketiadaan
-                                         data — dan harus terbaca begitu. --}}
+                                         data — dan harus terbaca begitu.
+
+                                         Syarat total > 0 wajib ada sejak tab ini menjadi
+                                         tab bawaan: tanpa itu, panel yang datanya memang
+                                         belum ada sama sekali akan menyambut dengan
+                                         "semua sudah ditindaklanjuti" — kalimat yang
+                                         terdengar meyakinkan dan sepenuhnya keliru. --}}
                                     <i class="fas fa-circle-check mb-2 text-success" style="font-size: 2rem;"></i>
                                     <p class="mb-0">Semua permintaan sudah ditindaklanjuti.</p>
-                                @elseif ($status === 'contacted')
+                                @elseif ($status === 'contacted' && $ringkasan['total'] > 0)
                                     <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
                                     <p class="mb-0">Belum ada yang ditandai sudah dihubungi.</p>
+                                @elseif ($status === 'wa_not_found' && $ringkasan['total'] > 0)
+                                    <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
+                                    <p class="mb-0">Tidak ada nomor yang ditandai tidak ditemukan.</p>
                                 @else
                                     <i class="fas fa-inbox mb-2" style="font-size: 2rem;"></i>
                                     <p class="mb-0">Belum ada permintaan callback.</p>

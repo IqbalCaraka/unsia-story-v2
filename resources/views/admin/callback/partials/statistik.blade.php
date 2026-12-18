@@ -22,6 +22,12 @@
         --viz-axis: #c3c2b7;
         --viz-s1: #2a78d6;  /* sudah dihubungi */
         --viz-s2: #eb6834;  /* belum dihubungi */
+        /* WA tidak ditemukan. Sengaja ABU-ABU, bukan warna ketiga yang setara:
+           ia bukan tahap dalam proses menghubungi melainkan permintaan yang
+           keluar dari proses itu sama sekali. Abu tak berwarna juga aman
+           dibedakan dari biru maupun jingga pada segala jenis buta warna,
+           tanpa perlu menambah hue baru yang harus diperiksa lagi. */
+        --viz-s3: #6b7280;
     }
 
     .viz-judul {
@@ -198,9 +204,12 @@
                 {{-- Tab yang sedang dibuka ikut dikirim. Formulir GET hanya
                      mengirim isiannya sendiri, jadi tanpa baris ini menekan
                      "Terapkan" diam-diam mengembalikan admin ke tab Semua. --}}
-                @if ($status)
-                    <input type="hidden" name="status" value="{{ $status }}">
-                @endif
+                {{-- SELALU dikirim, termasuk saat tab "Semua" sedang dibuka.
+                     Tanpa parameter, panel ini membuka tab kerja — jadi
+                     menghilangkannya di sini sama saja dengan memindahkan admin
+                     ke tab lain setiap kali ia menekan "Terapkan". --}}
+                <input type="hidden" name="status"
+                       value="{{ $status ?? \App\Http\Controllers\Admin\CallbackRequestController::SEMUA }}">
 
                 <div class="input-group input-group-sm" style="width:250px;">
                     <span class="input-group-text bg-white">
@@ -218,7 +227,7 @@
                              hasilnya, bukan melempar admin kembali ke daftar
                              penuh di tab yang lain. --}}
                         <a class="btn {{ ! $dari && ! $sampai && $rentang === $nilai ? 'btn-dark' : 'btn-outline-secondary' }}"
-                           href="{{ route('admin.callback.index', array_filter(['rentang' => $nilai, 'cari' => $cari, 'status' => $status])) }}">{{ $label }}</a>
+                           href="{{ route('admin.callback.index', array_filter(['rentang' => $nilai, 'cari' => $cari, 'status' => $status ?? \App\Http\Controllers\Admin\CallbackRequestController::SEMUA])) }}">{{ $label }}</a>
                     @endforeach
                 </div>
 
@@ -233,7 +242,7 @@
                      yang perlu dibatalkan. Admin yang sedang menelusuri yang
                      belum ditindaklanjuti tetap di sana. --}}
                 @if ($dari || $sampai || $cari)
-                    <a href="{{ route('admin.callback.index', array_filter(['status' => $status])) }}"
+                    <a href="{{ route('admin.callback.index', array_filter(['status' => $status ?? \App\Http\Controllers\Admin\CallbackRequestController::SEMUA])) }}"
                        class="btn btn-sm btn-outline-secondary" title="Bersihkan">
                         <i class="fas fa-xmark"></i>
                     </a>
@@ -251,7 +260,7 @@
                 Hasil pencarian <strong>{{ $cari }}</strong> —
                 {{ number_format($ringkasan['total'], 0, ',', '.') }} permintaan.
                 Angka dan grafik di bawah ikut disaring.
-                <a href="{{ route('admin.callback.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai, 'status' => $status])) }}"
+                <a href="{{ route('admin.callback.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai, 'status' => $status ?? \App\Http\Controllers\Admin\CallbackRequestController::SEMUA])) }}"
                    class="ms-1">Tampilkan semua</a>
             </div>
         @endif
@@ -274,14 +283,37 @@
                 <div class="fs-4 fw-bold" style="color: var(--viz-s2);">
                     {{ number_format($ringkasan['belum'], 0, ',', '.') }}
                 </div>
+                <div class="text-muted" style="font-size:.72rem;">perlu ditindaklanjuti</div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="text-muted small">Terhubungi</div>
-                <div class="fs-4 fw-bold">{{ $ringkasan['persen_sudah'] }}%</div>
-                <div class="text-muted" style="font-size:.72rem;">
-                    dari {{ number_format($ringkasan['total'], 0, ',', '.') }} permintaan
+                <div class="text-muted small">WA tidak ditemukan</div>
+                <div class="fs-4 fw-bold" style="color: var(--viz-s3);">
+                    {{ number_format($ringkasan['wa_tidak_ada'], 0, ',', '.') }}
                 </div>
+                <div class="text-muted" style="font-size:.72rem;">tidak bisa dihubungi</div>
             </div>
+        </div>
+
+        {{-- Persentasenya dipisah ke barisnya sendiri, dengan penyebut yang
+             DISEBUTKAN. Nomor yang tidak terdaftar di WhatsApp sengaja tidak
+             ikut dihitung: ia bukan kegagalan menghubungi melainkan nomor yang
+             memang tidak pernah bisa dihubungi, dan memasukkannya ke penyebut
+             menahan angka ini di bawah tanpa sebab yang bisa diperbaiki.
+
+             Penyebutnya ditulis apa adanya supaya tidak ada yang perlu menebak
+             angka ini dibandingkan terhadap apa. --}}
+        <div class="d-flex align-items-baseline gap-2 mb-4">
+            <span class="viz-judul">Terhubungi</span>
+            <span class="fs-5 fw-bold">{{ $ringkasan['persen_sudah'] }}%</span>
+            <span class="text-muted small">
+                {{ number_format($ringkasan['sudah'], 0, ',', '.') }}
+                dari {{ number_format($ringkasan['bisa_dihubungi'], 0, ',', '.') }}
+                permintaan yang nomornya ditemukan
+                @if ($ringkasan['wa_tidak_ada'] > 0)
+                    &mdash; {{ number_format($ringkasan['wa_tidak_ada'], 0, ',', '.') }}
+                    nomor tidak ditemukan dan tidak ikut dihitung
+                @endif
+            </span>
         </div>
 
         <div class="row g-4">
@@ -297,6 +329,8 @@
                         Sudah dihubungi
                         <span class="viz-kunci ms-3" style="background: var(--viz-s2);"></span>
                         Belum
+                        <span class="viz-kunci ms-3" style="background: var(--viz-s3);"></span>
+                        WA tidak ada
                     </div>
                 </div>
 
@@ -315,7 +349,7 @@
 
                         @foreach ($bulanan as $b)
                             <div class="viz-kolom"
-                                 title="{{ $b['label_penuh'] }}: {{ $b['total'] }} permintaan ({{ $b['sudah'] }} sudah dihubungi, {{ $b['belum'] }} belum)">
+                                 title="{{ $b['label_penuh'] }}: {{ $b['total'] }} permintaan ({{ $b['sudah'] }} sudah dihubungi, {{ $b['belum'] }} belum, {{ $b['wa_tidak_ada'] }} WA tidak ditemukan)">
                                 {{-- Hanya bulan tertinggi yang diberi angka.
                                      Angka di atas setiap batang membuat
                                      grafiknya penuh tulisan dan justru tidak
@@ -333,6 +367,10 @@
                                     @if ($b['belum'] > 0)
                                         <div class="viz-potong"
                                              style="height: {{ $b['belum'] / $puncak * 100 }}%; background: var(--viz-s2);"></div>
+                                    @endif
+                                    @if ($b['wa_tidak_ada'] > 0)
+                                        <div class="viz-potong"
+                                             style="height: {{ $b['wa_tidak_ada'] / $puncak * 100 }}%; background: var(--viz-s3);"></div>
                                     @endif
                                 </div>
                             </div>
@@ -394,6 +432,7 @@
                                 <th>Bulan</th>
                                 <th class="text-end">Sudah dihubungi</th>
                                 <th class="text-end">Belum</th>
+                                <th class="text-end">WA tidak ada</th>
                                 <th class="text-end">Total</th>
                             </tr>
                         </thead>
@@ -403,6 +442,7 @@
                                     <td>{{ $b['label_penuh'] }}</td>
                                     <td class="text-end">{{ $b['sudah'] }}</td>
                                     <td class="text-end">{{ $b['belum'] }}</td>
+                                    <td class="text-end">{{ $b['wa_tidak_ada'] }}</td>
                                     <td class="text-end fw-semibold">{{ $b['total'] }}</td>
                                 </tr>
                             @endforeach

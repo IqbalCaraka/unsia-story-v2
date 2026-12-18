@@ -86,32 +86,152 @@ class CallbackTabStatusTest extends TestCase
         $this->assertSame(['Sudah A'], $this->namaYangTampil(['status' => 'contacted']));
     }
 
-    public function test_tanpa_parameter_memuat_keduanya(): void
+    /**
+     * TANPA PARAMETER BERARTI "BELUM DITINDAKLANJUTI", bukan seluruh daftar.
+     *
+     * Ini kebalikan dari perilaku sebelumnya, dan disengaja: pertanyaan yang
+     * hampir selalu dibawa admin saat membuka panel ini adalah "siapa yang
+     * belum saya hubungi". Membuka pada daftar bercampur memaksanya menekan
+     * satu tab lebih dulu setiap kali, dan yang lupa menekannya akan membaca
+     * daftar itu sebagai antrean kerja padahal sebagian besar isinya selesai.
+     */
+    public function test_tanpa_parameter_membuka_tab_belum_ditindaklanjuti(): void
     {
         $this->permintaan(['nama' => 'Belum A', 'status' => 'pending']);
         $this->permintaan(['nama' => 'Sudah A', 'status' => 'contacted']);
+        $this->permintaan(['nama' => 'WA Mati', 'status' => 'wa_not_found']);
 
-        $this->assertCount(2, $this->namaYangTampil());
+        $this->assertSame(['Belum A'], $this->namaYangTampil());
+    }
+
+    /** "Semua" kini punya nilainya sendiri, sebab ketiadaan parameter sudah terpakai. */
+    public function test_tab_semua_memuat_seluruh_status(): void
+    {
+        $this->permintaan(['nama' => 'Belum A', 'status' => 'pending']);
+        $this->permintaan(['nama' => 'Sudah A', 'status' => 'contacted']);
+        $this->permintaan(['nama' => 'WA Mati', 'status' => 'wa_not_found']);
+
+        $this->assertCount(3, $this->namaYangTampil([
+            'status' => CallbackRequestController::SEMUA,
+        ]));
     }
 
     /**
-     * "Semua" diwakili oleh ketiadaan parameter, bukan oleh nilai khusus.
-     * Nilai asing apa pun diperlakukan sama — alamat panel ini bisa diketik
-     * atau terbawa dari tautan lama, dan halaman yang menolak terbuka lebih
-     * merepotkan daripada tab yang meleset.
+     * Nilai asing jatuh ke tab kerja, bukan ke seluruh daftar.
+     *
+     * Alamat panel ini bisa diketik atau terbawa dari tautan lama, dan halaman
+     * yang menolak terbuka lebih merepotkan daripada tab yang meleset. Yang
+     * dituju saat meleset adalah tab bawaannya — sama seperti membukanya tanpa
+     * parameter sama sekali.
      */
-    public function test_status_asing_diperlakukan_sebagai_semua(): void
+    public function test_status_asing_jatuh_ke_tab_bawaan(): void
     {
         $this->permintaan(['nama' => 'Belum A', 'status' => 'pending']);
         $this->permintaan(['nama' => 'Sudah A', 'status' => 'contacted']);
 
-        foreach (['semua', 'PENDING', 'ngawur', '', '1', 'pending OR 1=1'] as $asing) {
-            $this->assertCount(
-                2,
+        foreach (['PENDING', 'ngawur', '', '1', 'pending OR 1=1'] as $asing) {
+            $this->assertSame(
+                ['Belum A'],
                 $this->namaYangTampil(['status' => $asing]),
-                "status=$asing seharusnya memulangkan seluruh daftar"
+                "status=$asing seharusnya memulangkan tab bawaan"
             );
         }
+    }
+
+    // ---------- WA tidak ditemukan ----------
+
+    public function test_tab_wa_tidak_ditemukan_menyaring_daftarnya(): void
+    {
+        $this->permintaan(['nama' => 'Belum A', 'status' => 'pending']);
+        $this->permintaan(['nama' => 'WA Mati', 'status' => 'wa_not_found']);
+
+        $this->assertSame(['WA Mati'], $this->namaYangTampil(['status' => 'wa_not_found']));
+    }
+
+    public function test_menandai_wa_tidak_ditemukan(): void
+    {
+        $cb = $this->permintaan(['status' => 'pending']);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.callback.wa-tidak-ada', $cb->id))
+            ->assertRedirect();
+
+        $this->assertSame('wa_not_found', $cb->fresh()->status);
+    }
+
+    public function test_tanda_wa_tidak_ditemukan_bisa_dibatalkan(): void
+    {
+        $cb = $this->permintaan(['status' => 'wa_not_found']);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.callback.pending', $cb->id))
+            ->assertRedirect();
+
+        $this->assertSame('pending', $cb->fresh()->status);
+    }
+
+    /**
+     * Totalnya dijumlah dari SELURUH status.
+     *
+     * Dulu ia dihitung sebagai sudah + belum, dan itu benar selama statusnya
+     * memang cuma dua. Begitu yang ketiga ada, totalnya diam-diam lebih kecil
+     * daripada isi tabelnya — selisihnya persis sebanyak baris yang paling baru
+     * ditandai.
+     */
+    public function test_total_menghitung_status_ketiga(): void
+    {
+        $this->permintaan(['status' => 'pending']);
+        $this->permintaan(['status' => 'contacted']);
+        $this->permintaan(['status' => 'wa_not_found']);
+
+        $ringkasan = $this->buka()->viewData('ringkasan');
+
+        $this->assertSame(3, $ringkasan['total']);
+        $this->assertSame(1, $ringkasan['wa_tidak_ada']);
+    }
+
+    /**
+     * Nomor yang tidak ditemukan TIDAK ikut jadi penyebut persentase.
+     *
+     * Ia bukan kegagalan menghubungi melainkan nomor yang memang tidak pernah
+     * bisa dihubungi. Memasukkannya ke penyebut menahan angka ini di bawah
+     * tanpa sebab yang bisa diperbaiki, dan membuat satu-satunya cara
+     * menaikkannya adalah menandai nomor mati sebagai terhubungi.
+     */
+    public function test_persentase_mengabaikan_nomor_yang_tidak_ditemukan(): void
+    {
+        $this->permintaan(['status' => 'contacted']);
+        $this->permintaan(['status' => 'pending']);
+
+        // Tanpa baris ketiga: 1 dari 2 = 50%.
+        $this->assertSame(50, $this->buka()->viewData('ringkasan')['persen_sudah']);
+
+        // Tiga nomor mati ditambahkan. Persentasenya tidak boleh bergerak.
+        foreach (range(1, 3) as $i) {
+            $this->permintaan(['status' => 'wa_not_found']);
+        }
+
+        $ringkasan = $this->buka()->viewData('ringkasan');
+
+        $this->assertSame(50, $ringkasan['persen_sudah'], 'Nomor mati tidak boleh menurunkan persentase');
+        $this->assertSame(2, $ringkasan['bisa_dihubungi']);
+        $this->assertSame(5, $ringkasan['total']);
+    }
+
+    /** Grafik bulanannya memecah ketiga status, bukan melebur yang ketiga ke "belum". */
+    public function test_grafik_bulanan_memisahkan_status_ketiga(): void
+    {
+        $this->permintaan(['status' => 'pending']);
+        $this->permintaan(['status' => 'contacted']);
+        $this->permintaan(['status' => 'wa_not_found']);
+
+        $bulanan = $this->buka()->viewData('bulanan');
+        $terakhir = end($bulanan);
+
+        $this->assertSame(1, $terakhir['sudah']);
+        $this->assertSame(1, $terakhir['belum']);
+        $this->assertSame(1, $terakhir['wa_tidak_ada']);
+        $this->assertSame(3, $terakhir['total']);
     }
 
     // ------------------------------------------------ cakupan: HANYA daftarnya

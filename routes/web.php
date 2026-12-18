@@ -191,6 +191,10 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     // terkunci di 'contacted' dan satu-satunya cara membatalkan adalah menghapus
     // barisnya — yang juga membuang nama dan nomor pengunjungnya.
     Route::patch('/callback/{id}/pending', [CallbackRequestController::class, 'markPending'])->name('callback.pending');
+    // Nomor yang tidak terdaftar di WhatsApp. Terpisah dari 'contacted' supaya
+    // persentase terhubungi tidak dinaikkan oleh nomor yang tidak pernah
+    // tersambung.
+    Route::patch('/callback/{id}/wa-tidak-ada', [CallbackRequestController::class, 'markWaNotFound'])->name('callback.wa-tidak-ada');
     Route::delete('/callback/{id}', [CallbackRequestController::class, 'destroy'])->name('callback.destroy');
 
     // Prospek dari halaman Konversi Mata Kuliah. Isinya dibuat pengunjung;

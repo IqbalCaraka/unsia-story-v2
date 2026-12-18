@@ -40,8 +40,10 @@ class CallbackStatusTest extends TestCase
     {
         $cb = $this->permintaan('contacted');
 
+        // Tab harus disebut: tanpa parameter, panel ini membuka tab "Belum
+        // ditindaklanjuti" dan baris berstatus contacted tidak ada di sana.
         $html = $this->actingAs($this->admin())
-            ->get(route('admin.callback.index'))
+            ->get(route('admin.callback.index', ['status' => 'contacted']))
             ->assertStatus(200)
             ->getContent();
 

@@ -20,15 +20,31 @@ class CallbackRequestController extends Controller
     /**
      * Tab status pada daftar. Kuncinya harus sama dengan isi kolom status.
      *
-     * Tab tanpa pilihan — "Semua" — tidak ada di sini dengan sengaja: ia
-     * diwakili oleh ketiadaan parameter, bukan oleh nilai khusus seperti
-     * 'semua'. Nilai khusus semacam itu lama-lama harus diingat dan
-     * dikecualikan di setiap tempat yang membandingkan status.
+     * 'wa_not_found' ada karena tanpanya admin dipaksa memilih di antara dua
+     * kebohongan untuk nomor yang ternyata tidak terdaftar di WhatsApp:
+     * menandainya terhubungi padahal tidak pernah tersambung, atau
+     * membiarkannya menggantung selamanya sehingga daftar kerja tidak pernah
+     * habis dan orang yang sama dicoba berulang kali.
      */
     public const STATUS = [
         'pending' => 'Belum ditindaklanjuti',
         'contacted' => 'Sudah dihubungi',
+        'wa_not_found' => 'WA tidak ditemukan',
     ];
+
+    /**
+     * Nilai khusus untuk tab "Semua".
+     *
+     * Dulu tab itu diwakili oleh KETIADAAN parameter, justru supaya tidak perlu
+     * ada nilai khusus seperti ini. Itu tidak lagi mungkin sejak tab bawaannya
+     * menjadi "Belum ditindaklanjuti": ketiadaan parameter kini berarti daftar
+     * kerja, sehingga "semua" perlu cara menyebut dirinya sendiri.
+     *
+     * Dipisahkan sebagai tetapan, bukan ditulis sebagai teks di beberapa
+     * tempat — nilai khusus yang tersebar adalah hal yang paling mudah
+     * terlewat saat ada status baru ditambahkan.
+     */
+    public const SEMUA = 'semua';
 
     /**
      * Panjang maksimal kata kunci pencarian.
@@ -95,20 +111,32 @@ class CallbackRequestController extends Controller
     /**
      * Tab status yang sedang dibuka, atau null untuk semua.
      *
-     * Nilai di luar daftar diperlakukan sebagai "semua", bukan ditolak dengan
-     * galat. Alamat panel ini bisa diketik, disalin, atau terbawa dari tautan
-     * lama — dan halaman yang tidak bisa dibuka lebih merepotkan daripada tab
-     * yang meleset. Alasannya sama dengan pemotongan kata kunci pencarian.
+     * TANPA PARAMETER BERARTI "BELUM DITINDAKLANJUTI", bukan "semua".
+     *
+     * Itu tab yang hampir selalu dicari saat panel ini dibuka — pertanyaannya
+     * adalah "siapa yang belum saya hubungi", bukan "siapa saja yang pernah
+     * mengisi". Membuka pada daftar bercampur memaksa admin menekan satu tab
+     * lebih dulu setiap kali, dan yang lupa menekannya akan membaca daftar
+     * sebagai antrean kerja padahal sebagian besar isinya sudah selesai.
+     *
+     * Nilai di luar daftar juga jatuh ke sana, bukan ditolak dengan galat.
+     * Alamat panel ini bisa diketik, disalin, atau terbawa dari tautan lama —
+     * dan halaman yang tidak bisa dibuka lebih merepotkan daripada tab yang
+     * meleset. Alasannya sama dengan pemotongan kata kunci pencarian.
      *
      * Nilainya tidak pernah masuk ke SQL sebagai teks: ia hanya lolos kalau
-     * cocok persis dengan kunci di self::STATUS, lalu dikirim sebagai
-     * parameter terikat.
+     * cocok persis dengan kunci di self::STATUS, lalu dikirim sebagai parameter
+     * terikat.
      */
     private function status(Request $request): ?string
     {
         $status = (string) $request->input('status', '');
 
-        return array_key_exists($status, self::STATUS) ? $status : null;
+        if ($status === self::SEMUA) {
+            return null;
+        }
+
+        return array_key_exists($status, self::STATUS) ? $status : 'pending';
     }
 
     /** Kata kunci pencarian yang sudah dirapikan, atau null kalau kosong. */
@@ -249,13 +277,30 @@ class CallbackRequestController extends Controller
 
         $sudah = (int) ($perStatus['contacted'] ?? 0);
         $belum = (int) ($perStatus['pending'] ?? 0);
-        $total = $sudah + $belum;
+        $waTidakAda = (int) ($perStatus['wa_not_found'] ?? 0);
+
+        // Dijumlah dari SELURUH status, bukan sudah + belum. Penjumlahan dua
+        // status itu benar selama statusnya memang cuma dua; begitu yang ketiga
+        // ada, totalnya diam-diam lebih kecil daripada isi tabelnya — dan
+        // selisihnya persis sebanyak baris yang paling baru ditandai.
+        $total = (int) $perStatus->sum();
+
+        // Persentase dihitung terhadap nomor yang MUNGKIN dihubungi saja.
+        //
+        // Nomor yang tidak terdaftar di WhatsApp bukan kegagalan menghubungi —
+        // ia tidak pernah bisa dihubungi sejak awal. Memasukkannya ke penyebut
+        // menahan angka ini di bawah tanpa sebab yang bisa diperbaiki, dan
+        // membuat satu-satunya cara menaikkannya adalah menandai nomor mati
+        // sebagai terhubungi.
+        $bisaDihubungi = $sudah + $belum;
 
         return [
             'total' => $total,
             'sudah' => $sudah,
             'belum' => $belum,
-            'persen_sudah' => $total > 0 ? (int) round($sudah / $total * 100) : 0,
+            'wa_tidak_ada' => $waTidakAda,
+            'bisa_dihubungi' => $bisaDihubungi,
+            'persen_sudah' => $bisaDihubungi > 0 ? (int) round($sudah / $bisaDihubungi * 100) : 0,
         ];
     }
 
@@ -290,8 +335,15 @@ class CallbackRequestController extends Controller
             // tanggal 1 Desember tersimpan sebagai 19:00 UTC 30 November —
             // dikelompokkan apa adanya, ia jatuh ke bulan yang salah.
             $kunci = $b->created_at->copy()->timezone($zona)->format('Y-m');
-            $terkumpul[$kunci] ??= ['sudah' => 0, 'belum' => 0];
-            $terkumpul[$kunci][$b->status === 'contacted' ? 'sudah' : 'belum']++;
+            $terkumpul[$kunci] ??= ['sudah' => 0, 'belum' => 0, 'wa_tidak_ada' => 0];
+            $terkumpul[$kunci][match ($b->status) {
+                'contacted' => 'sudah',
+                'wa_not_found' => 'wa_tidak_ada',
+                // Status yang tidak dikenali ikut dihitung sebagai belum
+                // ditindaklanjuti, bukan dibuang. Baris yang hilang dari grafik
+                // membuat bulan yang ramai tampak sepi tanpa ada yang tahu.
+                default => 'belum',
+            }]++;
         }
 
         if ($terkumpul === [] && ($dari === null || $sampai === null)) {
@@ -314,6 +366,7 @@ class CallbackRequestController extends Controller
             $k = $bulan->format('Y-m');
             $sudah = $terkumpul[$k]['sudah'] ?? 0;
             $belum = $terkumpul[$k]['belum'] ?? 0;
+            $waTidakAda = $terkumpul[$k]['wa_tidak_ada'] ?? 0;
 
             $hasil[] = [
                 'kunci' => $k,
@@ -325,7 +378,8 @@ class CallbackRequestController extends Controller
                 'label_penuh' => $bulan->locale($lokal)->translatedFormat('F Y'),
                 'sudah' => $sudah,
                 'belum' => $belum,
-                'total' => $sudah + $belum,
+                'wa_tidak_ada' => $waTidakAda,
+                'total' => $sudah + $belum + $waTidakAda,
             ];
         }
 
@@ -379,6 +433,23 @@ class CallbackRequestController extends Controller
     public function markPending(string $id)
     {
         return $this->ubahStatus($id, 'pending', 'Tanda dibatalkan, kembali ke Pending.');
+    }
+
+    /**
+     * Nomornya tidak terdaftar di WhatsApp.
+     *
+     * Dipisahkan dari 'contacted' karena keduanya menjawab pertanyaan yang
+     * sangat berbeda. Yang satu artinya "sudah saya hubungi", yang ini
+     * "tidak akan pernah bisa dihubungi lewat nomor ini" — dan menyatukan
+     * keduanya membuat persentase terhubungi berhenti berarti apa pun.
+     *
+     * Barisnya TIDAK dihapus. Nama, email, dan rentang waktu yang dipilihnya
+     * tetap berguna: emailnya mungkin masih bisa dipakai, dan nomor mati yang
+     * terus terkumpul adalah tanda bahwa ada yang salah di formulirnya sendiri.
+     */
+    public function markWaNotFound(string $id)
+    {
+        return $this->ubahStatus($id, 'wa_not_found', 'Ditandai nomor WhatsApp tidak ditemukan.');
     }
 
     private function ubahStatus(string $id, string $status, string $pesan)
