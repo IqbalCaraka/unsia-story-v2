@@ -600,6 +600,10 @@
         });
     </script>
 
+    {{-- Di luar @yield('scripts'): halaman yang mengisi bagian itu akan
+         menggantikan seluruh isinya, dan penyaring ini harus tetap ada. --}}
+    @include('partials.penyaring-angka')
+
     @yield('scripts')
 </body>
 </html>

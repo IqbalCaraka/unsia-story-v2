@@ -91,9 +91,13 @@
                         <label for="no_hp" class="form-label fw-semibold">
                             Nomor HP <span class="text-danger">*</span>
                         </label>
-                        <input type="text" class="form-control @error('no_hp') is-invalid @enderror"
+                        {{-- type="tel" memunculkan papan tuts angka di ponsel, dan
+                             data-hanya-angka menyaring huruf sejak diketik - ditangani
+                             partials/penyaring-angka.blade.php lewat layout. --}}
+                        <input type="tel" inputmode="numeric"
+                               class="form-control @error('no_hp') is-invalid @enderror"
                                id="no_hp" name="no_hp" value="{{ old('no_hp') }}"
-                               placeholder="0812 3456 7890" required>
+                               placeholder="0812 3456 7890" required data-hanya-angka>
                         @error('no_hp')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -278,8 +282,8 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="hp-{{ $c->id }}">Nomor HP</label>
-                        <input type="text" class="form-control" id="hp-{{ $c->id }}"
-                               name="no_hp" value="{{ $c->no_hp }}" required>
+                        <input type="tel" inputmode="numeric" class="form-control" id="hp-{{ $c->id }}"
+                               name="no_hp" value="{{ $c->no_hp }}" required data-hanya-angka>
                     </div>
 
                     <div class="mb-3">

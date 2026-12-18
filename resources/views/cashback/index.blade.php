@@ -925,26 +925,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Menyaring isian nomor agar hanya angka yang tersisa saat diketik maupun
-// ditempel. Penyaring ini yang menolong mahasiswa yang menempel nomor dari
-// aplikasi banknya, sebab server menolak pemisah dan tidak lagi
-// membersihkannya sendiri. Aturan sebenarnya tetap di server, karena
-// penyaring di sisi peramban selalu bisa dilewati.
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-hanya-angka]').forEach(function (isian) {
-        isian.addEventListener('input', function () {
-            // Posisi kursor dijaga, kalau tidak ia melompat ke ujung setiap
-            // kali ada karakter yang dibuang di tengah.
-            var posisi = isian.selectionStart;
-            var sebelum = isian.value;
-            var sesudah = sebelum.replace(/[^0-9]/g, '');
-
-            if (sebelum === sesudah) return;
-
-            isian.value = sesudah;
-            isian.setSelectionRange(posisi - (sebelum.length - sesudah.length), posisi - (sebelum.length - sesudah.length));
-        });
-    });
-});
+// Penyaring data-hanya-angka pindah ke partials/penyaring-angka.blade.php dan
+// disertakan dari layout, jadi tidak lagi ditulis di sini. Salinan yang dulu
+// ada di tempat ini menghitung letak kursor dari selisih panjang, yang keliru
+// begitu ada karakter terbuang di sebelah kanan kursor.
 </script>
 @endsection

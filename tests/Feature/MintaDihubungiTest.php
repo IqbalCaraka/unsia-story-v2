@@ -179,6 +179,68 @@ class MintaDihubungiTest extends TestCase
         ];
     }
 
+    /**
+     * Isian nomor menolak huruf sejak diketik, bukan baru setelah dikirim.
+     *
+     * Aturan di server sudah menolaknya, tetapi penolakan itu baru terbaca di
+     * layar berikutnya. Penyaring di peramban membuat kekeliruannya tidak
+     * pernah sempat terjadi.
+     *
+     * Yang bisa diperiksa dari sini hanya keberadaan ketiga bagiannya -
+     * rangkaian tes ini tidak menjalankan JavaScript. Perhitungan letak kursor
+     * sudah diperiksa terpisah terhadap delapan bentuk masukan.
+     */
+    public function test_isian_nomor_menyaring_bukan_angka_saat_diketik(): void
+    {
+        $html = $this->get(route('minta-dihubungi'))->assertStatus(200)->getContent();
+
+        $isian = $this->xpath($html)->query('//input[@name="telepon"]');
+
+        $this->assertSame(1, $isian->length);
+        $this->assertTrue(
+            $isian->item(0)->hasAttribute('data-hanya-angka'),
+            'Isian nomor harus ditandai supaya penyaring bersama mengenalinya'
+        );
+
+        // Penyaringnya sendiri datang dari layout, bukan dari halaman ini.
+        $this->assertStringContainsString('[data-hanya-angka]', $html);
+    }
+
+    /**
+     * Papan tuts angka di ponsel, dan selectionStart tetap terbaca.
+     *
+     * type="number" memenuhi yang pertama tetapi melanggar yang kedua: peramban
+     * menolak membaca posisi kursor pada isian bertipe itu, sehingga penyaring
+     * di atas tidak bisa mengembalikan kursor ke tempatnya.
+     */
+    public function test_isian_nomor_memakai_papan_tuts_angka(): void
+    {
+        $isian = $this->xpath(
+            $this->get(route('minta-dihubungi'))->assertStatus(200)->getContent()
+        )->query('//input[@name="telepon"]');
+
+        $this->assertSame(1, $isian->length);
+        $this->assertSame('tel', $isian->item(0)->getAttribute('type'));
+        $this->assertSame('numeric', $isian->item(0)->getAttribute('inputmode'));
+    }
+
+    /**
+     * Tanpa pattern="[0-9]*" dengan sengaja.
+     *
+     * Server menerima "+62 812 3456 7890", dan atribut itu akan membuat
+     * peramban menghadang bentuk tersebut pada pengunjung yang JavaScript-nya
+     * mati - menolak nomor yang sebenarnya sah, demi aturan yang sudah
+     * dikerjakan penyaring di atas.
+     */
+    public function test_isian_nomor_tidak_menghadang_bentuk_yang_diterima_server(): void
+    {
+        $isian = $this->xpath(
+            $this->get(route('minta-dihubungi'))->assertStatus(200)->getContent()
+        )->query('//input[@name="telepon"]');
+
+        $this->assertFalse($isian->item(0)->hasAttribute('pattern'));
+    }
+
     /** Beragam cara menulis nomor tetap diterima — yang penting bisa dihubungi. */
     #[DataProvider('nomorYangSah')]
     public function test_nomor_boleh_ditulis_beragam(string $nomor): void
@@ -499,9 +561,14 @@ class MintaDihubungiTest extends TestCase
      */
     public function test_konversi_tidak_dihitung_saat_kiriman_gagal(): void
     {
-        $this->followingRedirects()
+        // from() wajib: tanpa header referer, back() mendarat di beranda dan
+        // tes ini lulus hanya karena beranda memang tidak pernah memuat
+        // penanda konversinya - bukan karena kiriman gagal tidak dihitung.
+        $this->from(route('minta-dihubungi'))
+            ->followingRedirects()
             ->post(route('minta-dihubungi.store'), $this->data(['nama' => '']))
             ->assertStatus(200)
+            ->assertSee('Minta Dihubungi')
             ->assertDontSee('CompleteRegistration');
     }
 
@@ -512,5 +579,317 @@ class MintaDihubungiTest extends TestCase
             ->assertStatus(200)
             ->assertSee('fbq(', false)
             ->assertSee("fbq('track', 'PageView')", false);
+    }
+
+    // ---------- Langkah berikutnya: portal PMB ----------
+
+    /** Halaman sesudah satu kiriman berhasil, sebagai HTML mentah. */
+    private function htmlSukses(): string
+    {
+        return $this->followingRedirects()
+            ->post(route('minta-dihubungi.store'), $this->data())
+            ->assertStatus(200)
+            ->getContent();
+    }
+
+    /** Halaman sesudah kiriman berhasil, sebagai teks tanpa tag. */
+    private function teksSukses(): string
+    {
+        return preg_replace('/\s+/', ' ', strip_tags($this->htmlSukses()));
+    }
+
+    private function xpath(string $html): \DOMXPath
+    {
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+
+        return new \DOMXPath($dom);
+    }
+
+    /** Modal dua pilihan sebagai simpul, apa pun keadaan tampilnya. */
+    private function simpulLanjut(string $html): \DOMElement
+    {
+        $simpul = $this->xpath($html)->query('//div[@data-lanjut-pmb]');
+
+        $this->assertSame(1, $simpul->length, 'Modal lanjut daftar harus ada tepat satu');
+
+        return $simpul->item(0);
+    }
+
+    /**
+     * Orang yang baru membuka halaman tidak diarahkan keluar dari situs.
+     *
+     * Mengirimnya lebih dulu ke portal kampus berarti melepas satu-satunya
+     * kesempatan mendapatkan kontaknya - dia pergi, dan kalau di sana dia
+     * berhenti di tengah jalan, tidak ada yang bisa menghubunginya lagi.
+     *
+     * Yang diperiksa penanda `data-buka-otomatis`, bukan ada-tidaknya teks:
+     * modalnya memang selalu dirender, dan yang membedakan hanya apakah ia
+     * dibuka sendiri saat halaman selesai dimuat.
+     */
+    public function test_ajakan_daftar_pmb_tidak_terbuka_sebelum_pengunjung_berbuat_apa_pun(): void
+    {
+        $modal = $this->simpulLanjut(
+            $this->get(route('minta-dihubungi'))->assertStatus(200)->getContent()
+        );
+
+        $this->assertFalse(
+            $modal->hasAttribute('data-buka-otomatis'),
+            'Modal tidak boleh terbuka sendiri di halaman yang sekadar dibuka'
+        );
+    }
+
+    /** Kiriman yang ditolak validasi belum menghasilkan kontak apa pun. */
+    public function test_ajakan_daftar_pmb_tidak_terbuka_saat_kiriman_gagal(): void
+    {
+        // from() memasang header referer. Tanpa itu back() tidak tahu harus
+        // pulang ke mana dan mendarat di beranda, sehingga tesnya memeriksa
+        // halaman yang sama sekali berbeda - dan lulus tanpa menguji apa pun.
+        $html = $this->from(route('minta-dihubungi'))
+            ->followingRedirects()
+            ->post(route('minta-dihubungi.store'), $this->data(['nama' => '']))
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertFalse($this->simpulLanjut($html)->hasAttribute('data-buka-otomatis'));
+    }
+
+    public function test_ajakan_daftar_pmb_terbuka_setelah_kiriman_berhasil(): void
+    {
+        $html = $this->htmlSukses();
+        $modal = $this->simpulLanjut($html);
+
+        $this->assertTrue(
+            $modal->hasAttribute('data-buka-otomatis'),
+            'Modal harus terbuka sendiri sesudah formulir terkirim'
+        );
+
+        $this->assertStringContainsString('Lanjut daftar ke', $modal->textContent);
+
+        // Pembukaannya memang dikerjakan, bukan sekadar ditandai.
+        $this->assertStringContainsString('bootstrap.Modal.getOrCreateInstance', $html);
+    }
+
+    /**
+     * Modal menawarkan DUA jalan yang setara, bukan satu.
+     *
+     * Yang kedua ada karena sebagian orang tidak ingin menunggu ditelepon.
+     * Tanpa pilihan itu mereka menutup modalnya dan pergi - dan kepergian
+     * seperti itu tidak meninggalkan jejak apa pun yang bisa dibaca.
+     */
+    public function test_ajakan_daftar_pmb_menawarkan_dua_pilihan(): void
+    {
+        $html = $this->htmlSukses();
+        $modal = $this->simpulLanjut($html);
+
+        $this->assertStringContainsString('Tidak ingin menunggu', $modal->textContent);
+
+        $wa = $this->xpath($html)->query(
+            '//div[@data-lanjut-pmb]//a[contains(@href, "wa.me/'.config('kontak.cs.wa').'")]'
+        );
+
+        $this->assertSame(1, $wa->length, 'Pilihan WhatsApp harus menuju nomor CS dari config');
+        $this->assertSame('_blank', $wa->item(0)->getAttribute('target'));
+    }
+
+    /**
+     * Tiap pilihan mengirim peristiwa bernama sendiri ke Google Analytics.
+     *
+     * Outbound click bawaan GA4 hanya mencatat domain tujuan, sehingga seluruh
+     * tombol PMB di situs - 20 buah, tersebar dari beranda sampai footer -
+     * menumpuk jadi satu angka, begitu pula seluruh tautan WhatsApp. Nama
+     * tersendiri inilah yang memisahkan kedua tombol di modal ini, dan hanya
+     * dari situ dua pertanyaan bisa dijawab: berapa pengisi formulir yang
+     * benar-benar lanjut mendaftar, dan berapa yang memilih chat lebih dulu.
+     */
+    public function test_tiap_pilihan_menamai_peristiwanya_sendiri(): void
+    {
+        $html = $this->htmlSukses();
+        $tombol = $this->xpath($html)->query('//div[@data-lanjut-pmb]//a[@data-aksi]');
+
+        $this->assertSame(2, $tombol->length, 'Kedua pilihan harus menamai aksinya sendiri');
+
+        $aksi = [];
+
+        foreach ($tombol as $satu) {
+            $nama = $satu->getAttribute('data-aksi');
+
+            // Syarat nama peristiwa GA4: diawali huruf, hanya huruf kecil,
+            // angka, dan garis bawah, maksimal 40 aksara.
+            $this->assertMatchesRegularExpression(
+                '/^[a-z][a-z0-9_]{0,39}$/',
+                $nama,
+                "Nama peristiwa '{$nama}' tidak diterima Google Analytics"
+            );
+
+            // Berbeda dari peristiwa WhatsApp umum di footer, kalau tidak
+            // keduanya menumpuk jadi satu angka lagi.
+            $this->assertNotSame('manual_event_CONTACT', $nama);
+
+            $aksi[] = $nama;
+        }
+
+        $this->assertSame($aksi, array_unique($aksi), 'Kedua pilihan tidak boleh bernama sama');
+
+        // Namanya dibaca dari atribut, tidak ditulis ulang di JavaScript.
+        $this->assertStringContainsString("gtag('event', tombol.dataset.aksi", $html);
+    }
+
+    public function test_ajakan_daftar_pmb_menyebut_kedua_kode(): void
+    {
+        $teks = $this->teksSukses();
+
+        $this->assertStringContainsString(\App\Support\Referral::kode(), $teks);
+        $this->assertStringContainsString('unsia.tubel', $teks);
+    }
+
+    /**
+     * unsia.tubel punya DUA syarat, bukan satu.
+     *
+     * Menyebut keaparaturan saja membuat ASN jalur Reguler terbaca berhak
+     * memakainya - padahal kode itu hanya berlaku di jalur Alih Jenjang dan
+     * Transfer, dan kode yang tidak terpakai baru ketahuan setelah UKT dibayar,
+     * saat tidak ada lagi yang bisa diperbaiki.
+     *
+     * Teksnya kini ringkas dan tidak lagi menyebut "bukan jalur Reguler"
+     * terang-terangan, jadi yang dijaga adalah dua hal yang tersisa: jalurnya
+     * tetap disebut, dan kode ini tidak boleh ikut berlabel "semua jalur" -
+     * label yang memang menempel pada kode umum tepat di atasnya.
+     */
+    public function test_ajakan_daftar_pmb_membatasi_kode_tubel_ke_jalurnya(): void
+    {
+        $teks = $this->teksSukses();
+
+        $this->assertMatchesRegularExpression(
+            '/unsia\.tubel.{0,120}Alih Jenjang dan Transfer/s',
+            $teks,
+            'Kode unsia.tubel harus langsung disertai batasan jalurnya'
+        );
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/unsia\.tubel[^.]{0,40}semua jalur/i',
+            $teks,
+            'Kode unsia.tubel tidak berlaku di semua jalur'
+        );
+    }
+
+    /**
+     * Nominalnya dihitung dari config, tidak ditulis keras.
+     *
+     * Nilai config sengaja diganti ke angka yang tidak mungkin kebetulan sama,
+     * lalu angka aslinya dipastikan HILANG dari halaman. Tanpa pemeriksaan
+     * terakhir itu, nominal yang ditulis keras tetap lolos - angka baru cukup
+     * muncul di tempat lain pada halaman yang sama.
+     */
+    public function test_ajakan_daftar_pmb_memakai_nominal_dari_config(): void
+    {
+        config(['referral.potongan' => 400_000, 'referral.cashback' => 50_000]);
+
+        $teks = $this->teksSukses();
+
+        // Totalnya dihitung dari kedua nilai di atas, bukan ditulis sendiri.
+        $this->assertStringContainsString('Rp450.000', $teks);
+        $this->assertStringNotContainsString('Rp600.000', $teks);
+    }
+
+    /**
+     * Totalnya tidak boleh disebut sebagai potongan UKT semata.
+     *
+     * Potongan dibayar UNSIA, cashback dibayar UNSIA Story - dua pihak berbeda,
+     * sebagaimana dinyatakan config/referral.php. Kalimat "potongan UKT 600
+     * ribu" membuat pendaftar menagih seluruh jumlah itu di loket kampus,
+     * padahal yang dipotong kampus hanya sebagiannya.
+     *
+     * Yang dilarang karena itu bukan penyebutan totalnya, melainkan penyebutan
+     * total TANPA menamai cashback di kalimat yang sama. Pola bertahan ini
+     * berhenti begitu kata "cashback" muncul di antara keduanya, sehingga
+     * "potongan UKT + cashback total Rp600.000" lolos sementara "potongan UKT
+     * Rp600.000" tertangkap.
+     */
+    public function test_ajakan_daftar_pmb_tidak_menyebut_total_sebagai_potongan_ukt(): void
+    {
+        $total = \App\Support\Referral::rupiah(\App\Support\Referral::totalManfaat());
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/potongan UKT(?:(?!cashback)[^.])*'.preg_quote($total, '/').'/i',
+            $this->teksSukses(),
+            'Total tidak boleh disebut sebagai potongan UKT tanpa menamai cashback'
+        );
+    }
+
+    /**
+     * Besaran bantuan tidak disebut di mana pun, sesuai aturan di
+     * config/bantuan.php: nilainya baru diumumkan saat periodenya dibuka.
+     *
+     * Diperiksa pada bagian setelah nama programnya, bukan seluruh halaman -
+     * nominal potongan dan cashback memang ada di blok yang sama dan itu sah.
+     */
+    public function test_ajakan_daftar_pmb_tidak_menyebut_nominal_bantuan(): void
+    {
+        $this->assertDoesNotMatchRegularExpression(
+            '/'.preg_quote(config('bantuan.nama'), '/').'.{0,170}(Rp\s?\d|\d+\s?(ribu|juta))/s',
+            $this->teksSukses(),
+            'Besaran Bantuan Pendidikan tidak boleh disebut'
+        );
+    }
+
+    /**
+     * Tautannya diambil dari config dan membuka tab baru.
+     *
+     * Tab baru bukan sekadar selera: halaman ini tetap hidup, sehingga catatan
+     * klik keluar yang dikirim Google Analytics sempat terkirim sebelum
+     * halamannya ditinggalkan. Kalau tombolnya membuka di tab yang sama,
+     * sebagian kliknya tidak pernah tercatat.
+     */
+    public function test_ajakan_daftar_pmb_menautkan_portal_dari_config(): void
+    {
+        config(['pendaftaran.portal' => 'https://portal-uji.contoh.id']);
+
+        $html = $this->htmlSukses();
+        $tautan = $this->xpath($html)->query(
+            '//div[@data-lanjut-pmb]//a[@href="https://portal-uji.contoh.id"]'
+        );
+
+        $this->assertSame(1, $tautan->length, 'Harus ada tepat satu tombol portal di modal');
+        $this->assertSame(
+            '_blank',
+            $tautan->item(0)->getAttribute('target'),
+            'Tombol portal harus membuka tab baru supaya kliknya tercatat'
+        );
+
+        // Alamatnya ikut terbaca orang, bukan hanya tersembunyi di href -
+        // judul pilihannya menyebut domain yang sama dari config.
+        $this->assertStringContainsString(
+            'portal-uji.contoh.id',
+            $this->simpulLanjut($html)->textContent
+        );
+    }
+
+    /**
+     * Peramban tanpa JavaScript tidak pernah membuka modalnya, jadi isi
+     * terpentingnya diulang sebaris di dalam <noscript>.
+     *
+     * Tanpa itu, orang yang JavaScript-nya mati mengisi formulir lalu tidak
+     * pernah diberi tahu bahwa ada kode referral yang harus diisi - dan
+     * kehilangan itu baru ketahuan setelah UKT-nya dibayar.
+     */
+    public function test_ada_cadangan_tanpa_javascript(): void
+    {
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$this->htmlSukses());
+        libxml_clear_errors();
+
+        $noscript = $dom->getElementsByTagName('noscript');
+        $teks = '';
+
+        foreach ($noscript as $satu) {
+            $teks .= $satu->textContent;
+        }
+
+        $this->assertStringContainsString(\App\Support\Referral::kode(), $teks);
+        $this->assertStringContainsString('sebelum membayar UKT', $teks);
     }
 }
