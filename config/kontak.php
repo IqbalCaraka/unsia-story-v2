@@ -68,6 +68,21 @@ return [
         '20:00 - 22:00',
     ],
 
+    // Pesan pembuka tombol "Follow up" di /admin/konversi.
+    //
+    // Penanda :nama, :cs, dan :prodi diganti dengan data prospeknya. Ditaruh di
+    // sini, bukan di Blade, supaya kalimatnya bisa diubah tanpa menyentuh kode —
+    // ini teks pemasaran, dan yang paling sering mengubahnya bukan pemrogram.
+    //
+    // DUA BENTUK, bukan satu dengan prodi yang mungkin kosong. Prospek yang
+    // mata kuliahnya tidak ketemu padanan tidak punya prodi untuk disebut, dan
+    // kalimat berisi "cocok ke prodi ." terbaca seperti pesan salah kirim —
+    // justru ke orang yang paling perlu diyakinkan.
+    'follow_up_konversi' => [
+        'ada_prodi' => 'Halo :nama, saya :cs dari UNSIA Story. Terima kasih sudah mencoba cek konversi mata kuliah di unsia.my.id. Dari mata kuliah yang Anda isi, hasilnya paling cocok ke prodi :prodi. Boleh saya bantu jelaskan langkah pendaftaran dan perkiraan SKS yang bisa dikonversi?',
+        'tanpa_prodi' => 'Halo :nama, saya :cs dari UNSIA Story. Terima kasih sudah mencoba cek konversi mata kuliah di unsia.my.id. Mata kuliah yang Anda isi belum ketemu padanannya di sistem kami, tapi itu belum tentu berarti tidak bisa dikonversi. Boleh saya bantu periksa satu per satu?',
+    ],
+
     // 'baris' dipakai saat alamat ditampilkan bertingkat (halaman Tentang),
     // 'satu_baris' saat harus memadat dalam satu kalimat (footer, disclaimer).
     'alamat' => [

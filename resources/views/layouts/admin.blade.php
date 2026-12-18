@@ -401,6 +401,12 @@
                         <i class="fas fa-phone-alt"></i> Callback
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.rpl.*') ? 'active' : '' }}"
+                       href="{{ route('admin.rpl.index') }}">
+                        <i class="fas fa-right-left"></i> Konversi MK
+                    </a>
+                </li>
                 {{-- Menu Bantuan Pendanaan disembunyikan bersama seluruh kontennya.
                      Route /admin/bantuan, controller, dan data pemohonnya TIDAK dihapus,
                      jadi panel ini masih bisa dibuka langsung lewat URL kalau sewaktu-waktu

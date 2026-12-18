@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\SkemaDownlineController;
 use App\Http\Controllers\Admin\StatusAkunController;
 use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahasiswaController;
 use App\Http\Controllers\Admin\PengajuanBantuanController;
+use App\Http\Controllers\Admin\RplLeadController;
 use App\Http\Controllers\Admin\TahunAjarController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserImportController;
@@ -191,6 +192,10 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     // barisnya — yang juga membuang nama dan nomor pengunjungnya.
     Route::patch('/callback/{id}/pending', [CallbackRequestController::class, 'markPending'])->name('callback.pending');
     Route::delete('/callback/{id}', [CallbackRequestController::class, 'destroy'])->name('callback.destroy');
+
+    // Prospek dari halaman Konversi Mata Kuliah. Hanya dibaca: barisnya dibuat
+    // pengunjung dan tidak ada yang perlu diubah admin dari sini.
+    Route::get('/konversi', [RplLeadController::class, 'index'])->name('rpl.index');
 
     // Pengajuan bantuan pendanaan
     Route::get('/bantuan', [PengajuanBantuanController::class, 'index'])->name('bantuan.index');

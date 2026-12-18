@@ -9,7 +9,17 @@ use Illuminate\Support\Facades\Validator;
 
 class KonversiController extends Controller
 {
-    private const JENIS_LABEL = [
+    /**
+     * Label jenis konversi, sebagaimana TERSIMPAN di kolom rpl_leads.jenis_rpl.
+     *
+     * Publik karena panel admin menyaring menurut kolom itu dan harus memakai
+     * teks yang sama persis. Kalau daftarnya ditulis ulang di sana, satu
+     * perubahan kata di sini akan membuat tab di panel menyaring nilai yang
+     * tidak pernah ada - dan hasilnya kosong tanpa galat apa pun.
+     *
+     * Kecocokannya dijaga tests/Feature/AdminRplLeadTest.php.
+     */
+    public const JENIS_LABEL = [
         'pindahan' => 'Transfer Kuliah Belum Selesai (S1)',
         'alih_jenjang' => 'Alih Jenjang Diploma (D3)',
     ];
