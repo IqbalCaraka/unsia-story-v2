@@ -193,9 +193,13 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     Route::patch('/callback/{id}/pending', [CallbackRequestController::class, 'markPending'])->name('callback.pending');
     Route::delete('/callback/{id}', [CallbackRequestController::class, 'destroy'])->name('callback.destroy');
 
-    // Prospek dari halaman Konversi Mata Kuliah. Hanya dibaca: barisnya dibuat
-    // pengunjung dan tidak ada yang perlu diubah admin dari sini.
+    // Prospek dari halaman Konversi Mata Kuliah. Isinya dibuat pengunjung;
+    // yang bisa diubah admin hanya penanda sudah atau belum dichat.
     Route::get('/konversi', [RplLeadController::class, 'index'])->name('rpl.index');
+    Route::patch('/konversi/{id}/dichat', [RplLeadController::class, 'markContacted'])->name('rpl.contacted');
+    // Jalan kembali kalau tombolnya salah klik. Tanpa ini satu-satunya cara
+    // membatalkan adalah mengubah statusnya langsung di basis data.
+    Route::patch('/konversi/{id}/belum', [RplLeadController::class, 'markPending'])->name('rpl.pending');
 
     // Pengajuan bantuan pendanaan
     Route::get('/bantuan', [PengajuanBantuanController::class, 'index'])->name('bantuan.index');

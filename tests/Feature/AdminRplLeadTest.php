@@ -572,6 +572,197 @@ class AdminRplLeadTest extends TestCase
         );
     }
 
+    // ---------- Penanda sudah / belum dichat ----------
+
+    public function test_prospek_baru_berstatus_belum_dichat(): void
+    {
+        $this->assertSame('pending', $this->prospek()->status);
+    }
+
+    public function test_menandai_sudah_dichat(): void
+    {
+        $lead = $this->prospek();
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.rpl.contacted', $lead->id))
+            ->assertRedirect();
+
+        $this->assertSame('contacted', $lead->fresh()->status);
+    }
+
+    public function test_tanda_bisa_dibatalkan(): void
+    {
+        $lead = $this->prospek(['status' => 'contacted']);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.rpl.pending', $lead->id))
+            ->assertRedirect();
+
+        $this->assertSame('pending', $lead->fresh()->status);
+    }
+
+    /**
+     * Menandai berlaku untuk SELURUH pengisian dari orang yang sama.
+     *
+     * Yang dihubungi adalah orangnya. Menandai satu baris saja membuat
+     * pengisian lain dari nomor yang sama tetap tampak belum ditindaklanjuti,
+     * dan karena daftarnya satu baris per orang, bedanya baru ketahuan saat
+     * rinciannya dibuka.
+     */
+    public function test_menandai_berlaku_untuk_seluruh_pengisian_orang_itu(): void
+    {
+        $satu = $this->prospek(['whatsapp' => '081234567890']);
+        $dua = $this->prospek(['whatsapp' => '+62 812-3456-7890']);
+        $lain = $this->prospek(['whatsapp' => '081299998888']);
+
+        $this->actingAs($this->admin())->patch(route('admin.rpl.contacted', $dua->id));
+
+        $this->assertSame('contacted', $satu->fresh()->status, 'Pengisian lain dari nomor yang sama harus ikut');
+        $this->assertSame('contacted', $dua->fresh()->status);
+        $this->assertSame('pending', $lain->fresh()->status, 'Nomor lain tidak boleh ikut tertandai');
+    }
+
+    /** Nomor rusak berdiri sendiri — satu klik tidak boleh menandai orang lain. */
+    public function test_menandai_nomor_rusak_tidak_menyeret_baris_lain(): void
+    {
+        $rusak = $this->prospek(['whatsapp' => '123']);
+        $rusakLain = $this->prospek(['whatsapp' => '0']);
+
+        $this->actingAs($this->admin())->patch(route('admin.rpl.contacted', $rusak->id));
+
+        $this->assertSame('contacted', $rusak->fresh()->status);
+        $this->assertSame('pending', $rusakLain->fresh()->status);
+    }
+
+    /**
+     * Status kelompok dibaca dari pengisian TERAKHIR.
+     *
+     * Orang yang sudah dichat lalu mengisi formulir lagi memang perlu
+     * ditindaklanjuti ulang: pengisian barunya masuk sebagai pending, dan ia
+     * kembali muncul di daftar kerja dengan sendirinya.
+     */
+    public function test_mengisi_lagi_sesudah_dichat_kembali_ke_daftar_kerja(): void
+    {
+        $lama = $this->prospek(['whatsapp' => '081234567890', 'status' => 'contacted']);
+        $lama->forceFill(['created_at' => Carbon::now()->subDays(3)])->save();
+
+        $this->assertSame(1, $this->buka(['status' => 'contacted'])->viewData('orang')->total());
+
+        // Pengisian baru dari nomor yang sama, berstatus pending.
+        $this->prospek(['whatsapp' => '081234567890']);
+
+        $this->assertSame(0, $this->buka(['status' => 'contacted'])->viewData('orang')->total());
+        $this->assertSame(1, $this->buka(['status' => 'pending'])->viewData('orang')->total());
+    }
+
+    // ---------- Cakupan tab status ----------
+
+    public function test_tab_status_menyaring_daftarnya(): void
+    {
+        $this->prospek(['nama' => 'Sudah Dichat', 'status' => 'contacted']);
+        $this->prospek(['nama' => 'Belum Dichat']);
+
+        $this->buka(['status' => 'pending'])
+            ->assertSee('Belum Dichat')
+            ->assertDontSee('Sudah Dichat');
+
+        $this->buka(['status' => 'contacted'])
+            ->assertSee('Sudah Dichat')
+            ->assertDontSee('Belum Dichat');
+    }
+
+    /**
+     * Tab status TIDAK ikut menyaring ringkasan.
+     *
+     * Tiga dari empat kartunya adalah perbandingan antar status. Kalau ikut
+     * tersaring, tab "Belum dichat" akan melaporkan "Sudah dichat: 0" untuk
+     * data yang sebenarnya sehat — dan angka itu tampak meyakinkan.
+     */
+    public function test_ringkasan_tidak_ikut_tersaring_status(): void
+    {
+        $this->prospek(['status' => 'contacted']);
+        $this->prospek(['status' => 'contacted']);
+        $this->prospek();
+
+        foreach ([null, 'pending', 'contacted'] as $status) {
+            $ringkasan = $this->buka(array_filter(['status' => $status]))->viewData('ringkasan');
+
+            $this->assertSame(3, $ringkasan['orang']);
+            $this->assertSame(2, $ringkasan['sudah']);
+            $this->assertSame(1, $ringkasan['belum']);
+            $this->assertSame(67, $ringkasan['persen_sudah']);
+        }
+    }
+
+    /** Nilai status di luar daftar jatuh ke "semua", bukan galat. */
+    public function test_status_asing_menampilkan_semua(): void
+    {
+        $this->prospek(['nama' => 'Sudah Dichat', 'status' => 'contacted']);
+        $this->prospek(['nama' => 'Belum Dichat']);
+
+        $this->buka(['status' => 'entah-apa'])
+            ->assertSee('Sudah Dichat')
+            ->assertSee('Belum Dichat');
+    }
+
+    /** Tab dan penyaring jenis bisa dipakai bersamaan. */
+    public function test_tab_status_dan_penyaring_jenis_bekerja_bersama(): void
+    {
+        $this->prospek(['nama' => 'Target Tepat', 'status' => 'contacted']);
+        $this->prospek([
+            'nama' => 'Jenis Lain',
+            'status' => 'contacted',
+            'jenis_rpl' => KonversiController::JENIS_LABEL['alih_jenjang'],
+        ]);
+        $this->prospek(['nama' => 'Belum Dichat']);
+
+        $this->buka(['status' => 'contacted', 'jenis' => 'pindahan'])
+            ->assertSee('Target Tepat')
+            ->assertDontSee('Jenis Lain')
+            ->assertDontSee('Belum Dichat');
+    }
+
+    /** Tab "Belum dichat" yang kosong berarti selesai, bukan tanpa data. */
+    public function test_tab_belum_dichat_yang_kosong_mengatakan_sudah_selesai(): void
+    {
+        $this->prospek(['status' => 'contacted']);
+
+        $this->buka(['status' => 'pending'])->assertSee('Semua prospek sudah dichat');
+    }
+
+    // ---------- Penyaring ikut kembali setelah menandai ----------
+
+    /**
+     * Admin yang menandai dari halaman tertentu kembali ke sana.
+     *
+     * Tanpa ini ia dilempar ke halaman 1 tab "Semua" dan harus menyusun ulang
+     * penyaringnya setiap kali menandai satu baris.
+     */
+    public function test_penyaring_ikut_kembali_setelah_menandai(): void
+    {
+        $lead = $this->prospek();
+
+        $this->actingAs($this->admin())
+            ->patch(
+                route('admin.rpl.contacted', $lead->id).'?status=pending&jenis=pindahan&rentang=30',
+            )
+            ->assertRedirect(route('admin.rpl.index', [
+                'rentang' => '30',
+                'jenis' => 'pindahan',
+                'status' => 'pending',
+            ]));
+    }
+
+    /** Tautan tab membawa penyaring jenis yang sedang dipilih, dan sebaliknya. */
+    public function test_tautan_tab_membawa_penyaring_jenis(): void
+    {
+        $this->prospek();
+
+        $html = $this->buka(['jenis' => 'pindahan'])->getContent();
+
+        $this->assertStringContainsString('jenis=pindahan&amp;status=contacted', $html);
+    }
+
     /**
      * Tautan tab tidak membawa nomor halaman.
      *

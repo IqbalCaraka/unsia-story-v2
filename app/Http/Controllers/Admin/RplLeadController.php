@@ -46,6 +46,23 @@ class RplLeadController extends Controller
         'alih_jenjang' => 'Alih Jenjang D3',
     ];
 
+    /**
+     * Tab status pada daftar. Kuncinya harus sama dengan isi kolom status.
+     *
+     * Tab tanpa pilihan — "Semua" — tidak ada di sini dengan sengaja: ia
+     * diwakili oleh ketiadaan parameter, bukan oleh nilai khusus seperti
+     * 'semua'. Nilai khusus semacam itu lama-lama harus diingat dan
+     * dikecualikan di setiap tempat yang membandingkan status.
+     *
+     * Nilainya sama persis dengan CallbackRequestController::STATUS. Dua panel
+     * yang menjawab pertanyaan yang sama tidak boleh memakai dua kosakata
+     * berbeda.
+     */
+    public const STATUS = [
+        'pending' => 'Belum dichat',
+        'contacted' => 'Sudah dichat',
+    ];
+
     /** Banyaknya prodi teratas yang digambar pada grafik sebaran. */
     private const PRODI_TERATAS = 8;
 
@@ -106,11 +123,24 @@ class RplLeadController extends Controller
         //
         // Karena itu tabnya diletakkan DI DALAM kartu daftar, bukan di baris
         // penyaring — supaya terlihat bahwa cakupannya hanya daftar di bawahnya.
-        $tersaring = $jenis
-            ? $semua->where('jenis_rpl', $jenis)->values()
-            : $semua;
+        $kelompokSemua = $this->kelompokkan($semua);
+        $status = $this->status($request);
 
-        $kelompok = $this->kelompokkan($tersaring);
+        // JENIS DAN STATUS MENYARING DAFTARNYA SAJA, BUKAN RINGKASAN DAN GRAFIK.
+        //
+        // Sengaja berbeda dari rentang dan pencarian, yang menyaring segalanya.
+        // Alasannya ada pada isi ringkasan itu sendiri: tiga dari empat
+        // kartunya — orang, sudah dichat, dan belum dichat — adalah
+        // perbandingan ANTAR status. Menyaringnya menurut status berarti
+        // membuang pembandingnya, sehingga tab "Belum dichat" akan menampilkan
+        // "Sudah dichat: 0" untuk data yang sebenarnya sehat. Grafik bulanannya
+        // pun bertumpuk dua warna menurut jenis; disaring menurut jenis, ia
+        // tinggal satu warna dan kehilangan seluruh maksudnya.
+        //
+        // Karena itu keduanya diletakkan DI DALAM kartu daftar, bukan di baris
+        // penyaring bersama rentang dan pencarian — supaya terlihat bahwa
+        // cakupannya memang hanya daftar di bawahnya.
+        $kelompok = $this->saringKelompok($kelompokSemua, $jenis, $status);
         $orang = $this->halaman($kelompok, $request);
 
         return view('admin.rpl.index', [
@@ -120,11 +150,100 @@ class RplLeadController extends Controller
             'sampai' => $request->input('sampai'),
             'cari' => $cari,
             'jenis' => $request->input('jenis'),
-            'ringkasan' => $this->ringkasan($semua, $this->kelompokkan($semua)),
+            'status' => $status,
+            'ringkasan' => $this->ringkasan($semua, $kelompokSemua),
             'bulanan' => $this->bulanan($semua, $dari, $sampai),
             'perProdi' => $this->perProdi($semua),
             'belumAda' => $this->belumAda($orang->items()),
         ]);
+    }
+
+    /**
+     * Tab status yang sedang dibuka, atau null untuk semua.
+     *
+     * Nilai di luar daftar diperlakukan sebagai "semua", bukan ditolak dengan
+     * galat — alasannya sama dengan pemotongan kata kunci pencarian.
+     */
+    private function status(Request $request): ?string
+    {
+        $status = (string) $request->input('status', '');
+
+        return array_key_exists($status, self::STATUS) ? $status : null;
+    }
+
+    /**
+     * Menyaring kelompok menurut jenis dan status.
+     *
+     * Status dibaca dari WAKIL kelompok, yaitu pengisian terakhirnya. Itu bukan
+     * sekadar pilihan teknis: orang yang sudah dichat lalu mengisi formulir
+     * lagi memang perlu ditindaklanjuti ulang, dan pengisian barunya masuk
+     * sebagai 'pending' — sehingga ia kembali muncul di daftar kerja dengan
+     * sendirinya.
+     *
+     * @param  list<array{wakil: RplLead, riwayat: list<RplLead>, jumlah: int}>  $kelompok
+     * @return list<array{wakil: RplLead, riwayat: list<RplLead>, jumlah: int}>
+     */
+    private function saringKelompok(array $kelompok, ?string $jenis, ?string $status): array
+    {
+        return array_values(array_filter(
+            $kelompok,
+            fn (array $k) => ($jenis === null || $k['wakil']->jenis_rpl === $jenis)
+                && ($status === null || $k['wakil']->status === $status)
+        ));
+    }
+
+    public function markContacted(string $id)
+    {
+        return $this->ubahStatus($id, 'contacted', 'Ditandai sudah dichat.');
+    }
+
+    /**
+     * Mengembalikan status ke 'pending'.
+     *
+     * Tombolnya mudah salah klik, dan tanpa jalan pulang satu-satunya cara
+     * membatalkan adalah mengubahnya langsung di basis data.
+     */
+    public function markPending(string $id)
+    {
+        return $this->ubahStatus($id, 'pending', 'Tanda dibatalkan, kembali ke belum dichat.');
+    }
+
+    /**
+     * Menandai SELURUH pengisian dari orang yang sama, bukan satu baris.
+     *
+     * Yang dihubungi adalah orangnya. Menandai satu baris saja membuat
+     * pengisian lain dari nomor yang sama tetap tampak belum ditindaklanjuti —
+     * dan karena daftarnya satu baris per orang, bedanya baru ketahuan saat
+     * rinciannya dibuka.
+     */
+    private function ubahStatus(string $id, string $status, string $pesan)
+    {
+        $lead = RplLead::findOrFail($id);
+        $saudara = $lead->saudaraSatuNomor();
+
+        RplLead::whereIn('id', $saudara->pluck('id'))->update(['status' => $status]);
+
+        $jumlah = $saudara->count();
+
+        return redirect()->route('admin.rpl.index', $this->penyaringAktif())
+            ->with('success', $jumlah > 1
+                ? $pesan.' Berlaku untuk '.$jumlah.' pengisian dari nomor yang sama.'
+                : $pesan);
+    }
+
+    /**
+     * Penyaring yang sedang dipakai, untuk dibawa kembali setelah suatu tombol
+     * ditekan.
+     *
+     * Tanpa ini admin yang menandai satu prospek dari halaman 3 tab "Belum
+     * dichat" akan dilempar kembali ke halaman 1 tab "Semua", dan harus
+     * menyusun ulang penyaringnya setiap kali menandai satu baris.
+     */
+    private function penyaringAktif(): array
+    {
+        return array_filter(
+            request()->only(['rentang', 'dari', 'sampai', 'cari', 'jenis', 'status', 'page'])
+        );
     }
 
     /**
@@ -387,6 +506,15 @@ class RplLeadController extends Controller
         }
 
         $total = $semua->count();
+        $orang = count($kelompok);
+
+        // Dihitung per ORANG, bukan per pengisian. Yang ditandai sudah dichat
+        // adalah orangnya, dan "sudah dichat: 40 dari 120 pengisian" tidak
+        // menjawab pertanyaan apa pun yang berguna.
+        $sudah = count(array_filter(
+            $kelompok,
+            fn (array $k) => $k['wakil']->sudahDichat()
+        ));
 
         return [
             // Dua angka yang berbeda dan dua-duanya perlu: berapa kali formulir
@@ -394,7 +522,10 @@ class RplLeadController extends Controller
             // ukuran seberapa sering orang mengulang — dan kalau hanya satu
             // yang ditampilkan, trafiknya pasti salah dibaca.
             'total' => $total,
-            'orang' => count($kelompok),
+            'orang' => $orang,
+            'sudah' => $sudah,
+            'belum' => $orang - $sudah,
+            'persen_sudah' => $orang > 0 ? (int) round($sudah / $orang * 100) : 0,
             'per_jenis' => $jumlah,
             // Prospek yang jenisnya tidak dikenali. Nol pada keadaan normal;
             // kalau tidak nol, ada baris yang perlu dilihat sendiri.

@@ -189,11 +189,15 @@
                  diam-diam membuang rentang yang sedang dipakai. --}}
             <form method="GET" action="{{ route('admin.rpl.index') }}"
                   class="d-flex align-items-center flex-wrap gap-2">
-                {{-- Tab yang sedang dibuka ikut dikirim. Formulir GET hanya
-                     mengirim isiannya sendiri, jadi tanpa baris ini menekan
-                     "Terapkan" diam-diam mengembalikan admin ke tab Semua. --}}
-                @if ($jenis)
-                    <input type="hidden" name="jenis" value="{{ $jenis }}">
+                {{-- Tab dan penyaring jenis yang sedang dibuka ikut dikirim.
+                     Formulir GET hanya mengirim isiannya sendiri, jadi tanpa
+                     kedua baris ini menekan "Terapkan" diam-diam mengembalikan
+                     admin ke tab Semua dengan jenis apa pun. --}}
+                @if ($status)
+                    <input type="hidden" name="status" value="{{ $status }}">
+                @endif
+                @if (request('jenis'))
+                    <input type="hidden" name="jenis" value="{{ request('jenis') }}">
                 @endif
 
                 <div class="input-group input-group-sm" style="width:250px;">
@@ -212,7 +216,7 @@
                              hasilnya, bukan melempar admin kembali ke daftar
                              penuh di tab yang lain. --}}
                         <a class="btn {{ ! $dari && ! $sampai && $rentang === $nilai ? 'btn-dark' : 'btn-outline-secondary' }}"
-                           href="{{ route('admin.rpl.index', array_filter(['rentang' => $nilai, 'cari' => $cari, 'jenis' => $jenis])) }}">{{ $label }}</a>
+                           href="{{ route('admin.rpl.index', array_filter(['rentang' => $nilai, 'cari' => $cari, 'jenis' => request('jenis'), 'status' => $status])) }}">{{ $label }}</a>
                     @endforeach
                 </div>
 
@@ -226,7 +230,7 @@
                      dari daftar yang sedang dilihat, bukan penyempitan yang
                      perlu dibatalkan. --}}
                 @if ($dari || $sampai || $cari)
-                    <a href="{{ route('admin.rpl.index', array_filter(['jenis' => $jenis])) }}"
+                    <a href="{{ route('admin.rpl.index', array_filter(['jenis' => request('jenis'), 'status' => $status])) }}"
                        class="btn btn-sm btn-outline-secondary" title="Bersihkan">
                         <i class="fas fa-xmark"></i>
                     </a>
@@ -244,7 +248,7 @@
                 Hasil pencarian <strong>{{ $cari }}</strong> —
                 {{ number_format($ringkasan['total'], 0, ',', '.') }} prospek.
                 Angka dan grafik di bawah ikut disaring.
-                <a href="{{ route('admin.rpl.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai, 'jenis' => $jenis])) }}"
+                <a href="{{ route('admin.rpl.index', array_filter(['rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai, 'jenis' => request('jenis'), 'status' => $status])) }}"
                    class="ms-1">Tampilkan semua</a>
             </div>
         @endif
@@ -271,15 +275,26 @@
                     @endif
                 </div>
             </div>
-            @foreach (\App\Http\Controllers\KonversiController::JENIS_LABEL as $kunci => $label)
-                <div class="col-6 col-md-3">
-                    <div class="text-muted small">{{ \App\Http\Controllers\Admin\RplLeadController::JENIS_PENDEK[$kunci] }}</div>
-                    <div class="fs-4 fw-bold" style="color: {{ $warnaJenis[$kunci] ?? 'inherit' }};">
-                        {{ number_format($ringkasan['per_jenis'][$kunci], 0, ',', '.') }}
-                    </div>
-                    <div class="text-muted" style="font-size:.72rem;">pengisian</div>
+            {{-- Sudah dan belum dichat dihitung per ORANG, sama seperti kartu di
+                 sebelahnya. Angka per jenis tidak lagi dijadikan kartu: ia sudah
+                 punya penyaringnya sendiri di kepala daftar, lengkap dengan
+                 jumlahnya, dan grafik bulanan di bawah memecahnya per bulan. --}}
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Sudah dichat</div>
+                <div class="fs-4 fw-bold text-success">
+                    {{ number_format($ringkasan['sudah'], 0, ',', '.') }}
                 </div>
-            @endforeach
+                <div class="text-muted" style="font-size:.72rem;">
+                    {{ $ringkasan['persen_sudah'] }}% dari seluruh orang
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Belum dichat</div>
+                <div class="fs-4 fw-bold" style="color: var(--viz-s2);">
+                    {{ number_format($ringkasan['belum'], 0, ',', '.') }}
+                </div>
+                <div class="text-muted" style="font-size:.72rem;">perlu ditindaklanjuti</div>
+            </div>
         </div>
 
         {{-- Baris jenis yang tidak dikenali. Nol pada keadaan normal, jadi

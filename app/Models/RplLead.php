@@ -15,8 +15,64 @@ use Illuminate\Database\Eloquent\Model;
 class RplLead extends Model
 {
     protected $fillable = [
-        'nama', 'email', 'whatsapp', 'sumber', 'prodi_cocok', 'jenis_rpl', 'input_mk',
+        'nama', 'email', 'whatsapp', 'sumber', 'prodi_cocok', 'jenis_rpl', 'input_mk', 'status',
     ];
+
+    /**
+     * Nilai bawaan kolom status juga disebut DI SINI, bukan hanya di basis data.
+     *
+     * Basis data mengisinya saat baris disimpan, tetapi objek yang baru dibuat
+     * belum tahu apa-apa soal itu sampai dibaca ulang — sehingga sudahDichat()
+     * pada hasil create() akan membaca null dan diam-diam menjawab "belum"
+     * karena alasan yang keliru.
+     */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
+    /**
+     * Seluruh pengisian dari ORANG yang sama dengan baris ini.
+     *
+     * Dipakai saat admin menandai sudah atau belum dichat: yang dihubungi
+     * adalah orangnya, bukan satu pengisiannya. Menandai satu baris saja
+     * membuat pengisian lain dari orang yang sama tetap tampak belum
+     * ditindaklanjuti.
+     *
+     * Pencocokannya dikerjakan SELURUHNYA di PHP, tanpa penyaring kasar lebih
+     * dulu di SQL. Penyaring semacam itu sempat ada - mencocokkan delapan digit
+     * terakhir hasil pembakuan dengan LIKE - dan ternyata salah: yang
+     * dibandingkan adalah digit hasil pembakuan terhadap TEKS MENTAH di kolom,
+     * sehingga nomor yang tersimpan sebagai "0812-3456-7890" tidak pernah cocok
+     * dengan "34567890". Baris itu lalu terlewat saat ditandai, termasuk baris
+     * yang dipakai memanggil metode ini sendiri.
+     *
+     * Hanya pembakuan yang bisa menyamakan "081234567890", "+62 812-3456-7890",
+     * dan "6281234567890" — dan pembakuan itu tidak bisa dikerjakan SQL. Tabel
+     * ini kecil dan metodenya hanya jalan saat satu tombol ditekan, jadi
+     * membaca seluruhnya lebih murah daripada penyaring yang meleset.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function saudaraSatuNomor(): \Illuminate\Support\Collection
+    {
+        $baku = $this->nomorBaku();
+
+        // Nomor yang tidak bisa dibakukan berdiri sendiri. Menyatukan semua
+        // nomor rusak berarti satu klik menandai orang-orang yang tidak ada
+        // hubungannya satu sama lain.
+        if ($baku === null) {
+            return collect([$this]);
+        }
+
+        return static::query()->get()
+            ->filter(fn (self $lead) => $lead->nomorBaku() === $baku)
+            ->values();
+    }
+
+    public function sudahDichat(): bool
+    {
+        return $this->status === 'contacted';
+    }
 
     /**
      * Mata kuliah yang diisi pengunjung, sudah terurai.

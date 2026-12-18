@@ -17,33 +17,63 @@
         'cari' => $cari,
     ]);
 
-    $tab = [];
-    foreach (\App\Http\Controllers\KonversiController::JENIS_LABEL as $kunci => $label) {
-        $tab[$kunci] = [
-            'label' => \App\Http\Controllers\Admin\RplLeadController::JENIS_PENDEK[$kunci],
-            'jumlah' => $ringkasan['per_jenis'][$kunci],
-        ];
-    }
-    $tab[''] = ['label' => 'Semua', 'jumlah' => $ringkasan['total']];
+    // Tab = STATUS, bukan jenis. Yang paling sering dicari admin saat membuka
+    // halaman ini adalah "siapa yang belum saya chat", bukan "siapa yang jalur
+    // alih jenjang" — jadi status yang pantas berada di tempat paling mudah
+    // dijangkau. Jenis turun jadi penyaring di sebelahnya.
+    $tab = [
+        'pending' => ['label' => 'Belum dichat', 'jumlah' => $ringkasan['belum'], 'warna' => 'warning text-dark'],
+        'contacted' => ['label' => 'Sudah dichat', 'jumlah' => $ringkasan['sudah'], 'warna' => 'success'],
+        '' => ['label' => 'Semua', 'jumlah' => $ringkasan['orang'], 'warna' => 'secondary'],
+    ];
+
+    // Tab membawa jenis yang sedang dipilih, dan sebaliknya — menekan salah
+    // satunya seharusnya mempersempit, bukan membuang pilihan yang satu lagi.
+    $dasarStatus = $dasarTab + array_filter(['jenis' => request('jenis')]);
+    $dasarJenis = $dasarTab + array_filter(['status' => $status]);
 @endphp
 
 @include('admin.rpl.partials.statistik')
 
+@if (session('success'))
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-circle-check me-1"></i>
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+@endif
+
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white border-0 pt-3 pb-0">
-        <ul class="nav nav-tabs card-header-tabs">
-            @foreach ($tab as $nilai => $isi)
-                <li class="nav-item">
-                    <a class="nav-link {{ $jenis === ($nilai ?: null) ? 'active' : '' }}"
-                       href="{{ route('admin.rpl.index', array_filter($dasarTab + ['jenis' => $nilai])) }}">
-                        {{ $isi['label'] }}
-                        <span class="badge rounded-pill bg-secondary ms-1">
-                            {{ number_format($isi['jumlah'], 0, ',', '.') }}
-                        </span>
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+            <ul class="nav nav-tabs card-header-tabs mb-0">
+                @foreach ($tab as $nilai => $isi)
+                    <li class="nav-item">
+                        <a class="nav-link {{ $status === ($nilai ?: null) ? 'active' : '' }}"
+                           href="{{ route('admin.rpl.index', array_filter($dasarStatus + ['status' => $nilai])) }}">
+                            {{ $isi['label'] }}
+                            <span class="badge rounded-pill bg-{{ $isi['warna'] }} ms-1">
+                                {{ number_format($isi['jumlah'], 0, ',', '.') }}
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+
+            {{-- Jenis juga menyaring daftarnya saja, sama seperti tab status.
+                 Diletakkan berdampingan supaya cakupan keduanya terbaca sama. --}}
+            <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Saring jenis konversi">
+                <a class="btn {{ ! request('jenis') ? 'btn-dark' : 'btn-outline-secondary' }}"
+                   href="{{ route('admin.rpl.index', array_filter($dasarJenis)) }}">Semua jenis</a>
+                @foreach (\App\Http\Controllers\Admin\RplLeadController::JENIS_PENDEK as $kunci => $pendek)
+                    <a class="btn {{ request('jenis') === $kunci ? 'btn-dark' : 'btn-outline-secondary' }}"
+                       href="{{ route('admin.rpl.index', array_filter($dasarJenis + ['jenis' => $kunci])) }}">
+                        {{ $pendek }}
+                        <span class="text-muted">{{ $ringkasan['per_jenis'][$kunci] }}</span>
                     </a>
-                </li>
-            @endforeach
-        </ul>
+                @endforeach
+            </div>
+        </div>
     </div>
 
     <div class="card-body">
@@ -62,15 +92,23 @@
         @endif
 
         @if ($orang->total() === 0)
-            <p class="text-muted text-center py-5 mb-0">
-                @if ($cari)
-                    Tidak ada prospek yang cocok dengan <strong>{{ $cari }}</strong>.
-                @elseif ($jenis)
-                    Belum ada prospek jenis ini pada rentang yang dipilih.
+            <p class="text-center py-5 mb-0">
+                @if ($status === 'pending' && $ringkasan['orang'] > 0)
+                    {{-- Keadaan yang pantas dirayakan, bukan dilaporkan sebagai
+                         kekosongan. "Tidak ada data" dan "semua sudah selesai"
+                         adalah dua hal yang sangat berbeda. --}}
+                    <span class="text-success">
+                        <i class="fas fa-circle-check me-1"></i>
+                        Semua prospek sudah dichat.
+                    </span>
+                @elseif ($cari)
+                    <span class="text-muted">Tidak ada prospek yang cocok dengan <strong>{{ $cari }}</strong>.</span>
+                @elseif (request('jenis') || $status)
+                    <span class="text-muted">Belum ada prospek yang cocok dengan penyaring ini.</span>
                 @elseif ($dari || $sampai || $rentang !== 'semua')
-                    Belum ada prospek pada rentang yang dipilih.
+                    <span class="text-muted">Belum ada prospek pada rentang yang dipilih.</span>
                 @else
-                    Belum ada yang mengisi formulir di halaman Konversi Mata Kuliah.
+                    <span class="text-muted">Belum ada yang mengisi formulir di halaman Konversi Mata Kuliah.</span>
                 @endif
             </p>
         @else
@@ -107,7 +145,16 @@
                             @endphp
                             <tr>
                                 <td>
-                                    <div class="fw-semibold">{{ $wakil->nama }}</div>
+                                    <div class="fw-semibold">
+                                        {{ $wakil->nama }}
+                                        {{-- Penandanya ikut terlihat di tab "Semua", kalau
+                                             tidak satu-satunya cara mengetahui statusnya
+                                             adalah berpindah tab dan membandingkan sendiri. --}}
+                                        @if ($wakil->sudahDichat())
+                                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle ms-1"
+                                                  style="font-weight:600;">sudah dichat</span>
+                                        @endif
+                                    </div>
                                     <div class="text-muted" style="font-size:.78rem;">{{ $wakil->email }}</div>
                                 </td>
                                 <td style="font-variant-numeric: tabular-nums;">
@@ -139,7 +186,7 @@
                                 <td class="text-muted" style="font-size:.8rem;">
                                     {{ $wakil->created_at->timezone(config('waktu.zona'))->locale(config('waktu.lokal', 'id'))->translatedFormat('j M Y, H:i') }}
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
                                     {{-- Tombol follow up membawa pesan pembukanya sendiri,
                                          bukan sekadar membuka ruang chat kosong. Admin yang
                                          harus mengarang kalimat pembuka tiap kali akan
@@ -158,6 +205,35 @@
                                                 title="Nomornya tidak bisa dibuka di WhatsApp">
                                             <i class="fab fa-whatsapp"></i> Follow up
                                         </button>
+                                    @endif
+
+                                    {{-- Penanda TERPISAH dari tombol follow up. Membuka chat
+                                         belum tentu berarti sudah menghubungi: tab bisa
+                                         ditutup, pesannya bisa batal dikirim. Menandainya
+                                         otomatis saat tombol diklik akan mengisi daftar
+                                         "sudah dichat" dengan orang yang belum pernah
+                                         dihubungi, dan daftar kerja yang berbohong lebih
+                                         buruk daripada tidak ada daftar sama sekali. --}}
+                                    @if ($wakil->sudahDichat())
+                                        <form method="POST" class="d-inline"
+                                              action="{{ route('admin.rpl.pending', $wakil->id) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                    title="Batalkan tanda, kembalikan ke belum dichat">
+                                                <i class="fas fa-rotate-left"></i>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" class="d-inline"
+                                              action="{{ route('admin.rpl.contacted', $wakil->id) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-success"
+                                                    title="Tandai sudah dichat">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
                                     @endif
                                 </td>
                             </tr>
