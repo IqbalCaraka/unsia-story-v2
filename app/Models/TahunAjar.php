@@ -9,11 +9,46 @@ class TahunAjar extends Model
 {
     protected $table = 'tahun_ajar';
 
-    protected $fillable = ['ganjil_genap', 'tahun_ajar', 'nominal_cashback'];
+    protected $fillable = ['ganjil_genap', 'tahun_ajar', 'nominal_cashback', 'kalender', 'kalender_aktif'];
 
     protected function casts(): array
     {
-        return ['nominal_cashback' => 'decimal:2'];
+        return [
+            'nominal_cashback' => 'decimal:2',
+            'kalender_aktif' => 'boolean',
+        ];
+    }
+
+    /**
+     * Kalender akademiknya siap dibaca publik.
+     *
+     * Dua syarat, bukan satu. Penanda aktif tanpa berkas menghasilkan penampil
+     * kosong, dan berkas tanpa penanda aktif memang sengaja belum diumumkan —
+     * keduanya harus terpenuhi bersama.
+     */
+    public function kalenderTayang(): bool
+    {
+        return $this->kalender_aktif && $this->punyaKalender();
+    }
+
+    /**
+     * Berkasnya benar-benar ada di server.
+     *
+     * Diperiksa, bukan dipercaya dari isi kolomnya: berkas bisa terhapus saat
+     * bersih-bersih folder atau tidak ikut terbawa saat pindah hosting,
+     * sementara barisnya di basis data tetap menunjuk ke sana.
+     */
+    public function punyaKalender(): bool
+    {
+        return $this->kalender !== null && is_file(public_path($this->kalender));
+    }
+
+    /** Nama berkas yang diterima pengunjung saat mengunduh. */
+    public function namaUnduhanKalender(): string
+    {
+        return 'Kalender-Akademik-UNSIA-'
+            . str_replace('/', '-', (string) $this->tahun_ajar)
+            . '-' . ucfirst((string) $this->ganjil_genap) . '.pdf';
     }
 
     public function users(): HasMany

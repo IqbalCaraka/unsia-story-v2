@@ -14,7 +14,7 @@
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3"><i class="fas fa-plus me-2"></i>Tambah Tahun Ajar</h6>
 
-                <form action="{{ route('admin.tahun-ajar.store') }}" method="POST">
+                <form action="{{ route('admin.tahun-ajar.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
                     <div class="mb-3">
@@ -55,6 +55,33 @@
                         <div class="form-text">Isi 0 kalau periode ini tidak membuka cashback.</div>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="kalender" class="form-label fw-semibold">Kalender Akademik (PDF)</label>
+                        <input type="file" accept="application/pdf"
+                               class="form-control @error('kalender') is-invalid @enderror"
+                               id="kalender" name="kalender">
+                        @error('kalender')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        <div class="form-text">Boleh dikosongkan dulu, dan diunggah belakangan lewat tombol Ubah.</div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        {{-- Hidden 0 mendahului checkbox: checkbox yang tidak dicentang
+                             tidak terkirim sama sekali, sehingga tanpa baris ini
+                             nilainya tidak pernah bisa kembali ke nonaktif. --}}
+                        <input type="hidden" name="kalender_aktif" value="0">
+                        <input class="form-check-input" type="checkbox" value="1"
+                               id="kalender_aktif" name="kalender_aktif"
+                               {{ old('kalender_aktif') ? 'checked' : '' }}>
+                        <label class="form-check-label" for="kalender_aktif">
+                            Tampilkan ke publik
+                        </label>
+                        <div class="form-text">
+                            Biarkan mati kalau kalendernya belum boleh diumumkan.
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn btn-gold w-100">
                         <i class="fas fa-save me-2"></i>Simpan
                     </button>
@@ -75,6 +102,7 @@
                                 <th>Tahun Ajar</th>
                                 <th style="width: 100px;">Semester</th>
                                 <th style="width: 130px;">Cashback</th>
+                                <th style="width: 110px;">Kalender</th>
                                 <th style="width: 90px;">Pengguna</th>
                                 <th style="width: 110px;" class="text-end pe-3">Aksi</th>
                             </tr>
@@ -100,6 +128,28 @@
                                             @endif
                                         @else
                                             <span class="text-muted small">Tidak dibuka</span>
+                                        @endif
+                                    </td>
+                                    {{-- Tiga keadaan yang perlu dibedakan sekilas: tayang,
+                                         terunggah tapi belum diumumkan, dan belum ada
+                                         sama sekali. Tanpa pembedaan ini satu-satunya cara
+                                         mengetahuinya adalah membuka modal satu per satu. --}}
+                                    <td data-label="Kalender">
+                                        @if ($ta->kalenderTayang())
+                                            <a href="{{ route('kalender-akademik') }}" target="_blank" rel="noopener"
+                                               class="badge bg-success text-decoration-none" title="Lihat halaman publiknya">
+                                                <i class="fas fa-check me-1"></i>Tayang
+                                            </a>
+                                        @elseif ($ta->punyaKalender())
+                                            <span class="badge bg-secondary" title="Berkasnya ada, tetapi belum ditampilkan ke publik">
+                                                Belum tayang
+                                            </span>
+                                        @elseif ($ta->kalender)
+                                            <span class="badge bg-danger" title="Kolomnya terisi tetapi berkasnya tidak ada di server">
+                                                Berkas hilang
+                                            </span>
+                                        @else
+                                            <span class="text-muted small">&mdash;</span>
                                         @endif
                                     </td>
                                     <td class="text-muted" data-label="Pengguna">{{ $ta->users_count }}</td>
@@ -148,7 +198,7 @@
     <div class="modal fade" id="editTa{{ $ta->id }}" tabindex="-1" aria-hidden="true"
          @if ($bag->any()) data-autoshow @endif>
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content" action="{{ route('admin.tahun-ajar.update', $ta->id) }}" method="POST">
+            <form class="modal-content" action="{{ route('admin.tahun-ajar.update', $ta->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
@@ -201,6 +251,59 @@
                             Isi 0 untuk menutup cashback periode ini. Perubahan nominal
                             tidak mengubah pengajuan yang sudah berjalan.
                         </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <div class="mb-3">
+                        <label for="kalender{{ $ta->id }}" class="form-label fw-semibold">Kalender Akademik (PDF)</label>
+
+                        @if ($ta->punyaKalender())
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <a href="{{ asset($ta->kalender) }}" target="_blank" rel="noopener"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-file-pdf me-1"></i> Lihat berkas sekarang
+                                </a>
+                                <div class="form-check mb-0 ms-2">
+                                    <input class="form-check-input" type="checkbox" value="1"
+                                           id="hapus{{ $ta->id }}" name="hapus_kalender">
+                                    <label class="form-check-label small text-danger" for="hapus{{ $ta->id }}">
+                                        Hapus berkasnya
+                                    </label>
+                                </div>
+                            </div>
+                        @elseif ($ta->kalender)
+                            {{-- Kolomnya terisi tetapi berkasnya tidak ada. Dikatakan
+                                 terus terang: tanpa ini halaman publiknya cuma tampil
+                                 kosong dan tidak ada yang tahu sebabnya. --}}
+                            <div class="alert alert-warning py-2 px-3 small">
+                                Berkas kalendernya tidak ditemukan di server. Unggah ulang.
+                            </div>
+                        @endif
+
+                        <input type="file" accept="application/pdf"
+                               class="form-control {{ $bag->has('kalender') ? 'is-invalid' : '' }}"
+                               id="kalender{{ $ta->id }}" name="kalender">
+                        @if ($bag->has('kalender'))
+                            <div class="invalid-feedback">{{ $bag->first('kalender') }}</div>
+                        @endif
+                        <div class="form-text">
+                            @if ($ta->punyaKalender())
+                                Pilih berkas baru untuk mengganti yang sekarang.
+                            @else
+                                Maksimal 8 MB.
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-1">
+                        <input type="hidden" name="kalender_aktif" value="0">
+                        <input class="form-check-input" type="checkbox" value="1"
+                               id="aktif{{ $ta->id }}" name="kalender_aktif"
+                               {{ $ta->kalender_aktif ? 'checked' : '' }}>
+                        <label class="form-check-label" for="aktif{{ $ta->id }}">
+                            Tampilkan ke publik
+                        </label>
                     </div>
                 </div>
 

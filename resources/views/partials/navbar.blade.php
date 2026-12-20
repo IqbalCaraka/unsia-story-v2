@@ -255,6 +255,7 @@
                                     <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
                                     <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
                                     <li><a href="{{ route('brosur') }}">{{ config('brosur.judul') }}</a></li>
+                                    <li><a href="{{ route('kalender-akademik') }}">Kalender Akademik</a></li>
                                 </ul>
                             </li>
                             <li class="menu-item-has-children"><a href="#">Program Studi</a>
@@ -313,6 +314,7 @@
                             <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
                             <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
                             <li><a href="{{ route('brosur') }}">{{ config('brosur.judul') }}</a></li>
+                            <li><a href="{{ route('kalender-akademik') }}">Kalender Akademik</a></li>
                         </ul>
                     </li>
                     <li><a href="#">Program Studi</a>

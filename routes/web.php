@@ -48,6 +48,9 @@ Route::get('/faq', [PageController::class, 'faq'])->name('faq');
 // berkasnya — pengunjung yang cuma ingin melihat isinya tidak perlu mengunduh
 // 1,4 MB lebih dulu lalu membukanya di aplikasi lain.
 Route::get('/brosur-unsia', [PageController::class, 'brosur'])->name('brosur');
+// Kalender akademik. Berkasnya diunggah Super Admin per tahun ajar, dan hanya
+// yang ditandai tayang yang muncul di sini.
+Route::get('/kalender-akademik-unsia', [PageController::class, 'kalenderAkademik'])->name('kalender-akademik');
 Route::get('/kebijakan-privasi', [PageController::class, 'kebijakanPrivasi'])->name('kebijakan-privasi');
 
 // Minta Dihubungi. Halaman tersendiri, di samping form yang sudah ada di

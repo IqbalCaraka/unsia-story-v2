@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TahunAjar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 
@@ -75,6 +76,34 @@ class PageController extends Controller
     {
         return view('pages.brosur', [
             'adaBerkas' => is_file(public_path(config('brosur.berkas'))),
+        ]);
+    }
+
+    /**
+     * Kalender akademik, diambil dari tahun ajar yang kalendernya ditayangkan.
+     *
+     * Berkasnya diperiksa ada atau tidak di sini, bukan dipercaya dari isi
+     * kolomnya: berkas bisa terhapus saat bersih-bersih folder atau tidak ikut
+     * terbawa saat pindah hosting, sementara barisnya tetap menunjuk ke sana —
+     * dan hasilnya halaman yang kosong tanpa penjelasan.
+     *
+     * Yang terbaru ditampilkan di penampil, sisanya cukup sebagai tautan unduh.
+     * Merender beberapa PDF sekaligus membuat ponsel kelas bawah membeku, dan
+     * yang dicari orang hampir selalu kalender periode berjalan.
+     */
+    public function kalenderAkademik()
+    {
+        $kalender = TahunAjar::where('kalender_aktif', true)
+            ->whereNotNull('kalender')
+            ->orderByDesc('tahun_ajar')
+            ->orderBy('ganjil_genap')
+            ->get()
+            ->filter(fn (TahunAjar $ta) => $ta->punyaKalender())
+            ->values();
+
+        return view('pages.kalender-akademik', [
+            'terbaru' => $kalender->first(),
+            'lainnya' => $kalender->slice(1)->values(),
         ]);
     }
 
