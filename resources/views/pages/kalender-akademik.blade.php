@@ -17,10 +17,10 @@
 
         @if ($terbaru)
             @include('partials.penampil-pdf', [
-                'berkas' => asset($terbaru->kalender),
-                'judul' => 'Kalender Akademik ' . $terbaru->label,
+                'berkas' => asset($terbaru->berkas),
+                'judul' => $terbaru->judul,
                 'subjudul' => 'Jadwal perkuliahan, ujian, dan libur semester ini',
-                'namaUnduhan' => $terbaru->namaUnduhanKalender(),
+                'namaUnduhan' => $terbaru->namaUnduhan(),
             ])
 
             {{-- Periode lain yang kalendernya juga ditayangkan. Cukup sebagai
@@ -35,9 +35,9 @@
 
                     <div class="list-group">
                         @foreach ($lainnya as $ta)
-                            <a href="{{ asset($ta->kalender) }}" download="{{ $ta->namaUnduhanKalender() }}"
+                            <a href="{{ asset($ta->berkas) }}" download="{{ $ta->namaUnduhan() }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <span>Kalender Akademik {{ $ta->label }}</span>
+                                <span>{{ $ta->judul }}</span>
                                 <span class="text-muted small">
                                     <i class="fa-solid fa-download me-1"></i> Unduh PDF
                                 </span>

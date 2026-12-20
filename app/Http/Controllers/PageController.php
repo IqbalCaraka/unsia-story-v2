@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TahunAjar;
+use App\Models\KalenderAkademik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 
@@ -80,7 +80,7 @@ class PageController extends Controller
     }
 
     /**
-     * Kalender akademik, diambil dari tahun ajar yang kalendernya ditayangkan.
+     * Kalender akademik, diambil dari tabel kalender_akademik.
      *
      * Berkasnya diperiksa ada atau tidak di sini, bukan dipercaya dari isi
      * kolomnya: berkas bisa terhapus saat bersih-bersih folder atau tidak ikut
@@ -93,12 +93,9 @@ class PageController extends Controller
      */
     public function kalenderAkademik()
     {
-        $kalender = TahunAjar::where('kalender_aktif', true)
-            ->whereNotNull('kalender')
-            ->orderByDesc('tahun_ajar')
-            ->orderBy('ganjil_genap')
+        $kalender = KalenderAkademik::tayangTerbaru()
             ->get()
-            ->filter(fn (TahunAjar $ta) => $ta->punyaKalender())
+            ->filter(fn (KalenderAkademik $k) => $k->punyaBerkas())
             ->values();
 
         return view('pages.kalender-akademik', [

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DownlineController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\KirimPasswordController;
+use App\Http\Controllers\Admin\KalenderAkademikController;
 use App\Http\Controllers\Admin\LogEmailController;
 use App\Http\Controllers\Admin\SkemaDownlineController;
 use App\Http\Controllers\Admin\StatusAkunController;
@@ -287,6 +288,12 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
             ->name('skema-downline.update');
         Route::delete('skema-downline/{skemaDownline}', [SkemaDownlineController::class, 'destroy'])
             ->name('skema-downline.destroy');
+
+        // Kalender akademik. Tabel tersendiri, BUKAN kolom di tahun_ajar:
+        // satu berkas memuat ganjil dan genap sekaligus, sementara tahun_ajar
+        // justru memisahkan keduanya jadi dua baris.
+        Route::resource('kalender', KalenderAkademikController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
     });
 
     // Manajemen tahun ajar (form tambah & edit lewat modal di halaman index)

@@ -31,3 +31,5 @@ Thumbs.db
 !/public/images/avatar/.gitkeep
 /public/images/blog/*
 !/public/images/blog/.gitkeep
+/public/assets/document/kalender/*
+!/public/assets/document/kalender/.gitkeep

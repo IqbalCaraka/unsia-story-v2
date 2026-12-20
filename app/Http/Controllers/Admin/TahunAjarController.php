@@ -5,24 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\TahunAjar;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 
 class TahunAjarController extends Controller
 {
-    /**
-     * Letak berkas kalender, relatif terhadap public/.
-     *
-     * Dipindahkan langsung ke public/, bukan lewat storage disk, mengikuti cara
-     * unggahan lain di proyek ini. Alasannya praktis: hosting cPanel yang
-     * dipakai tidak selalu punya symlink storage, dan berkas yang tidak bisa
-     * dibuka pengunjung sama saja dengan tidak terunggah.
-     */
-    private const FOLDER_KALENDER = 'assets/document/kalender';
-
-    /** Batas ukuran unggahan dalam kilobyte. */
-    private const MAKS_KALENDER_KB = 8192;
     public function index()
     {
         $tahunAjarList = TahunAjar::withCount(['users', 'pengajuanCashback'])
@@ -37,11 +23,7 @@ class TahunAjarController extends Controller
     {
         $validated = $request->validate($this->rules(), $this->messages(), $this->attributes());
 
-        $tahunAjar = TahunAjar::create($this->tanpaBerkas($validated));
-
-        if ($request->hasFile('kalender')) {
-            $tahunAjar->update(['kalender' => $this->simpanKalender($request->file('kalender'), $tahunAjar)]);
-        }
+        TahunAjar::create($validated);
 
         return redirect()->route('admin.tahun-ajar.index')
             ->with('success', 'Tahun ajar berhasil ditambahkan.');
@@ -58,26 +40,7 @@ class TahunAjarController extends Controller
             $this->attributes()
         );
 
-        $isi = $this->tanpaBerkas($validated);
-
-        if ($request->hasFile('kalender')) {
-            // Berkas lamanya dibuang SESUDAH yang baru tersimpan, bukan sebelum.
-            // Kalau urutannya dibalik dan unggahan barunya gagal, kalender yang
-            // sudah tayang ikut hilang tanpa penggantinya.
-            $lama = $tahunAjar->kalender;
-            $isi['kalender'] = $this->simpanKalender($request->file('kalender'), $tahunAjar);
-
-            $this->hapusBerkas($lama);
-        } elseif ($request->boolean('hapus_kalender')) {
-            $this->hapusBerkas($tahunAjar->kalender);
-
-            $isi['kalender'] = null;
-            // Penandanya ikut dimatikan. Aktif tanpa berkas hanya menghasilkan
-            // penampil kosong di halaman publik.
-            $isi['kalender_aktif'] = false;
-        }
-
-        $tahunAjar->update($isi);
+        $tahunAjar->update($validated);
 
         return redirect()->route('admin.tahun-ajar.index')
             ->with('success', 'Tahun ajar berhasil diperbarui.');
@@ -97,63 +60,10 @@ class TahunAjarController extends Controller
                 "Tahun ajar ini punya {$jumlah} pengajuan cashback dan tidak bisa dihapus.");
         }
 
-        // Berkas kalendernya ikut dibuang. Tanpa ini folder unggahan terus
-        // bertambah oleh berkas yang tidak lagi ditunjuk baris mana pun, dan
-        // tidak ada yang tahu mana yang masih terpakai.
-        $this->hapusBerkas($tahunAjar->kalender);
-
         $tahunAjar->delete();
 
         return redirect()->route('admin.tahun-ajar.index')
             ->with('success', 'Tahun ajar berhasil dihapus.');
-    }
-
-    /**
-     * Menyimpan PDF kalender, memulangkan letaknya relatif terhadap public/.
-     *
-     * Nama berkasnya DIBUAT SENDIRI, bukan memakai nama asli unggahan. Nama dari
-     * pengguna bisa mengandung spasi, tanda baca, atau aksara yang menyulitkan di
-     * URL — dan dua unggahan bernama sama akan saling menimpa. Penanda waktu di
-     * belakangnya memastikan tiap unggahan punya namanya sendiri.
-     */
-    private function simpanKalender(UploadedFile $berkas, TahunAjar $tahunAjar): string
-    {
-        $tujuan = public_path(self::FOLDER_KALENDER);
-
-        if (! File::isDirectory($tujuan)) {
-            File::makeDirectory($tujuan, 0755, true);
-        }
-
-        $nama = 'kalender-'
-            . str_replace('/', '-', $tahunAjar->tahun_ajar)
-            . '-' . $tahunAjar->ganjil_genap
-            . '-' . now()->format('YmdHis')
-            . '.pdf';
-
-        $berkas->move($tujuan, $nama);
-
-        return self::FOLDER_KALENDER . '/' . $nama;
-    }
-
-    private function hapusBerkas(?string $jalur): void
-    {
-        if ($jalur && File::exists(public_path($jalur))) {
-            File::delete(public_path($jalur));
-        }
-    }
-
-    /**
-     * Isian tanpa kolom berkas.
-     *
-     * Kolom `kalender` TIDAK boleh ikut terisi dari hasil validasi: nilainya
-     * adalah objek berkas unggahan, dan menyimpannya apa adanya akan mengisi
-     * kolom itu dengan nama kelas, bukan letak berkasnya.
-     */
-    private function tanpaBerkas(array $validated): array
-    {
-        unset($validated['kalender']);
-
-        return $validated;
     }
 
     protected function rules(?TahunAjar $tahunAjar = null): array
@@ -169,13 +79,6 @@ class TahunAjarController extends Controller
             'ganjil_genap' => ['required', Rule::in(['ganjil', 'genap'])],
             // 0 berarti periode ini tidak membuka cashback.
             'nominal_cashback' => ['required', 'numeric', 'min:0', 'max:99999999'],
-
-            // mimes DAN mimetypes dua-duanya. Yang pertama memeriksa ekstensi,
-            // yang kedua isi berkasnya — dan berkas apa pun bisa dinamai .pdf.
-            'kalender' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.self::MAKS_KALENDER_KB],
-
-            'kalender_aktif' => ['nullable', 'boolean'],
-            'hapus_kalender' => ['nullable', 'boolean'],
         ];
     }
 
@@ -184,9 +87,6 @@ class TahunAjarController extends Controller
         return [
             'tahun_ajar.regex' => 'Format tahun ajar harus seperti 2025/2026.',
             'tahun_ajar.unique' => 'Kombinasi tahun ajar dan semester ini sudah ada.',
-            'kalender.mimes' => 'Kalender akademik harus berupa berkas PDF.',
-            'kalender.mimetypes' => 'Berkasnya bukan PDF yang sah.',
-            'kalender.max' => 'Ukuran kalender maksimal '.(self::MAKS_KALENDER_KB / 1024).' MB.',
         ];
     }
 
@@ -195,7 +95,6 @@ class TahunAjarController extends Controller
         return [
             'tahun_ajar' => 'tahun ajar',
             'ganjil_genap' => 'semester',
-            'kalender' => 'kalender akademik',
         ];
     }
 }

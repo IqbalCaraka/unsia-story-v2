@@ -468,6 +468,16 @@
                             <i class="fas fa-envelope-open-text"></i> Log Email
                         </a>
                     </li>
+                    {{-- Terpisah dari Tahun Ajar dengan sengaja: Tahun Ajar dipecah
+                         per semester, sedangkan satu kalender memuat ganjil dan genap
+                         sekaligus. Menyatukannya memaksa berkas yang sama diunggah
+                         dua kali. --}}
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.kalender.*') ? 'active' : '' }}"
+                           href="{{ route('admin.kalender.index') }}">
+                            <i class="fas fa-calendar-days"></i> Kalender Akademik
+                        </a>
+                    </li>
                 @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.tahun-ajar.*') ? 'active' : '' }}"
