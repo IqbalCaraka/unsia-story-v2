@@ -67,6 +67,22 @@
       }
     },
     showSlideSubMenu = function(e) {
+      /* TAMBALAN LOKAL - jangan dibuang saat memperbarui pustaka ini.
+       *
+       * Tanpa preventDefault, menyentuh induk menu di ponsel menambahkan kelas
+       * "active" LALU tetap mengikuti href-nya. Navigasinya menang, dan
+       * submenunya tidak pernah sempat terlihat - sehingga seluruh isi submenu
+       * tidak bisa dijangkau sama sekali dari ponsel.
+       *
+       * Perhatikan showAccordionSubMenu di bawah: ia memanggil preventDefault.
+       * Ketiadaannya di sini adalah cacat pustakanya, bukan pilihan - dan mode
+       * yang dipakai situs ini justru "slide".
+       *
+       * Induk menu tetap punya href supaya di layar lebar ia tetap bisa
+       * diklik menuju halamannya, dan supaya mesin pencari tetap menemukannya.
+       */
+      e.preventDefault();
+
       $("." + smMenu.settings.wrapperClass).scrollTop(0);
       $(this).parent().addClass("active").siblings().removeClass("active");
     },
