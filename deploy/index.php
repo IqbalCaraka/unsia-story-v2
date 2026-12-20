@@ -39,4 +39,26 @@ require $app_root . '/vendor/autoload.php';
 /** @var Application $app */
 $app = require_once $app_root . '/bootstrap/app.php';
 
+/*
+ * AKAR PUBLIK DIARAHKAN KE FOLDER INI, yaitu public_html.
+ *
+ * Tanpa baris ini public_path() memulangkan $app_root . '/public' — folder
+ * sumber yang isinya DISALIN ke public_html oleh .cpanel.yml, dan sama sekali
+ * tidak dilayani web server. Akibatnya setiap unggahan saat aplikasi berjalan
+ * tersimpan di tempat yang tidak bisa dibuka siapa pun: foto profil, gambar
+ * blog, dan kalender akademik semuanya mendarat di sana.
+ *
+ * Yang membuatnya sulit disadari: unggahannya BERHASIL. Berkasnya benar-benar
+ * tersimpan, jalurnya tercatat rapi di basis data, dan tidak ada galat apa pun
+ * — hanya URL-nya yang selamanya memulangkan 404.
+ *
+ * __DIR__, bukan jalur yang ditulis tangan: berkas ini memang disalin menjadi
+ * public_html/index.php, jadi letaknya sendiri sudah merupakan jawabannya.
+ * Kalau suatu saat tata letaknya berubah, ia ikut benar dengan sendirinya.
+ *
+ * Hanya berlaku di server. Pengembangan lokal memakai public/index.php bawaan
+ * Laravel, yang public_path()-nya memang sudah benar.
+ */
+$app->usePublicPath(__DIR__);
+
 $app->handleRequest(Request::capture());
