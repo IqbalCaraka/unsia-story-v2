@@ -202,9 +202,13 @@
                 <p style="color: rgba(255,255,255,0.65); font-size: 16px; line-height: 1.7;">Dapatkan informasi lengkap mengenai program studi, biaya kuliah, fasilitas, dan keunggulan UNSIA dalam satu file brosur.</p>
             </div>
             <div class="col-lg-4 col-md-5 col-12 text-center text-md-end" style="margin-top: 20px;">
-                <a href="{{ asset('assets/document/BROSUR UNSIA TERBARU 2026.pdf') }}" download style="display: inline-flex; align-items: center; gap: 12px; background: #f0c040; color: #0d1b2a; padding: 16px 32px; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 16px;">
+                {{-- Menuju halaman baca, bukan mengunduh langsung. Pengunjung yang
+                     cuma ingin melihat isinya tidak perlu mengunduh 1,4 MB lebih dulu
+                     lalu membukanya di aplikasi lain — tombol unduhnya tetap ada di
+                     halaman itu bagi yang memang mau menyimpannya. --}}
+                <a href="{{ route('brosur') }}" style="display: inline-flex; align-items: center; gap: 12px; background: #f0c040; color: #0d1b2a; padding: 16px 32px; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 16px;">
                     <i class="fa-solid fa-file-pdf" style="font-size: 22px;"></i>
-                    Download Brosur
+                    Lihat Brosur
                 </a>
             </div>
         </div>

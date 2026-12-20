@@ -58,6 +58,27 @@ class PageController extends Controller
     }
 
     /**
+     * Halaman baca brosur.
+     *
+     * Dulu tombol brosur mengunduh berkasnya langsung. Pengunjung yang sekadar
+     * ingin melihat isinya terpaksa mengunduh 1,4 MB lebih dulu, lalu membukanya
+     * di aplikasi lain — dan di ponsel itu berarti meninggalkan situs ini sama
+     * sekali. Halaman ini membiarkan brosurnya dibaca di tempat, dengan tombol
+     * unduh tetap tersedia bagi yang memang mau menyimpannya.
+     *
+     * Keberadaan berkasnya diperiksa di sini, bukan dibiarkan ketahuan sendiri
+     * di peramban: brosur yang namanya berubah akan menghasilkan penampil kosong
+     * tanpa penjelasan apa pun, dan tidak ada yang melaporkan halaman yang
+     * "cuma tidak memuat".
+     */
+    public function brosur()
+    {
+        return view('pages.brosur', [
+            'adaBerkas' => is_file(public_path(config('brosur.berkas'))),
+        ]);
+    }
+
+    /**
      * Kebijakan privasi.
      *
      * Tanggal berlakunya dikirim dari sini, bukan ditulis di dalam Blade,

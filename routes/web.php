@@ -44,6 +44,10 @@ Route::get('/tentang-kode-referral', [PageController::class, 'referral'])->name(
 Route::get('/kode-referral-unsia-tubel', [PageController::class, 'referralTubel'])->name('referral.tubel');
 Route::get('/bantuan-pendidikan', [PageController::class, 'bantuanPendidikan'])->name('bantuan-pendidikan');
 Route::get('/faq', [PageController::class, 'faq'])->name('faq');
+// Halaman baca brosur. Tombol brosur mengarah ke sini, bukan langsung mengunduh
+// berkasnya — pengunjung yang cuma ingin melihat isinya tidak perlu mengunduh
+// 1,4 MB lebih dulu lalu membukanya di aplikasi lain.
+Route::get('/brosur-unsia', [PageController::class, 'brosur'])->name('brosur');
 Route::get('/kebijakan-privasi', [PageController::class, 'kebijakanPrivasi'])->name('kebijakan-privasi');
 
 // Minta Dihubungi. Halaman tersendiri, di samping form yang sudah ada di

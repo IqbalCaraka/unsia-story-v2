@@ -162,7 +162,12 @@
 <script src="{{ asset('assets/js/wow.min.js') }}"></script>
 <script src="{{ asset('assets/js/scripts.js') }}"></script>
 
-{{-- WhatsApp & Brosur Click Tracking for Google Ads Conversion --}}
+{{-- Pencatatan klik WhatsApp untuk konversi Google Ads.
+
+     Judulnya dulu menyebut brosur juga, padahal kodenya hanya memeriksa wa.me —
+     unduhan brosur tidak pernah tercatat sekali pun. Sekarang tombol brosur
+     menuju halaman tersendiri, jadi minatnya terbaca dari kunjungan halaman itu
+     dan tidak perlu dicatat dari sini. --}}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   document.addEventListener('click', function(e) {
@@ -178,4 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <a href="https://wa.me/{{ config('kontak.cs.wa') }}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20kuliah%20di%20UNSIA" target="_blank" style="position:fixed;top:50%;right:25px;transform:translateY(-50%);background:#25D366;color:#fff;width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;text-decoration:none;box-shadow:0 4px 15px rgba(37,211,102,0.4);z-index:9999;"><i class="fa-brands fa-whatsapp" style="font-size:30px;"></i></a>
 
-<a href="{{ asset('assets/document/BROSUR UNSIA TERBARU 2026.pdf') }}" download style="position:fixed;top:calc(50% + 75px);right:25px;transform:translateY(-50%);background:#e53935;color:#fff;width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;text-decoration:none;box-shadow:0 4px 15px rgba(229,57,53,0.4);z-index:9999;" title="Download Brosur"><i class="fa-solid fa-file-pdf" style="font-size:26px;"></i></a>
+{{-- Menuju halaman baca brosur, bukan mengunduh langsung. Di ponsel, unduhan
+     langsung berarti pengunjung meninggalkan situs ini untuk membuka berkasnya
+     di aplikasi lain — dan sebagian besar tidak kembali. --}}
+<a href="{{ route('brosur') }}" style="position:fixed;top:calc(50% + 75px);right:25px;transform:translateY(-50%);background:#e53935;color:#fff;width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;text-decoration:none;box-shadow:0 4px 15px rgba(229,57,53,0.4);z-index:9999;" title="Lihat Brosur UNSIA"><i class="fa-solid fa-file-pdf" style="font-size:26px;"></i></a>

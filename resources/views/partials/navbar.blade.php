@@ -215,7 +215,7 @@
                 <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
                     <div class="single-top-contact">
                         <i class="fa-solid fa-file-pdf"></i>
-                        <h4><a href="{{ asset('assets/document/BROSUR UNSIA TERBARU 2026.pdf') }}" download>Download Brosur</a></h4>
+                        <h4><a href="{{ route('brosur') }}">Lihat Brosur</a></h4>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
@@ -254,6 +254,7 @@
                                     <li><a href="{{ route('about') }}">Tentang Kami</a></li>
                                     <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
                                     <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
+                                    <li><a href="{{ route('brosur') }}">{{ config('brosur.judul') }}</a></li>
                                 </ul>
                             </li>
                             <li class="menu-item-has-children"><a href="#">Program Studi</a>
@@ -311,6 +312,7 @@
                             <li><a href="{{ route('about') }}">Tentang Kami</a></li>
                             <li><a href="{{ route('referral') }}">Tentang Kode Referral</a></li>
                             <li><a href="{{ route('referral.tubel') }}">Tentang Kode Referral ASN/TNI/Polri</a></li>
+                            <li><a href="{{ route('brosur') }}">{{ config('brosur.judul') }}</a></li>
                         </ul>
                     </li>
                     <li><a href="#">Program Studi</a>
