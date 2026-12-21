@@ -1,42 +1,55 @@
 /* =====================================================================
    Migrasi produksi 21 Desember 2026 (bagian keempat)
 
-   Notifikasi permintaan callback lewat Telegram.
+   Notifikasi permintaan callback lewat GRUP Telegram.
 
    Yang dikerjakan berkas ini:
-     1. Tabel baru `telegram_penerima`
-     2. Tabel baru `telegram_pesan_callback`
-     3. Pencatatan migrasinya di tabel `migrations`
+     1. Membuang tabel Telegram versi lama, kalau ada
+     2. Tabel baru `telegram_grup`
+     3. Tabel baru `telegram_pesan_callback`
+     4. Pencatatan migrasinya di tabel `migrations`
 
-   TIDAK ADA DATA LAMA YANG DISENTUH. Kedua tabelnya baru dan kosong.
-   Selama TELEGRAM_BOT_TOKEN belum diisi di .env, seluruh fiturnya diam:
-   tidak ada permintaan keluar, dan formulir callback berjalan persis seperti
-   sebelumnya.
+   BERKAS INI MENGGANTIKAN SEMUA VERSI SEBELUMNYA, termasuk berkas perbaikan
+   yang terpisah. Jalankan yang ini saja; tidak perlu menjalankan yang lain
+   lebih dulu, dan tidak masalah kalau yang lain sudah pernah dijalankan.
 
-   KENAPA ADA TABEL PENERIMA
-   Bot Telegram TIDAK BISA mengirim pesan ke nomor telepon. Pengirimannya
-   selalu ke "chat id", dan chat id baru ada sesudah orangnya membuka botnya
-   sendiri lalu menekan Start. Itu aturan Telegram: tanpanya, siapa pun yang
-   tahu nomor seseorang bisa mengirimi dia pesan dari bot mana pun.
+   TIDAK ADA TABEL LAIN YANG DISENTUH. `callback_requests` beserta seluruh
+   isinya aman.
 
-   Tabel ini menyimpan DAFTAR PUTIH-nya. Super Admin mendaftarkan nomor HP
-   penerimanya lebih dulu (kolom `nomor`), lalu orangnya menekan tombol
-   "Bagikan nomor saya" di bot untuk mengisi `chat_id`-nya. Selama `chat_id`
-   masih NULL, baris itu belum bisa dikirimi apa pun - statusnya "menunggu
-   konfirmasi".
+   HATI-HATI KALAU MENJALANKANNYA ULANG
+   Kedua tabelnya dibuang lebih dulu, jadi menjalankan ulang berkas ini
+   MENGHAPUS persetujuan grup yang sudah diberikan. Tidak ada data pengunjung
+   yang hilang - grup tinggal ditambahkan dan disetujui lagi - tetapi jangan
+   dijalankan ulang tanpa alasan.
 
-   Nomornya dibuktikan Telegram, bukan diketik orangnya: tombol itu mengirimkan
-   nomor yang terpasang pada akun Telegram-nya. Aplikasi juga memeriksa bahwa
-   nomor yang dikirim memang milik pengirimnya, sebab Telegram mengizinkan
-   siapa pun meneruskan kartu kontak orang lain lewat jalur yang sama persis.
+   KENAPA GRUP, BUKAN DAFTAR NOMOR PER ORANG
+   Timnya bekerja dari satu grup, dan notifikasi yang masuk ke grup terlihat
+   semua orang sekaligus - termasuk siapa yang sudah menekan "Sudah dihubungi".
+
+   Konsekuensinya disadari: hak aksesnya jadi setara keanggotaan grup, bukan
+   per orang. Siapa pun di dalam grup bisa membaca nama dan nomor telepon
+   seluruh prospek lewat perintah /belum. Jaga daftar anggota grupnya seperti
+   menjaga akses panel.
+
+   Konfirmasi lewat nomor HP tidak mungkin di grup: tombol "Bagikan nomor"
+   hanya berlaku di chat pribadi. Karena itu persetujuannya ada di panel,
+   tempat yang memang hanya bisa dibuka Super Admin.
+
+   KENAPA GRUP BARU TIDAK LANGSUNG AKTIF
+   Kolom `aktif` bernilai 0 untuk grup yang baru menambahkan bot. Botnya
+   publik dan username-nya mudah ditebak, jadi siapa pun bisa menambahkannya
+   ke grupnya sendiri. Kalau yang baru menambahkan langsung aktif, satu orang
+   asing cukup menambahkan botnya lalu mengetik /belum untuk membaca nama dan
+   nomor telepon seluruh prospek.
+
+   Hanya SATU grup yang boleh aktif. Grup kedua yang menambahkan bot ditolak
+   dan botnya keluar sendiri.
 
    KENAPA ADA TABEL SALINAN PESAN
-   Satu permintaan callback dikirim ke semua penerima aktif, jadi pesan yang
-   sama ada di beberapa ponsel. Saat salah satu menekan "Sudah dihubungi",
-   Telegram hanya memberi tahu salinan MANA yang ditekan - salinan di ponsel
-   lain tetap memperlihatkan tombol yang seakan masih perlu ditekan, dan dua
-   orang lalu menghubungi orang yang sama. Dengan nomor pesannya tersimpan,
-   satu penekanan memperbarui seluruh salinannya sekaligus.
+   `message_id`-lah yang memungkinkan kartu permintaan DISUNTING saat tombolnya
+   ditekan. Tanpa itu, kartu yang sudah ditandai tetap memperlihatkan tombol
+   "Sudah dihubungi" yang seakan masih perlu ditekan, dan orang kedua di grup
+   menghubungi orang yang sama.
 
    URUTAN
    Bergantung pada tabel `callback_requests` yang sudah ada sejak lama.
@@ -51,30 +64,34 @@
    BERKAS INI TAHAN TEMPEL
    Komentarnya memakai bentuk blok dan setiap perintahnya muat dalam satu
    baris, jadi tetap berjalan benar walau ganti barisnya hilang saat disalin.
-
-   Aman dijalankan ulang: kedua tabelnya memakai CREATE TABLE IF NOT EXISTS,
-   dan pencatatan migrasinya diperiksa dulu sebelum disisipkan.
    ===================================================================== */
 
-/* 1. Daftar putih nomor penerima.
-      `nomor` yang jadi identitasnya, disimpan dalam bentuk baku (6281...) sama
-      seperti callback_requests.kontak_normal - supaya "0813-3333-1686" yang
-      diketik Super Admin cocok dengan "6281333331686" yang dikirim Telegram.
-      `chat_id` NULL sampai orangnya mengonfirmasi. Kolom unik di MySQL
-      mengizinkan banyak NULL, jadi beberapa baris boleh sama-sama menunggu.
-      Keduanya bertipe teks, bukan bilangan: chat id grup berbentuk -100 diikuti
-      belasan digit, dan sebagai teks ia tidak mungkin terpotong diam-diam. */
-CREATE TABLE IF NOT EXISTS `telegram_penerima` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `nomor` varchar(20) NOT NULL, `nama` varchar(100) DEFAULT NULL, `username` varchar(100) DEFAULT NULL, `chat_id` varchar(32) DEFAULT NULL, `aktif` tinyint(1) NOT NULL DEFAULT 1, `terakhir_kirim_pada` timestamp NULL DEFAULT NULL, `galat_terakhir` text DEFAULT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_penerima_nomor_unique` (`nomor`), UNIQUE KEY `telegram_penerima_chat_id_unique` (`chat_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/* 1. Buang bentuk lama. Tabel salinan pesan lebih dulu, sebab ia memegang
+      kunci asing dan harus lepas sebelum yang lain dibuang.
+      `telegram_penerima` adalah nama tabel pada versi terdahulu, saat
+      penerimanya masih orang per orang. */
+DROP TABLE IF EXISTS `telegram_pesan_callback`;
+DROP TABLE IF EXISTS `telegram_penerima`;
+DROP TABLE IF EXISTS `telegram_grup`;
 
-/* 2. Catatan salinan pesan yang sudah terkirim, supaya satu penekanan tombol
-      bisa memperbarui pesan di seluruh ponsel penerima.
-      ON DELETE CASCADE: baris yang menunjuk permintaan yang sudah dihapus hanya
-      akan membuat penyuntingan gagal berulang kali tanpa ada yang bisa
+/* 2. Grup penerima.
+      chat_id grup selalu negatif dan panjang (-100 diikuti belasan digit).
+      Disimpan sebagai teks, bukan bilangan: sebagai teks ia tidak mungkin
+      terpotong diam-diam, dan perbandingannya tetap persis sebab nilainya
+      tidak pernah dihitung.
+      aktif DEFAULT 0 - grup baru selalu menunggu persetujuan. */
+CREATE TABLE `telegram_grup` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `chat_id` varchar(32) NOT NULL, `judul` varchar(150) DEFAULT NULL, `aktif` tinyint(1) NOT NULL DEFAULT 0, `terakhir_kirim_pada` timestamp NULL DEFAULT NULL, `galat_terakhir` text DEFAULT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_grup_chat_id_unique` (`chat_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+/* 3. Catatan salinan pesan terkirim.
+      ON DELETE CASCADE: baris yang menunjuk permintaan yang sudah dihapus
+      hanya akan membuat penyuntingan gagal berulang kali tanpa ada yang bisa
       memperbaikinya. */
-CREATE TABLE IF NOT EXISTS `telegram_pesan_callback` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `callback_request_id` bigint(20) UNSIGNED NOT NULL, `chat_id` varchar(32) NOT NULL, `message_id` bigint(20) UNSIGNED NOT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_pesan_unik` (`callback_request_id`,`chat_id`), CONSTRAINT `telegram_pesan_callback_callback_request_id_foreign` FOREIGN KEY (`callback_request_id`) REFERENCES `callback_requests` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `telegram_pesan_callback` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `callback_request_id` bigint(20) UNSIGNED NOT NULL, `chat_id` varchar(32) NOT NULL, `message_id` bigint(20) UNSIGNED NOT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_pesan_unik` (`callback_request_id`,`chat_id`), CONSTRAINT `telegram_pesan_callback_callback_request_id_foreign` FOREIGN KEY (`callback_request_id`) REFERENCES `callback_requests` (`id`) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* 3. Catat migrasinya supaya Laravel tidak mencoba membuat tabel yang sudah
-      ada kalau suatu saat `php artisan migrate` dijalankan. */
+/* 4. Catat migrasinya supaya Laravel tidak mencoba membuat tabel yang sudah
+      ada kalau suatu saat `php artisan migrate` dijalankan. Biasanya sudah
+      tercatat dari menjalankan versi terdahulu, dan itu tidak apa-apa: nama
+      migrasinya sama. */
 SET @batch := (SELECT COALESCE(MAX(`batch`), 0) + 1 FROM `migrations`);
 INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELECT '2026_12_21_000004_create_telegram_tables' AS m) AS baru WHERE NOT EXISTS (SELECT 1 FROM `migrations` AS m2 WHERE m2.`migration` = baru.m);
 
@@ -83,35 +100,27 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELE
    hasil perintah terakhir.
    =====================================================================
 
-   Harus memunculkan dua baris:
+   Harus memunculkan DUA baris: telegram_grup dan telegram_pesan_callback.
+   Kalau masih ada telegram_penerima, berkas ini belum berjalan utuh:
 
      SHOW TABLES LIKE 'telegram%';
+
+   Harus memunculkan kolom `chat_id`, `judul`, dan `aktif`:
+
+     SHOW COLUMNS FROM `telegram_grup`;
 
    Harus menunjukkan 1:
 
      SELECT COUNT(*) AS migrasi_tercatat FROM `migrations` WHERE `migration` = '2026_12_21_000004_create_telegram_tables';
 
-   Harus menunjukkan 0 - belum ada nomor yang didaftarkan:
-
-     SELECT COUNT(*) AS penerima FROM `telegram_penerima`;
-
-   Harus memunculkan kolom `nomor` dan `chat_id`, dengan chat_id bernilai YES
-   pada kolom Null. Kalau chat_id tertulis NO, berkas ini pernah dijalankan
-   dalam versi lamanya; hapus kedua tabelnya lalu jalankan ulang - keduanya
-   masih kosong, jadi tidak ada yang hilang:
-
-     SHOW COLUMNS FROM `telegram_penerima`;
-
-   Harus memunculkan satu baris dengan CONSTRAINT ... FOREIGN KEY di dalamnya.
-   Kalau kunci asingnya tidak ada, salinan pesan tidak akan ikut terhapus saat
-   permintaannya dihapus:
+   Harus memunculkan satu baris dengan CONSTRAINT ... FOREIGN KEY di dalamnya:
 
      SHOW CREATE TABLE `telegram_pesan_callback`;
 
    =====================================================================
    SETELAH SQL INI BERHASIL
 
-   1. Buat botnya di Telegram:
+   1. Buat botnya di Telegram, kalau belum:
 
         a. Buka @BotFather
         b. Kirim /newbot
@@ -120,8 +129,7 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELE
            123456789:AAG9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
       TOKEN ITU SETARA PASSWORD BOT. Siapa pun yang memegangnya bisa membaca
-      dan mengirim pesan atas nama bot itu. Jangan dikirim lewat chat yang
-      sama dengan tempat bot ini nanti bekerja.
+      dan mengirim pesan atas nama bot itu.
 
    2. cPanel > File Manager, buka berkas `.env` di akar aplikasi, tambahkan
       satu baris:
@@ -137,28 +145,32 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELE
         bootstrap/cache/config.php       (WAJIB - ada berkas config baru)
         storage/framework/views/*.php    (semua berkas di dalamnya)
 
-   5. Masuk sebagai Super Admin, buka menu baru "Notifikasi Telegram".
+   5. Masuk sebagai Super Admin, buka menu "Notifikasi Telegram". Baris
+      pertama kartu Kesiapan harus hijau dan menyebut nama botnya. Kalau
+      tidak, beresi itu dulu - keterangannya ada di halaman itu sendiri.
 
-   6. Tekan "Pasang webhook" SEKALI. Tanpa langkah ini notifikasinya tetap
-      terkirim, tetapi tombol dan perintah /belum tidak akan menjawab apa pun.
+   6. Tekan "Pasang webhook" SEKALI.
 
-   7. Daftarkan nomor penerimanya di formulir "Nomor yang berhak" - nama dan
-      nomor HP. Statusnya akan tertulis "Menunggu konfirmasi".
+      LANGKAH INI HARUS SEBELUM LANGKAH 7. Tanpa webhook, bot tidak akan tahu
+      kalau dimasukkan ke grup, dan grupnya tidak akan pernah muncul di panel.
 
-   8. Minta orangnya membuka botnya, menekan Start, lalu menekan tombol
-      "Bagikan nomor saya" yang muncul. Panel menyediakan teks undangan siap
-      salin untuk dikirim lewat WhatsApp.
+   7. Tambahkan botnya ke grup tim:
 
-      Nomor yang tidak ada di daftar putih ditolak botnya, begitu juga kartu
-      kontak orang lain yang diteruskan dari buku alamat.
+        Buka grupnya > ketuk nama grup > Add Members > cari username botnya
 
-   9. Statusnya berubah jadi "Aktif". Tekan "Kirim pesan uji" untuk
-      membuktikan jalurnya hidup.
+      BOT TIDAK BISA MASUK LEWAT LINK UNDANGAN. Link t.me/+... hanya berlaku
+      untuk orang.
+
+   8. Bot mengirim pesan bahwa grup itu menunggu persetujuan, dan grupnya
+      muncul di panel.
+
+   9. Tekan "Setujui" di panel, lalu "Kirim pesan uji" untuk membuktikan
+      jalurnya hidup.
 
    KALAU SUATU SAAT APP_URL ATAU APP_KEY BERGANTI
    Rahasia webhook diturunkan dari APP_KEY, dan alamat webhook dari APP_URL.
    Kalau salah satunya berganti, tekan "Pasang webhook" sekali lagi - kalau
    tidak, Telegram akan terus mengirim ke alamat lama atau dengan rahasia yang
    sudah tidak cocok, dan tombolnya berhenti menjawab tanpa pesan galat apa pun
-   di layar. Daftar penerimanya tidak terpengaruh.
+   di layar. Persetujuan grupnya tidak terpengaruh.
    ===================================================================== */

@@ -89,55 +89,16 @@ class Telegram
     }
 
     /**
-     * Mengirim pesan dengan tombol "Bagikan nomor" di bawah kolom ketik.
+     * Keluar dari sebuah grup.
      *
-     * request_contact adalah satu-satunya cara bot mengetahui nomor seseorang
-     * dengan pasti. Nomornya datang dari Telegram, bukan diketik orangnya, jadi
-     * ia tidak bisa mengaku-aku sebagai nomor lain.
-     *
-     * Papan tutsnya menggantikan papan tuts biasa sampai ditekan atau dihapus.
-     * one_time_keyboard menyembunyikannya sesudah sekali tekan — tanpa itu,
-     * tombol bagikan nomor menetap di layar penerima selamanya, padahal
-     * gunanya cuma sekali.
+     * Dipakai saat bot ditambahkan ke grup yang tidak berhak. Membalas
+     * penolakan lalu tetap tinggal di sana membuat botnya menumpuk di
+     * grup-grup asing, dan tiap grup yang ditinggali adalah satu tempat lagi
+     * yang perlu diingat saat menelusuri ke mana notifikasi bisa bocor.
      */
-    public function kirimMintaKontak(string $chatId, string $teks): ?int
+    public function keluarDariChat(string $chatId): bool
     {
-        $hasil = $this->panggil('sendMessage', [
-            'chat_id' => $chatId,
-            'text' => $teks,
-            'parse_mode' => 'HTML',
-            'reply_markup' => [
-                'keyboard' => [[['text' => '📱 Bagikan nomor saya', 'request_contact' => true]]],
-                'resize_keyboard' => true,
-                'one_time_keyboard' => true,
-            ],
-        ]);
-
-        return isset($hasil['result']['message_id'])
-            ? (int) $hasil['result']['message_id']
-            : null;
-    }
-
-    /**
-     * Mengirim pesan sekaligus menghapus papan tuts "Bagikan nomor".
-     *
-     * Dipakai sesudah konfirmasi berhasil atau ditolak. Tombol yang tidak lagi
-     * berguna tetapi masih menutupi papan tuts biasa hanya membuat penerima
-     * mengira ia masih harus menekan sesuatu.
-     */
-    public function kirimTanpaPapanTuts(string $chatId, string $teks): ?int
-    {
-        $hasil = $this->panggil('sendMessage', [
-            'chat_id' => $chatId,
-            'text' => $teks,
-            'parse_mode' => 'HTML',
-            'link_preview_options' => ['is_disabled' => true],
-            'reply_markup' => ['remove_keyboard' => true],
-        ]);
-
-        return isset($hasil['result']['message_id'])
-            ? (int) $hasil['result']['message_id']
-            : null;
+        return isset($this->panggil('leaveChat', ['chat_id' => $chatId])['ok']);
     }
 
     /**
@@ -197,10 +158,19 @@ class Telegram
         return $this->panggil('setWebhook', [
             'url' => $url,
             'secret_token' => $this->rahasiaWebhook(),
-            // Hanya dua jenis pembaruan yang dipakai. Membatasinya di sini
-            // menghemat permintaan masuk yang pasti diabaikan — dan mengurangi
-            // permukaan yang perlu dipikirkan di sisi penerima.
-            'allowed_updates' => ['message', 'callback_query'],
+            /*
+             | Tiga jenis pembaruan yang dipakai.
+             |
+             | my_chat_member memberi tahu saat bot ditambahkan ke atau
+             | dikeluarkan dari sebuah grup — dan Telegram hanya mengirimkannya
+             | tentang bot ini sendiri, tidak tentang anggota lain. Tanpanya,
+             | grup baru hanya bisa tercatat kalau ada yang ingat mengetik
+             | perintah di sana, dan yang lupa akan menyangka botnya rusak.
+             |
+             | Membatasi sisanya menghemat permintaan masuk yang pasti
+             | diabaikan, dan mengurangi permukaan yang perlu dipikirkan.
+             */
+            'allowed_updates' => ['message', 'callback_query', 'my_chat_member'],
             // Pembaruan yang menumpuk selama webhook belum terpasang dibuang.
             // Tanpa ini, memasang webhook akan membanjiri panel dengan perintah
             // berminggu-minggu lalu, dijalankan sekaligus.

@@ -100,7 +100,7 @@
                             <i class="fas fa-circle-pause text-warning mt-1"></i>
                             <div>
                                 <strong>Pengiriman dimatikan</strong> lewat
-                                <code>TELEGRAM_AKTIF=false</code>. Daftar penerima tetap tersimpan.
+                                <code>TELEGRAM_AKTIF=false</code>. Grup penerimanya tetap tersimpan.
                             </div>
                         @endif
                     </li>
@@ -123,14 +123,10 @@
                             <i class="fas fa-circle-xmark text-danger mt-1"></i>
                             <div>
                                 <strong>Webhook belum terpasang.</strong>
-                                Notifikasi tetap terkirim, tetapi tombol dan perintah
-                                <code>/belum</code> belum akan menjawab.
+                                Tanpa ini bot tidak akan tahu kalau dimasukkan ke grup,
+                                dan tombolnya tidak akan menjawab.
                             </div>
                         @else
-                            {{-- Tanpa token, "notifikasi tetap terkirim" tidak benar:
-                                 tidak ada yang terkirim sama sekali. Kalimat yang
-                                 menenangkan di tengah keadaan yang belum jalan membuat
-                                 orang berhenti mencari sebabnya. --}}
                             <i class="fas fa-circle-minus text-muted mt-1"></i>
                             <div class="text-muted">
                                 <strong>Webhook belum terpasang.</strong>
@@ -139,36 +135,24 @@
                         @endif
                     </li>
 
-                    @php
-                        // Yang dihitung hanya yang BISA dikirimi: aktif dan sudah
-                        // punya chat id. Nomor yang baru didaftarkan belum bisa
-                        // dikirimi apa pun, dan menghitungnya sebagai penerima
-                        // membuat halaman ini melaporkan kesiapan yang tidak ada.
-                        $siapKirim = $penerima->where('aktif', true)->filter->terkonfirmasi();
-                        $menunggu = $penerima->filter(fn ($p) => ! $p->terkonfirmasi());
-                    @endphp
-
                     <li class="d-flex gap-2">
-                        @if ($siapKirim->count() > 0)
+                        @if ($grupAktif)
                             <i class="fas fa-circle-check text-success mt-1"></i>
                             <div>
-                                <strong>{{ $siapKirim->count() }} penerima siap dikirimi.</strong>
-                                @if ($menunggu->count() > 0)
-                                    {{ $menunggu->count() }} lagi menunggu konfirmasi dari orangnya.
-                                @endif
+                                <strong>Grup penerima aktif:</strong> {{ $grupAktif->label() }}
                             </div>
-                        @elseif ($menunggu->count() > 0)
+                        @elseif (count($menunggu) > 0)
                             <i class="fas fa-triangle-exclamation text-warning mt-1"></i>
                             <div>
-                                <strong>{{ $menunggu->count() }} nomor menunggu konfirmasi.</strong>
-                                Belum ada yang bisa dikirimi &mdash; orangnya harus menekan
-                                &ldquo;Bagikan nomor saya&rdquo; di bot lebih dulu.
+                                <strong>{{ count($menunggu) }} grup menunggu persetujuan Anda</strong>
+                                di bawah. Belum ada notifikasi yang bisa dikirim sebelum
+                                salah satunya disetujui.
                             </div>
                         @else
                             <i class="fas fa-circle-xmark text-danger mt-1"></i>
                             <div>
-                                <strong>Belum ada nomor yang didaftarkan.</strong>
-                                Isi formulir di bawah.
+                                <strong>Belum ada grup penerima.</strong>
+                                Ikuti langkah di sebelah kanan.
                             </div>
                         @endif
                     </li>
@@ -199,7 +183,8 @@
 
                     <form action="{{ route('admin.telegram.tes') }}" method="POST">
                         @csrf
-                        <button type="submit" class="btn btn-outline-secondary btn-sm" @disabled(! $siap)>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                @disabled(! $siap || ! $grupAktif)>
                             <i class="fas fa-paper-plane me-1"></i> Kirim pesan uji
                         </button>
                     </form>
@@ -208,123 +193,46 @@
         </div>
 
         {{-- ---------------------------------------------------------------
-             Daftar penerima
+             Grup menunggu persetujuan
         ---------------------------------------------------------------- --}}
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
-                <h5 class="fw-bold mb-1">Nomor yang berhak</h5>
-                <p class="text-muted small mb-3">
-                    Hanya nomor di daftar ini yang bisa menerima notifikasi. Nomor lain
-                    ditolak botnya, sekalipun orangnya menemukan alamat botnya.
-                </p>
+        @if (count($menunggu) > 0)
+            <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #f0c040 !important;">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-1">Menunggu persetujuan</h5>
+                    <p class="text-muted small mb-3">
+                        Grup di bawah ini sudah menambahkan botnya, tetapi <strong>belum
+                        menerima apa pun</strong>. Setujui hanya grup yang Anda kenali
+                        &mdash; siapa pun bisa menambahkan bot ini ke grupnya sendiri.
+                    </p>
 
-                {{-- Formulir tambah. Nomornya belum bisa dikirimi apa pun saat
-                     didaftarkan — yang dicatat di sini hanya haknya. --}}
-                <form action="{{ route('admin.telegram.tambah') }}" method="POST"
-                      class="row g-2 align-items-start mb-4">
-                    @csrf
-                    <div class="col-sm-5">
-                        <input type="text" name="nama" value="{{ old('nama') }}"
-                               class="form-control form-control-sm @error('nama') is-invalid @enderror"
-                               placeholder="Nama" maxlength="100" required>
-                        @error('nama')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                    <div class="col-sm-4">
-                        {{-- inputmode numeric memunculkan papan tuts angka di ponsel.
-                             Huruf tetap diterima lalu dibuang saat dibakukan: menolak
-                             "+62 812-3456" karena ada tanda baca hanya membuat orang
-                             menebak-nebak bentuk yang diminta. --}}
-                        <input type="text" name="nomor" value="{{ old('nomor') }}"
-                               inputmode="numeric"
-                               class="form-control form-control-sm @error('nomor') is-invalid @enderror"
-                               placeholder="0812 3456 7890" maxlength="30" required>
-                        @error('nomor')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                    <div class="col-sm-3 d-grid">
-                        <button type="submit" class="btn btn-gold btn-sm">
-                            <i class="fas fa-plus me-1"></i> Daftarkan
-                        </button>
-                    </div>
-                </form>
-
-                @if ($penerima->isEmpty())
-                    <div class="alert alert-secondary mb-0">
-                        Belum ada nomor yang didaftarkan.
-                    </div>
-                @else
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Penerima</th>
-                                    <th>Status</th>
-                                    <th>Kirim terakhir</th>
-                                    <th class="text-end">Aksi</th>
-                                </tr>
-                            </thead>
                             <tbody>
-                                @foreach ($penerima as $p)
+                                @foreach ($menunggu as $g)
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold">{{ $p->nama ?: '(tanpa nama)' }}</div>
-                                            <div class="text-muted small">{{ $p->nomorRapi() }}</div>
-                                            @if ($p->username)
-                                                <div class="text-muted" style="font-size: 11px;">
-                                                    &commat;{{ $p->username }}
-                                                </div>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if (! $p->terkonfirmasi())
-                                                {{-- Belum ada chat id, jadi belum bisa dikirimi
-                                                     apa pun. Dibedakan dari "Nonaktif" karena
-                                                     yang perlu dikerjakan sama sekali berbeda:
-                                                     yang ini menunggu orangnya, bukan menunggu
-                                                     keputusan pengelola. --}}
-                                                <span class="badge bg-warning-subtle text-warning-emphasis">
-                                                    Menunggu konfirmasi
-                                                </span>
-                                            @elseif ($p->aktif)
-                                                <span class="badge bg-success-subtle text-success-emphasis">Aktif</span>
-                                            @else
-                                                <span class="badge bg-secondary-subtle text-secondary-emphasis">Nonaktif</span>
-                                            @endif
-                                        </td>
-                                        <td class="small">
-                                            @if ($p->terakhir_kirim_pada)
-                                                {{ $p->terakhir_kirim_pada
-                                                    ->timezone(config('waktu.zona', 'Asia/Jakarta'))
-                                                    ->locale(config('waktu.lokal', 'id'))
-                                                    ->translatedFormat('d M Y, H.i') }}
-                                                @if ($p->galat_terakhir)
-                                                    <div class="text-danger" style="font-size: 11px;">
-                                                        {{ $p->galat_terakhir }}
-                                                    </div>
-                                                @endif
-                                            @else
-                                                <span class="text-muted">&mdash;</span>
-                                            @endif
+                                            <div class="fw-semibold">{{ $g->judul ?: '(tanpa judul)' }}</div>
+                                            <div class="text-muted" style="font-size: 11px;">
+                                                ID {{ $g->chat_id }}
+                                            </div>
                                         </td>
                                         <td class="text-end text-nowrap">
-                                            <form action="{{ route('admin.telegram.aktif', $p) }}" method="POST"
-                                                  class="d-inline">
+                                            <form action="{{ route('admin.telegram.setujui', $g) }}"
+                                                  method="POST" class="d-inline"
+                                                  onsubmit="return confirm('Setujui grup ini? Semua anggotanya akan bisa membaca nama dan nomor telepon seluruh prospek.')">
                                                 @csrf
                                                 @method('PATCH')
-                                                <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                                    {{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                <button type="submit" class="btn btn-gold btn-sm">
+                                                    <i class="fas fa-check me-1"></i> Setujui
                                                 </button>
                                             </form>
-                                            <form action="{{ route('admin.telegram.hapus', $p) }}" method="POST"
-                                                  class="d-inline"
-                                                  onsubmit="return confirm('Hapus nomor ini dari daftar? Harus didaftarkan dari awal kalau suatu saat dibutuhkan lagi.')">
+                                            <form action="{{ route('admin.telegram.hapus', $g) }}"
+                                                  method="POST" class="d-inline"
+                                                  onsubmit="return confirm('Buang grup ini dari daftar?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                    Hapus
+                                                    Buang
                                                 </button>
                                             </form>
                                         </td>
@@ -333,111 +241,121 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        @endif
+
+        {{-- ---------------------------------------------------------------
+             Grup aktif
+        ---------------------------------------------------------------- --}}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">Grup penerima</h5>
+                <p class="text-muted small mb-3">
+                    Hanya satu grup yang bisa aktif. Grup lain yang menambahkan botnya
+                    akan ditolak dan botnya keluar sendiri.
+                </p>
+
+                @if (! $grupAktif)
+                    <div class="alert alert-secondary mb-0">
+                        Belum ada grup yang disetujui.
+                    </div>
+                @else
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                        <div>
+                            <div class="fw-semibold">{{ $grupAktif->judul ?: '(tanpa judul)' }}</div>
+                            <div class="text-muted" style="font-size: 11px;">
+                                ID {{ $grupAktif->chat_id }}
+                            </div>
+                            <div class="small mt-2">
+                                @if ($grupAktif->terakhir_kirim_pada)
+                                    Kirim terakhir:
+                                    {{ $grupAktif->terakhir_kirim_pada
+                                        ->timezone(config('waktu.zona', 'Asia/Jakarta'))
+                                        ->locale(config('waktu.lokal', 'id'))
+                                        ->translatedFormat('d M Y, H.i') }}
+                                    @if ($grupAktif->galat_terakhir)
+                                        <div class="text-danger" style="font-size: 11px;">
+                                            {{ $grupAktif->galat_terakhir }}
+                                        </div>
+                                    @endif
+                                @else
+                                    <span class="text-muted">Belum pernah dikirimi.</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <form action="{{ route('admin.telegram.hapus', $grupAktif) }}" method="POST"
+                              onsubmit="return confirm('Cabut grup ini? Notifikasi berhenti sampai ada grup lain yang disetujui.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                Cabut
+                            </button>
+                        </form>
+                    </div>
                 @endif
             </div>
         </div>
     </div>
 
     {{-- -------------------------------------------------------------------
-         Cara mendaftar
+         Cara memasang
     -------------------------------------------------------------------- --}}
     <div class="col-lg-5">
-        <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #f0c040 !important;">
+        <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h6 class="fw-bold mb-2">Cara menambah penerima</h6>
+                <h6 class="fw-bold mb-2">Cara memasang ke grup</h6>
 
-                {{-- Keterangan ini ada karena pertanyaan pertama yang selalu muncul
-                     adalah "masukkan nomor Telegram-nya di mana". Nomornya memang
-                     didaftarkan di sini, tetapi itu belum cukup — bot tetap butuh
-                     konfirmasi dari orangnya, dan itu aturan Telegram. --}}
+                {{-- Keterangan ini ada karena cara yang paling masuk akal — menempel
+                     link undangan grup — justru satu-satunya yang tidak bekerja, dan
+                     orang akan mencobanya lebih dulu. --}}
                 <div class="alert alert-warning small">
-                    <strong>Mendaftarkan nomor saja belum cukup.</strong>
-                    Bot Telegram tidak bisa mengirim ke nomor telepon. Orangnya harus
-                    membuka botnya sekali dan menekan <strong>Bagikan nomor saya</strong> &mdash;
-                    baru sesudah itu bot punya alamat untuk mengirim.
+                    <strong>Bot tidak bisa masuk lewat link undangan.</strong>
+                    Link <code>t.me/+...</code> hanya berlaku untuk orang. Bot harus
+                    <strong>ditambahkan</strong> dari daftar anggota grup.
                 </div>
 
                 <ol class="small ps-3 mb-3">
                     <li class="mb-2">
-                        Daftarkan nama dan nomor HP-nya di formulir sebelah kiri.
+                        Pastikan <strong>Webhook terpasang</strong> dulu (lihat kartu Kesiapan).
+                        Tanpa itu bot tidak akan tahu kalau dimasukkan ke grup.
                     </li>
                     <li class="mb-2">
-                        Minta orangnya membuka bot
+                        Buka grupnya di Telegram &rarr; ketuk nama grup &rarr;
+                        <strong>Add Members</strong>.
+                    </li>
+                    <li class="mb-2">
+                        Cari
                         @if ($namaBot)
-                            <a href="https://t.me/{{ $namaBot }}" target="_blank" rel="noopener">
-                                &commat;{{ $namaBot }}</a>
+                            <code>{{ '@'.$namaBot }}</code>
                         @else
                             <span class="text-muted">(nama bot muncul di sini setelah token terisi)</span>
                         @endif
-                        lalu menekan <strong>Start</strong>.
+                        lalu tambahkan.
                     </li>
                     <li class="mb-2">
-                        Bot memunculkan tombol <strong>📱 Bagikan nomor saya</strong>.
-                        Orangnya menekan itu.
+                        Bot mengirim pesan bahwa grup itu <strong>menunggu persetujuan</strong>,
+                        dan grupnya muncul di halaman ini.
                     </li>
                     <li>
-                        Kalau nomornya cocok, bot membalas &ldquo;Terkonfirmasi&rdquo; dan
-                        statusnya di daftar berubah dari &ldquo;Menunggu konfirmasi&rdquo;
-                        jadi &ldquo;Aktif&rdquo;.
+                        Tekan <strong>Setujui</strong> di sini. Mulai saat itu setiap
+                        permintaan callback baru masuk ke grup tersebut.
                     </li>
                 </ol>
 
-                <div class="alert alert-success small mb-3">
-                    <strong>Nomornya dijamin Telegram, bukan diketik orangnya.</strong>
-                    Tombol itu mengirimkan nomor yang terpasang pada akun Telegram-nya,
-                    jadi tidak ada yang bisa mengaku-aku sebagai nomor orang lain &mdash;
-                    termasuk dengan melampirkan kontak dari buku alamat, yang ditolak botnya.
+                <div class="alert alert-danger small mb-0">
+                    <strong>Semua anggota grup dapat akses penuh.</strong>
+                    Mereka bisa membaca nama dan nomor telepon seluruh prospek lewat
+                    <code>/belum</code>, dan menekan tombol &ldquo;Sudah dihubungi&rdquo;.
+                    Jaga daftar anggotanya seperti Anda menjaga akses panel ini.
                 </div>
-
-                {{-- Teks siap salin.
-                     Ada karena pertanyaan yang selalu menyusul adalah "lalu saya
-                     kirim apa ke orangnya". Tanpa ini, pengelola menyusun sendiri
-                     penjelasannya tiap ada penerima baru — dan yang paling sering
-                     terlupa justru langkah menekan tombol bagikan nomor, yang
-                     tanpanya baris itu menggantung di "Menunggu konfirmasi". --}}
-                @if ($namaBot)
-                    <label class="form-label small fw-semibold mb-1">
-                        Teks undangan &mdash; salin lalu kirim ke orangnya
-                    </label>
-                    <textarea id="undangan" class="form-control form-control-sm mb-2"
-                              rows="8" readonly
-                              style="font-size: 12px; resize: vertical;">{{ trim("Halo, nomor kamu sudah saya daftarkan untuk menerima notifikasi prospek UNSIA Story.
-
-Tinggal konfirmasi sekali:
-1. Buka https://t.me/{$namaBot}
-2. Tekan tombol START
-3. Tekan tombol \"Bagikan nomor saya\" yang muncul di bawah
-
-Nanti botnya balas \"Terkonfirmasi\". Setelah itu tiap ada prospek masuk langsung dikirim ke Telegram kamu.
-
-Catatan: tekan tombolnya, jangan melampirkan kontak dari buku alamat.") }}</textarea>
-
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="salin-undangan">
-                        <i class="fas fa-copy me-1"></i> Salin teks undangan
-                    </button>
-                @else
-                    {{-- Teksnya DISEMBUNYIKAN, bukan ditampilkan dengan tempat kosong
-                         untuk link.
-
-                         Tombol salinnya dulu sekadar dimatikan, tetapi teksnya tetap
-                         terbaca lengkap dan terlanjur disalin tangan — lalu terkirim
-                         ke penerima dengan tulisan "[link bot menyusul]" di tempat
-                         link, yang membuat penerimanya tidak bisa berbuat apa-apa.
-                         Teks setengah jadi yang terlihat utuh lebih buruk daripada
-                         tidak ada teks sama sekali. --}}
-                    <div class="alert alert-secondary small mb-0">
-                        <strong>Teks undangannya belum bisa dibuat.</strong>
-                        Isinya harus memuat link bot, dan nama botnya dibaca langsung dari
-                        Telegram &mdash; sekarang belum terbaca. Beresi peringatan di kartu
-                        <em>Kesiapan</em> di atas lebih dulu.
-                    </div>
-                @endif
             </div>
         </div>
 
         <div class="card border-0 shadow-sm">
             <div class="card-body">
-                <h6 class="fw-bold mb-2">Perintah di Telegram</h6>
+                <h6 class="fw-bold mb-2">Perintah di grup</h6>
                 <dl class="small mb-0">
                     <dt><code>/belum</code></dt>
                     <dd class="text-muted">
@@ -449,8 +367,8 @@ Catatan: tekan tombolnya, jangan melampirkan kontak dari buku alamat.") }}</text
                         @endif
                     </dd>
 
-                    <dt><code>/stop</code></dt>
-                    <dd class="text-muted">Berhenti menerima notifikasi di chat itu.</dd>
+                    <dt><code>/status</code></dt>
+                    <dd class="text-muted">Grup itu sudah disetujui atau belum.</dd>
 
                     <dt class="mt-2">Tombol pada tiap notifikasi</dt>
                     <dd class="text-muted mb-0">
@@ -463,43 +381,4 @@ Catatan: tekan tombolnya, jangan melampirkan kontak dari buku alamat.") }}</text
         </div>
     </div>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var tombol = document.getElementById('salin-undangan');
-    var kotak = document.getElementById('undangan');
-
-    if (! tombol || ! kotak) {
-        return;
-    }
-
-    tombol.addEventListener('click', function () {
-        // select() lebih dulu, baru clipboard API. navigator.clipboard tidak ada
-        // di halaman yang dibuka lewat http biasa, dan panel ini kadang dibuka
-        // dari jaringan lokal saat menguji — tanpa jalur cadangan, tombolnya
-        // mati tanpa pesan apa pun.
-        kotak.select();
-        kotak.setSelectionRange(0, 99999);
-
-        var selesai = function () {
-            tombol.innerHTML = '<i class="fas fa-check me-1"></i> Tersalin';
-            setTimeout(function () {
-                tombol.innerHTML = '<i class="fas fa-copy me-1"></i> Salin teks undangan';
-            }, 2000);
-        };
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(kotak.value).then(selesai, function () {
-                document.execCommand('copy');
-                selesai();
-            });
-
-            return;
-        }
-
-        document.execCommand('copy');
-        selesai();
-    });
-});
-</script>
 @endsection

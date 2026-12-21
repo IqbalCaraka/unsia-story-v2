@@ -6,79 +6,53 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Dua tabel untuk notifikasi callback lewat Telegram:
- * daftar penerimanya, dan catatan salinan pesan yang sudah terkirim.
+ * grup penerimanya, dan catatan salinan pesan yang sudah terkirim.
  *
- * KENAPA TABEL, BUKAN SEKADAR DAFTAR DI .env
- * Penerimanya berganti jauh lebih sering daripada pengaturan lain: satu orang
- * cuti, satu orang masuk, satu orang ganti ponsel. Menaruhnya di .env berarti
- * tiap pergantian menuntut File Manager cPanel dan penghapusan cache config —
- * langkah yang mudah terlewat, dan yang terlewat berarti notifikasi berhenti
- * sampai ke orang yang seharusnya menerimanya.
+ * KENAPA GRUP, BUKAN DAFTAR NOMOR PER ORANG
+ * Timnya bekerja dari satu grup, dan notifikasi yang masuk ke grup terlihat
+ * semua orang sekaligus — termasuk siapa yang sudah menekan "Sudah dihubungi".
+ * Konsekuensinya disadari: hak aksesnya jadi setara keanggotaan grup, bukan
+ * per orang. Siapa pun di dalam grup bisa membaca nama dan nomor seluruh
+ * prospek lewat /belum.
  *
- * KENAPA chat_id BERTIPE STRING
- * Chat id Telegram memang bilangan bulat, tetapi untuk grup dan supergrup ia
- * negatif dan panjang (-100 diikuti sepuluh digit atau lebih). Disimpan sebagai
- * teks, tidak ada risiko terpotong diam-diam di mesin atau driver mana pun, dan
- * perbandingannya tetap persis sebab nilainya tidak pernah dihitung.
+ * Konfirmasi lewat nomor HP tidak mungkin di grup: tombol "Bagikan nomor"
+ * hanya berlaku di chat pribadi. Karena itu persetujuannya pindah ke panel,
+ * tempat yang memang hanya bisa dibuka Super Admin.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('telegram_penerima', function (Blueprint $table) {
+        Schema::create('telegram_grup', function (Blueprint $table) {
             $table->id();
 
             /*
-             | Nomor HP yang didaftarkan Super Admin — INI identitasnya.
-             |
-             | Pendaftarannya memakai daftar putih, bukan kode bersama. Kode
-             | bersama berarti siapa pun yang pernah melihatnya — diteruskan
-             | ke grup yang salah, tertinggal di layar, difoto — bisa
-             | mendaftarkan dirinya sendiri lalu membaca nama dan nomor
-             | telepon seluruh prospek. Dengan daftar putih, yang bisa masuk
-             | hanya nomor yang memang sudah dicatat lebih dulu di sini.
-             |
-             | Disimpan dalam bentuk baku (6281...), sama seperti
-             | callback_requests.kontak_normal, supaya "0813-3333-1686" yang
-             | diketik Super Admin cocok dengan "6281333331686" yang dikirim
-             | Telegram.
+             | Chat id grup — selalu negatif dan panjang (-100 diikuti belasan
+             | digit). Disimpan sebagai teks, bukan bilangan: sebagai teks ia
+             | tidak mungkin terpotong diam-diam di mesin atau driver mana pun,
+             | dan perbandingannya tetap persis sebab nilainya tidak pernah
+             | dihitung.
              */
-            $table->string('nomor', 20)->unique();
+            $table->string('chat_id', 32)->unique();
 
-            // Nama untuk dikenali di panel. Diisi Super Admin saat
-            // mendaftarkan, lalu diperbarui dengan nama profil Telegram-nya
-            // begitu orangnya mengonfirmasi.
-            $table->string('nama', 100)->nullable();
-            $table->string('username', 100)->nullable();
+            // Judul grup dari Telegram, supaya Super Admin tahu grup mana yang
+            // sedang dimintai persetujuan. Boleh kosong kalau Telegram tidak
+            // mengirimkannya.
+            $table->string('judul', 150)->nullable();
 
             /*
-             | Chat id Telegram — KOSONG sampai orangnya mengonfirmasi.
+             | MENUNGGU PERSETUJUAN SAMPAI SUPER ADMIN MENYETUJUINYA.
              |
-             | Bot Telegram tidak bisa mengirim pesan ke nomor telepon. Yang
-             | bisa dikirimi hanya chat id, dan chat id baru ada sesudah
-             | orangnya membuka botnya sendiri lalu menekan Start. Jadi baris
-             | yang baru didaftarkan Super Admin memang belum bisa dikirimi
-             | apa pun; ia menunggu konfirmasi.
-             |
-             | Unik, dan MySQL mengizinkan banyak NULL pada kolom unik — jadi
-             | beberapa baris boleh sama-sama menunggu konfirmasi, tetapi satu
-             | chat Telegram tidak bisa dipakai dua nomor sekaligus.
+             | Default false, bukan true. Siapa pun bisa menambahkan bot ini ke
+             | grupnya sendiri — botnya publik, dan username-nya mudah ditebak.
+             | Kalau grup yang baru menambahkan langsung aktif, satu orang asing
+             | cukup menambahkan botnya lalu mengetik /belum untuk membaca nama
+             | dan nomor telepon seluruh prospek.
              */
-            $table->string('chat_id', 32)->nullable()->unique();
+            $table->boolean('aktif')->default(false);
 
-            /*
-             | Dimatikan, bukan dihapus.
-             |
-             | Yang dinonaktifkan tetap tercatat nomornya, jadi konfirmasi
-             | darinya ditolak sampai ada yang menyalakannya kembali dari
-             | panel — itu bedanya antara "sedang tidak bertugas" dan "tidak
-             | berhak". Yang dihapus kehilangan haknya sama sekali dan harus
-             | didaftarkan ulang.
-             */
-            $table->boolean('aktif')->default(true);
-
-            // Kapan terakhir bot berhasil mengirim ke chat ini. Chat yang sudah
-            // lama tidak bisa dikirimi — botnya diblokir, atau akunnya dihapus —
+            // Kapan terakhir bot berhasil mengirim ke grup ini. Grup yang sudah
+            // tidak bisa dikirimi — botnya dikeluarkan, grupnya dibubarkan —
             // hanya terlihat dari sini; Telegram tidak memberi tahu dengan cara
             // lain selain menolak pengiriman berikutnya.
             $table->timestamp('terakhir_kirim_pada')->nullable();
@@ -90,16 +64,12 @@ return new class extends Migration
         /*
         | Catatan salinan pesan yang sudah terkirim.
         |
-        | KENAPA PERLU DICATAT
-        | Satu permintaan callback dikirim ke semua penerima aktif, jadi ada
-        | beberapa salinan pesan yang sama di beberapa ponsel. Saat salah satu
-        | menekan "Sudah dihubungi", Telegram hanya memberi tahu salinan MANA
-        | yang ditekan — salinan di ponsel lain tetap memperlihatkan tombol yang
-        | seakan masih perlu ditekan. Dua orang lalu menghubungi orang yang sama,
-        | dan itu persis yang ingin dicegah oleh tombolnya.
-        |
-        | Dengan chat_id dan message_id tersimpan, satu penekanan bisa
-        | memperbarui seluruh salinannya sekaligus.
+        | Sekarang penerimanya satu grup, jadi salinannya pun satu. Tabel ini
+        | tetap ada karena gunanya bukan hanya menyalin ke banyak tempat:
+        | message_id-lah yang memungkinkan pesan lama DISUNTING saat tombolnya
+        | ditekan. Tanpa itu, kartu permintaan yang sudah ditandai tetap
+        | memperlihatkan tombol "Sudah dihubungi" yang seakan masih perlu
+        | ditekan, dan orang kedua di grup menghubungi orang yang sama.
         */
         Schema::create('telegram_pesan_callback', function (Blueprint $table) {
             $table->id();
@@ -124,6 +94,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('telegram_pesan_callback');
-        Schema::dropIfExists('telegram_penerima');
+        Schema::dropIfExists('telegram_grup');
     }
 };

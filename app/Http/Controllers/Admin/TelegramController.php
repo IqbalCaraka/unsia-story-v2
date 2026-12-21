@@ -4,17 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CallbackRequest;
-use App\Models\TelegramPenerima;
+use App\Models\TelegramGrup;
 use App\Services\Telegram;
-use App\Support\Telepon;
-use Illuminate\Http\Request;
 
 /**
  * Pengaturan notifikasi callback lewat Telegram.
  *
- * KHUSUS SUPER ADMIN. Di sinilah daftar putih nomor penerimanya diatur, dan
- * daftar itulah yang berdiri antara orang asing dan nama beserta nomor telepon
- * seluruh prospek.
+ * KHUSUS SUPER ADMIN. Di sinilah grup penerimanya disetujui, dan persetujuan
+ * itulah yang berdiri antara orang asing dan nama beserta nomor telepon
+ * seluruh prospek. Botnya publik dan username-nya mudah ditebak, jadi siapa
+ * pun bisa menambahkannya ke grupnya sendiri — yang tidak bisa mereka lakukan
+ * adalah menyetujuinya.
  */
 class TelegramController extends Controller
 {
@@ -26,13 +26,12 @@ class TelegramController extends Controller
             'siap' => $this->telegram->siap(),
             'adaToken' => $this->telegram->token() !== null,
             'aktif' => (bool) config('telegram.aktif', true),
-            // Yang belum dikonfirmasi diletakkan paling atas: itulah yang masih
-            // menunggu tindakan, dan yang paling mudah terlupa.
-            'penerima' => TelegramPenerima::query()
-                ->orderByRaw('chat_id IS NULL DESC')
-                ->orderByDesc('aktif')
-                ->latest()
-                ->get(),
+            'grupAktif' => TelegramGrup::query()->where('aktif', true)->first(),
+            // Yang menunggu ditampilkan terpisah, bukan dicampur dalam satu
+            // daftar berlencana: yang perlu dikerjakan Super Admin hanya ada di
+            // sini, dan mencampurnya membuat satu-satunya tindakan yang
+            // menunggu tenggelam di antara baris yang sudah selesai.
+            'menunggu' => TelegramGrup::query()->where('aktif', false)->latest()->get(),
             'bot' => $this->telegram->token() ? $this->telegram->infoBot() : [],
             'webhook' => $this->telegram->token() ? $this->telegram->infoWebhook() : [],
             'urlWebhook' => route('telegram.webhook'),
@@ -41,48 +40,34 @@ class TelegramController extends Controller
     }
 
     /**
-     * Mendaftarkan satu nomor HP sebagai penerima yang sah.
+     * Menyetujui satu grup sebagai penerima.
      *
-     * Nomornya belum bisa dikirimi apa pun pada titik ini — bot Telegram tidak
-     * bisa mengirim ke nomor telepon. Yang terjadi di sini hanya pencatatan
-     * haknya; chat id-nya menyusul begitu orangnya menekan "Bagikan nomor" di
-     * bot, dan Telegram yang membuktikan bahwa nomor itu memang miliknya.
+     * Grup lain otomatis dinonaktifkan — lihat TelegramGrup::setujui(). Aturan
+     * "hanya satu yang aktif" ditegakkan di modelnya, bukan di sini, supaya ia
+     * tetap berlaku kalau suatu saat ada jalur kedua yang menyetujui grup.
      */
-    public function tambah(Request $request)
+    public function setujui(TelegramGrup $grup)
     {
-        $data = $request->validate([
-            'nama' => ['required', 'string', 'max:100'],
-            'nomor' => ['required', 'string', 'max:30'],
-        ], [], ['nama' => 'nama', 'nomor' => 'nomor HP']);
-
-        $baku = Telepon::internasional($data['nomor']);
-
-        if ($baku === null) {
-            return back()->withInput()->withErrors([
-                'nomor' => 'Nomor HP itu sepertinya kurang lengkap. Contoh: 0812 3456 7890.',
-            ]);
-        }
-
-        // Diperiksa pada bentuk BAKUNYA, bukan pada teks yang diketik.
-        // "0813-3333-1686" dan "+62 813 3333 1686" adalah nomor yang sama, dan
-        // pemeriksaan yang bisa dilewati hanya dengan menambah tanda hubung
-        // akan menghasilkan dua baris untuk satu orang — lalu ia menerima tiap
-        // notifikasi dua kali.
-        if (TelegramPenerima::query()->where('nomor', $baku)->exists()) {
-            return back()->withInput()->withErrors([
-                'nomor' => 'Nomor ini sudah ada di daftar penerima.',
-            ]);
-        }
-
-        TelegramPenerima::create([
-            'nama' => $data['nama'],
-            'nomor' => $baku,
-            'aktif' => true,
-        ]);
+        $grup->setujui();
 
         return back()->with('success',
-            $data['nama'].' didaftarkan. Sekarang minta dia membuka bot lalu menekan '
-            .'tombol "Bagikan nomor saya".');
+            $grup->label().' disetujui. Notifikasi berikutnya akan masuk ke sana.');
+    }
+
+    /**
+     * Mencabut persetujuan, atau membuang grup yang menunggu.
+     *
+     * Barisnya dihapus, bukan sekadar dinonaktifkan. Grup yang dibuang akan
+     * tercatat lagi sebagai menunggu begitu botnya ditambahkan ulang, jadi
+     * tidak ada yang hilang permanen — sementara daftar yang menyimpan setiap
+     * grup yang pernah menolak botnya hanya akan panjang tanpa guna.
+     */
+    public function hapus(TelegramGrup $grup)
+    {
+        $label = $grup->label();
+        $grup->delete();
+
+        return back()->with('success', $label.' dibuang dari daftar.');
     }
 
     /**
@@ -119,65 +104,31 @@ class TelegramController extends Controller
     }
 
     /**
-     * Mengirim satu pesan uji ke seluruh penerima aktif.
+     * Mengirim satu pesan uji ke grup yang aktif.
      *
      * Ada supaya pemasangannya bisa dibuktikan tanpa menunggu ada pengunjung
      * yang benar-benar mengisi formulir.
      */
     public function tes()
     {
-        $chat = TelegramPenerima::chatAktif();
+        $grup = TelegramGrup::aktif();
 
-        if ($chat === []) {
+        if ($grup === null) {
             return back()->with('error',
-                'Belum ada penerima yang siap dikirimi. Daftarkan nomornya dulu, '
-                .'lalu minta orangnya menekan "Bagikan nomor saya" di bot.');
+                'Belum ada grup yang disetujui. Tambahkan botnya ke grup, lalu setujui di sini.');
         }
 
-        $berhasil = 0;
+        $terkirim = $this->telegram->kirim($grup->chat_id,
+            "🧪 <b>Pesan uji</b>\n\n"
+            ."Kalau pesan ini sampai, notifikasi callback sudah bisa dikirim ke grup ini.\n\n"
+            .'Coba juga perintah /belum untuk melihat antreannya.');
 
-        foreach ($chat as $chatId) {
-            $kirim = $this->telegram->kirim($chatId,
-                "🧪 <b>Pesan uji</b>\n\n"
-                ."Kalau pesan ini sampai, notifikasi callback sudah bisa dikirim ke sini.\n\n"
-                .'Coba juga perintah /belum untuk melihat antreannya.');
+        TelegramGrup::catatHasil($grup->chat_id, $terkirim === null ? 'Pesan uji gagal' : null);
 
-            TelegramPenerima::catatHasil($chatId, $kirim === null ? 'Pesan uji gagal' : null);
-
-            $berhasil += $kirim !== null ? 1 : 0;
-        }
-
-        $jumlah = count($chat);
-
-        return $berhasil === $jumlah
-            ? back()->with('success', "Pesan uji terkirim ke {$jumlah} penerima.")
-            : back()->with('warning',
-                "Terkirim ke {$berhasil} dari {$jumlah} penerima. "
-                .'Yang gagal ditandai di daftar di bawah.');
-    }
-
-    public function ubahAktif(TelegramPenerima $penerima)
-    {
-        $penerima->update(['aktif' => ! $penerima->aktif]);
-
-        return back()->with('success', $penerima->aktif
-            ? $penerima->label().' diaktifkan.'
-            : $penerima->label().' dinonaktifkan.');
-    }
-
-    /**
-     * Menghapus nomor dari daftar putih.
-     *
-     * Berbeda dari menonaktifkan hanya pada jejaknya: yang dinonaktifkan tetap
-     * tercatat beserta nomornya dan tinggal dinyalakan lagi, sedangkan yang
-     * dihapus harus didaftarkan dari awal. Keduanya sama-sama langsung mencabut
-     * hak menerima notifikasi.
-     */
-    public function hapus(TelegramPenerima $penerima)
-    {
-        $label = $penerima->label();
-        $penerima->delete();
-
-        return back()->with('success', $label.' dihapus dari daftar penerima.');
+        return $terkirim !== null
+            ? back()->with('success', 'Pesan uji terkirim ke '.$grup->label().'.')
+            : back()->with('error',
+                'Pesan uji gagal terkirim. Pastikan botnya masih ada di grup itu dan '
+                .'boleh mengirim pesan. Alasan persisnya ada di log aplikasi.');
     }
 }

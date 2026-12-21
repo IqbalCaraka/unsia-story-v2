@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\CallbackRequest;
-use App\Models\TelegramPenerima;
+use App\Models\TelegramGrup;
 use App\Models\TelegramPesanCallback;
 use App\Support\PesanCallback;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +25,7 @@ class NotifikasiCallback
     public function __construct(private Telegram $telegram) {}
 
     /**
-     * Mengirim notifikasi permintaan baru ke seluruh penerima aktif.
+     * Mengirim notifikasi permintaan baru ke grup yang aktif.
      */
     public function kirimBaru(CallbackRequest $callback): void
     {
@@ -34,20 +34,25 @@ class NotifikasiCallback
         }
 
         try {
-            $teks = PesanCallback::teks($callback);
-            $tombol = PesanCallback::tombol($callback);
+            $chatId = TelegramGrup::chatAktif();
 
-            foreach (TelegramPenerima::chatAktif() as $chatId) {
-                $messageId = $this->telegram->kirim($chatId, $teks, $tombol);
+            if ($chatId === null) {
+                return;
+            }
 
-                TelegramPenerima::catatHasil(
-                    $chatId,
-                    $messageId === null ? 'Pengiriman notifikasi gagal' : null
-                );
+            $messageId = $this->telegram->kirim(
+                $chatId,
+                PesanCallback::teks($callback),
+                PesanCallback::tombol($callback)
+            );
 
-                if ($messageId !== null) {
-                    $this->catatSalinan($callback, $chatId, $messageId);
-                }
+            TelegramGrup::catatHasil(
+                $chatId,
+                $messageId === null ? 'Pengiriman notifikasi gagal' : null
+            );
+
+            if ($messageId !== null) {
+                $this->catatSalinan($callback, $chatId, $messageId);
             }
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim notifikasi callback ke Telegram', [
@@ -89,11 +94,16 @@ class NotifikasiCallback
     }
 
     /**
-     * Memperbarui SELURUH salinan pesan sesudah statusnya berubah.
+     * Memperbarui pesan yang sudah terkirim sesudah statusnya berubah.
      *
-     * Dipanggil sesudah tombol ditekan — termasuk untuk salinan di ponsel yang
-     * tombolnya tidak ditekan. Itulah yang membuat tombol ini berguna sebagai
-     * daftar kerja bersama, bukan sekadar pintasan pribadi.
+     * Dipanggil sesudah tombol ditekan. Tanpa ini, kartu yang sudah ditandai
+     * tetap memperlihatkan tombol "Sudah dihubungi" yang seakan masih perlu
+     * ditekan — dan orang kedua di grup menghubungi orang yang sama.
+     *
+     * Dikerjakan atas SEMUA salinan yang tercatat, bukan hanya satu. Biasanya
+     * memang cuma ada satu, tetapi grup yang pernah berganti meninggalkan
+     * salinan di grup lama, dan menyunting keduanya lebih murah daripada
+     * menebak mana yang masih berlaku.
      */
     public function perbarui(CallbackRequest $callback): void
     {

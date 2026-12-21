@@ -366,19 +366,20 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         /*
          | Notifikasi callback lewat Telegram.
          |
-         | Ikut khusus superadmin karena di sinilah daftar putih nomor
-         | penerimanya diatur — dan daftar itulah yang berdiri antara orang
-         | asing dan nama beserta nomor telepon seluruh prospek yang belum
-         | dihubungi.
+         | Ikut khusus superadmin karena di sinilah grup penerimanya disetujui —
+         | dan persetujuan itulah yang berdiri antara orang asing dan nama
+         | beserta nomor telepon seluruh prospek yang belum dihubungi. Botnya
+         | publik dan username-nya mudah ditebak, jadi siapa pun bisa
+         | menambahkannya ke grupnya sendiri; yang tidak bisa mereka lakukan
+         | adalah menyetujuinya.
          */
         Route::get('telegram', [TelegramController::class, 'index'])->name('telegram.index');
-        Route::post('telegram', [TelegramController::class, 'tambah'])->name('telegram.tambah');
         Route::post('telegram/webhook', [TelegramController::class, 'pasangWebhook'])
             ->name('telegram.pasang-webhook');
         Route::post('telegram/tes', [TelegramController::class, 'tes'])->name('telegram.tes');
-        Route::patch('telegram/{penerima}/aktif', [TelegramController::class, 'ubahAktif'])
-            ->name('telegram.aktif');
-        Route::delete('telegram/{penerima}', [TelegramController::class, 'hapus'])
+        Route::patch('telegram/{grup}/setujui', [TelegramController::class, 'setujui'])
+            ->name('telegram.setujui');
+        Route::delete('telegram/{grup}', [TelegramController::class, 'hapus'])
             ->name('telegram.hapus');
     });
 
