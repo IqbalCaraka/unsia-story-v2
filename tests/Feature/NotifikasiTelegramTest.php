@@ -862,6 +862,45 @@ class NotifikasiTelegramTest extends TestCase
             ->assertSee('Webhook terpasang');
     }
 
+    /**
+     * Token ada tetapi Telegram tidak menjawab.
+     *
+     * Dulu halaman ini tetap menulis "Token bot terpasang" dengan centang hijau,
+     * padahal tidak ada satu pun notifikasi yang bisa keluar. Yang ditampilkan
+     * harus kesiapan sebenarnya, bukan kesiapan berkas .env.
+     */
+    public function test_panel_memperingatkan_saat_telegram_tidak_menjawab(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::failedConnection()]);
+
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)->get(route('admin.telegram.index'))
+            ->assertOk()
+            ->assertSee('Tidak bisa menghubungi Telegram')
+            ->assertSee('tidak ada notifikasi', false);
+    }
+
+    /**
+     * Teks undangan disembunyikan selama link botnya belum terbaca.
+     *
+     * Sebelumnya teksnya tetap tampil lengkap dengan tulisan "[link bot
+     * menyusul]" di tempat link, dan terlanjur disalin tangan lalu terkirim ke
+     * penerima — yang kemudian tidak bisa berbuat apa-apa dengannya.
+     */
+    public function test_teks_undangan_disembunyikan_tanpa_nama_bot(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::failedConnection()]);
+
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)->get(route('admin.telegram.index'))
+            ->assertOk()
+            ->assertDontSee('Tinggal konfirmasi sekali')
+            ->assertDontSee('menyusul')
+            ->assertSee('belum bisa dibuat');
+    }
+
     /** Alamat webhook yang menunjuk situs lain harus terlihat sebagai masalah. */
     public function test_panel_memperingatkan_webhook_yang_menunjuk_alamat_lain(): void
     {

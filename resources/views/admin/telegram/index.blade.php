@@ -35,14 +35,42 @@
 
                 <ul class="list-unstyled mb-0">
                     <li class="d-flex gap-2 mb-2">
-                        @if ($adaToken)
+                        @if ($adaToken && $namaBot)
                             <i class="fas fa-circle-check text-success mt-1"></i>
                             <div>
                                 <strong>Token bot terpasang.</strong>
-                                @if ($namaBot)
-                                    Bot: <a href="https://t.me/{{ $namaBot }}" target="_blank"
-                                            rel="noopener">&commat;{{ $namaBot }}</a>
-                                @endif
+                                Bot: <a href="https://t.me/{{ $namaBot }}" target="_blank"
+                                        rel="noopener">&commat;{{ $namaBot }}</a>
+                            </div>
+                        @elseif ($adaToken)
+                            {{-- Token ada di .env, tetapi Telegram tidak menjawab.
+                                 Dibedakan dari "token belum diisi" karena yang perlu
+                                 diperiksa sama sekali berbeda — dan tanpa pembedaan
+                                 ini halaman tampak sehat sementara tidak ada satu pun
+                                 notifikasi yang bisa keluar. --}}
+                            <i class="fas fa-circle-xmark text-danger mt-1"></i>
+                            <div>
+                                <strong>Tidak bisa menghubungi Telegram.</strong>
+                                Token sudah ada di <code>.env</code>, tetapi Telegram tidak
+                                menjawab. Selama ini belum beres, <strong>tidak ada notifikasi
+                                yang bisa terkirim</strong>.
+                                <div class="small mt-2">Tiga sebab yang mungkin:</div>
+                                <ol class="small mb-0 ps-3">
+                                    <li>
+                                        <code>bootstrap/cache/config.php</code> belum dihapus
+                                        sesudah token ditambahkan, jadi yang terbaca masih
+                                        pengaturan lama.
+                                    </li>
+                                    <li>Tokennya salah salin &mdash; ada spasi atau terpotong.</li>
+                                    <li>
+                                        Server ini diblokir keluar ke <code>api.telegram.org</code>.
+                                        Kalau ini sebabnya, hubungi penyedia hosting.
+                                    </li>
+                                </ol>
+                                <div class="small mt-2 text-muted">
+                                    Alasan persisnya ada di <code>storage/logs/laravel.log</code>,
+                                    baris paling bawah.
+                                </div>
                             </div>
                         @else
                             <i class="fas fa-circle-xmark text-danger mt-1"></i>
@@ -347,15 +375,16 @@
                      penjelasannya tiap ada penerima baru — dan yang paling sering
                      terlupa justru langkah menekan tombol bagikan nomor, yang
                      tanpanya baris itu menggantung di "Menunggu konfirmasi". --}}
-                <label class="form-label small fw-semibold mb-1">
-                    Teks undangan &mdash; salin lalu kirim ke orangnya
-                </label>
-                <textarea id="undangan" class="form-control form-control-sm mb-2"
-                          rows="8" readonly
-                          style="font-size: 12px; resize: vertical;">{{ trim("Halo, nomor kamu sudah saya daftarkan untuk menerima notifikasi prospek UNSIA Story.
+                @if ($namaBot)
+                    <label class="form-label small fw-semibold mb-1">
+                        Teks undangan &mdash; salin lalu kirim ke orangnya
+                    </label>
+                    <textarea id="undangan" class="form-control form-control-sm mb-2"
+                              rows="8" readonly
+                              style="font-size: 12px; resize: vertical;">{{ trim("Halo, nomor kamu sudah saya daftarkan untuk menerima notifikasi prospek UNSIA Story.
 
 Tinggal konfirmasi sekali:
-1. Buka " . ($namaBot ? 'https://t.me/' . $namaBot : '[link bot menyusul]') . "
+1. Buka https://t.me/{$namaBot}
 2. Tekan tombol START
 3. Tekan tombol \"Bagikan nomor saya\" yang muncul di bawah
 
@@ -363,16 +392,26 @@ Nanti botnya balas \"Terkonfirmasi\". Setelah itu tiap ada prospek masuk langsun
 
 Catatan: tekan tombolnya, jangan melampirkan kontak dari buku alamat.") }}</textarea>
 
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="salin-undangan"
-                        @disabled(! $namaBot)>
-                    <i class="fas fa-copy me-1"></i> Salin teks undangan
-                </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="salin-undangan">
+                        <i class="fas fa-copy me-1"></i> Salin teks undangan
+                    </button>
+                @else
+                    {{-- Teksnya DISEMBUNYIKAN, bukan ditampilkan dengan tempat kosong
+                         untuk link.
 
-                @unless ($namaBot)
-                    <div class="text-muted small mt-2">
-                        Link botnya baru muncul setelah token terisi di <code>.env</code>.
+                         Tombol salinnya dulu sekadar dimatikan, tetapi teksnya tetap
+                         terbaca lengkap dan terlanjur disalin tangan — lalu terkirim
+                         ke penerima dengan tulisan "[link bot menyusul]" di tempat
+                         link, yang membuat penerimanya tidak bisa berbuat apa-apa.
+                         Teks setengah jadi yang terlihat utuh lebih buruk daripada
+                         tidak ada teks sama sekali. --}}
+                    <div class="alert alert-secondary small mb-0">
+                        <strong>Teks undangannya belum bisa dibuat.</strong>
+                        Isinya harus memuat link bot, dan nama botnya dibaca langsung dari
+                        Telegram &mdash; sekarang belum terbaca. Beresi peringatan di kartu
+                        <em>Kesiapan</em> di atas lebih dulu.
                     </div>
-                @endunless
+                @endif
             </div>
         </div>
 
