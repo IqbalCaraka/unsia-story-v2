@@ -316,6 +316,48 @@ class NotifikasiTelegramTest extends TestCase
     }
 
     /**
+     * Webhook harus BENAR-BENAR bebas dari pemeriksaan CSRF.
+     *
+     * Ini tidak bisa diuji lewat permintaan biasa: Laravel melewati pemeriksaan
+     * CSRF selama pengujian, jadi seluruh tes di berkas ini tetap hijau
+     * sekalipun pembebasannya tidak berlaku sama sekali — dan memang itulah yang
+     * terjadi. Pembebasan versi pertama memakai
+     * withoutMiddleware(ValidateCsrfToken::class), padahal grup `web` memuat
+     * PreventRequestForgery. Nama kelas yang tidak cocok membuatnya diam-diam
+     * tidak berbuat apa-apa, dan Telegram menerima 419 pada setiap tombol yang
+     * ditekan tanpa ada yang terlihat salah di kodenya.
+     *
+     * Karena itu yang diperiksa di sini adalah PENGATURANNYA, bukan responsnya.
+     */
+    public function test_webhook_dibebaskan_dari_csrf(): void
+    {
+        $dikecualikan = app(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
+            ->getExcludedPaths();
+
+        $this->assertContains('telegram/webhook', $dikecualikan);
+    }
+
+    /**
+     * Alamat api/ TIDAK ikut dibebaskan.
+     *
+     * Grup itu dulu ditulis "API (no CSRF)" dengan pengecualian yang ternyata
+     * tidak pernah berlaku, sehingga ketiganya berjalan dengan CSRF menyala
+     * selama ini — pemanggilnya peramban yang mengirim token dari meta tag.
+     * Membebaskannya sekarang akan MENCABUT perlindungan yang sudah ada:
+     * api/upload-image bisa dipakai situs lain untuk mengunggah berkas atas
+     * nama admin yang sedang masuk.
+     */
+    public function test_alamat_api_tetap_diperiksa_csrf(): void
+    {
+        $dikecualikan = app(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
+            ->getExcludedPaths();
+
+        foreach (['api/callback', 'api/upload-image', 'api/*'] as $alamat) {
+            $this->assertNotContains($alamat, $dikecualikan);
+        }
+    }
+
+    /**
      * Rahasia webhook tidak boleh berupa APP_KEY apa adanya.
      *
      * Rahasia ini dikirim ke Telegram lewat setWebhook dan ikut tersimpan di

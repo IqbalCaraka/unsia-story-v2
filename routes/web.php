@@ -100,11 +100,25 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 /*
 |--------------------------------------------------------------------------
-| API (no CSRF)
+| API
 |--------------------------------------------------------------------------
+|
+| DULU DITULIS "no CSRF", DAN ITU TIDAK PERNAH BENAR.
+|
+| Grup ini memakai withoutMiddleware(ValidateCsrfToken::class), yang diam-diam
+| tidak berbuat apa-apa: grup `web` memuat PreventRequestForgery, bukan
+| ValidateCsrfToken, sehingga nama kelasnya tidak pernah cocok. Ketahuan saat
+| webhook Telegram memakai pola yang sama lalu menerima 419 pada setiap
+| permintaan masuk.
+|
+| Pengecualiannya dibuang, BUKAN diperbaiki. Ketiga alamat ini sudah berjalan
+| dengan CSRF menyala selama ini — pemanggilnya memang peramban yang mengirim
+| token dari meta tag. Membebaskannya sekarang justru akan MENCABUT
+| perlindungan yang sudah ada: api/upload-image bisa dipakai situs lain untuk
+| mengunggah berkas atas nama admin yang sedang masuk.
 */
 
-Route::prefix('api')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->group(function () {
+Route::prefix('api')->group(function () {
     Route::post('/callback', [CallbackController::class, 'store'])->name('api.callback');
     Route::post('/upload-image', [ImageUploadController::class, 'store'])->name('api.upload-image');
     Route::get('/mata-kuliah', [MataKuliahController::class, 'search'])->name('api.mata-kuliah');
@@ -123,9 +137,12 @@ Route::prefix('api')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\V
 | Diletakkan di luar prefix api/ supaya alamatnya tidak ikut terbaca sebagai
 | endpoint publik lain, dan supaya jelas bahwa yang boleh memanggilnya hanya
 | satu pihak.
+|
+| PEMBEBASAN CSRF-NYA ADA DI bootstrap/app.php, bukan di sini. Keterangan
+| lengkapnya ada di sana; ringkasnya, withoutMiddleware() dengan nama kelas
+| tidak berlaku di aplikasi ini dan gagal tanpa suara.
 */
 Route::post('/telegram/webhook', TelegramWebhookController::class)
-    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
     ->name('telegram.webhook');
 
 /*

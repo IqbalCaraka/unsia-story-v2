@@ -17,6 +17,31 @@ return Application::configure(basePath: dirname(__DIR__))
             'superadmin' => \App\Http\Middleware\SuperadminAuth::class,
             'downline' => \App\Http\Middleware\DownlineAuth::class,
         ]);
+
+        /*
+         | Webhook Telegram dibebaskan dari pemeriksaan CSRF.
+         |
+         | Telegram tidak bisa mengirim token CSRF — ia bukan peramban dan tidak
+         | memegang session. Yang menjaga alamat itu adalah header
+         | X-Telegram-Bot-Api-Secret-Token, diperiksa paling awal di
+         | controllernya, ditambah keharusan chat pengirimnya terdaftar.
+         |
+         | DIKERJAKAN DI SINI, BUKAN DENGAN withoutMiddleware() DI RUTENYA.
+         |
+         | Pengecualian per-rute dengan nama kelas TIDAK BERLAKU di aplikasi ini:
+         | grup `web` memuat PreventRequestForgery, sedangkan yang biasa
+         | disebutkan orang adalah ValidateCsrfToken — turunannya. Nama yang
+         | tidak cocok membuat pengecualiannya diam-diam tidak berbuat apa-apa,
+         | dan Telegram menerima 419 pada setiap tombol yang ditekan tanpa ada
+         | yang terlihat salah di kodenya.
+         |
+         | Jalur ini memakai pencocokan ALAMAT, bukan nama kelas, jadi ia tidak
+         | ikut patah kalau nama kelasnya berganti lagi di versi Laravel
+         | berikutnya.
+         */
+        $middleware->validateCsrfTokens(except: [
+            'telegram/webhook',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
