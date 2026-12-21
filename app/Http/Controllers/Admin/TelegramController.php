@@ -6,13 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\CallbackRequest;
 use App\Models\TelegramPenerima;
 use App\Services\Telegram;
+use App\Support\Telepon;
+use Illuminate\Http\Request;
 
 /**
  * Pengaturan notifikasi callback lewat Telegram.
  *
- * KHUSUS SUPER ADMIN. Halaman ini memperlihatkan kode pendaftaran, dan kode itu
- * adalah satu-satunya yang berdiri antara orang asing dan daftar nama beserta
- * nomor telepon seluruh prospek.
+ * KHUSUS SUPER ADMIN. Di sinilah daftar putih nomor penerimanya diatur, dan
+ * daftar itulah yang berdiri antara orang asing dan nama beserta nomor telepon
+ * seluruh prospek.
  */
 class TelegramController extends Controller
 {
@@ -24,13 +26,63 @@ class TelegramController extends Controller
             'siap' => $this->telegram->siap(),
             'adaToken' => $this->telegram->token() !== null,
             'aktif' => (bool) config('telegram.aktif', true),
-            'kode' => $this->telegram->kodeDaftar(),
-            'penerima' => TelegramPenerima::query()->orderByDesc('aktif')->latest()->get(),
+            // Yang belum dikonfirmasi diletakkan paling atas: itulah yang masih
+            // menunggu tindakan, dan yang paling mudah terlupa.
+            'penerima' => TelegramPenerima::query()
+                ->orderByRaw('chat_id IS NULL DESC')
+                ->orderByDesc('aktif')
+                ->latest()
+                ->get(),
             'bot' => $this->telegram->token() ? $this->telegram->infoBot() : [],
             'webhook' => $this->telegram->token() ? $this->telegram->infoWebhook() : [],
             'urlWebhook' => route('telegram.webhook'),
             'belum' => CallbackRequest::query()->where('status', 'pending')->count(),
         ]);
+    }
+
+    /**
+     * Mendaftarkan satu nomor HP sebagai penerima yang sah.
+     *
+     * Nomornya belum bisa dikirimi apa pun pada titik ini — bot Telegram tidak
+     * bisa mengirim ke nomor telepon. Yang terjadi di sini hanya pencatatan
+     * haknya; chat id-nya menyusul begitu orangnya menekan "Bagikan nomor" di
+     * bot, dan Telegram yang membuktikan bahwa nomor itu memang miliknya.
+     */
+    public function tambah(Request $request)
+    {
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'nomor' => ['required', 'string', 'max:30'],
+        ], [], ['nama' => 'nama', 'nomor' => 'nomor HP']);
+
+        $baku = Telepon::internasional($data['nomor']);
+
+        if ($baku === null) {
+            return back()->withInput()->withErrors([
+                'nomor' => 'Nomor HP itu sepertinya kurang lengkap. Contoh: 0812 3456 7890.',
+            ]);
+        }
+
+        // Diperiksa pada bentuk BAKUNYA, bukan pada teks yang diketik.
+        // "0813-3333-1686" dan "+62 813 3333 1686" adalah nomor yang sama, dan
+        // pemeriksaan yang bisa dilewati hanya dengan menambah tanda hubung
+        // akan menghasilkan dua baris untuk satu orang — lalu ia menerima tiap
+        // notifikasi dua kali.
+        if (TelegramPenerima::query()->where('nomor', $baku)->exists()) {
+            return back()->withInput()->withErrors([
+                'nomor' => 'Nomor ini sudah ada di daftar penerima.',
+            ]);
+        }
+
+        TelegramPenerima::create([
+            'nama' => $data['nama'],
+            'nomor' => $baku,
+            'aktif' => true,
+        ]);
+
+        return back()->with('success',
+            $data['nama'].' didaftarkan. Sekarang minta dia membuka bot lalu menekan '
+            .'tombol "Bagikan nomor saya".');
     }
 
     /**
@@ -78,7 +130,8 @@ class TelegramController extends Controller
 
         if ($chat === []) {
             return back()->with('error',
-                'Belum ada penerima aktif. Daftarkan dulu lewat bot dengan /daftar.');
+                'Belum ada penerima yang siap dikirimi. Daftarkan nomornya dulu, '
+                .'lalu minta orangnya menekan "Bagikan nomor saya" di bot.');
         }
 
         $berhasil = 0;
@@ -113,11 +166,12 @@ class TelegramController extends Controller
     }
 
     /**
-     * Menghapus penerima dari daftar.
+     * Menghapus nomor dari daftar putih.
      *
-     * Berbeda dari menonaktifkan: yang dihapus bisa mendaftar lagi sendiri
-     * selama ia masih tahu kodenya. Untuk mencabut akses seseorang yang masih
-     * memegang kodenya, yang benar adalah menonaktifkannya.
+     * Berbeda dari menonaktifkan hanya pada jejaknya: yang dinonaktifkan tetap
+     * tercatat beserta nomornya dan tinggal dinyalakan lagi, sedangkan yang
+     * dihapus harus didaftarkan dari awal. Keduanya sama-sama langsung mencabut
+     * hak menerima notifikasi.
      */
     public function hapus(TelegramPenerima $penerima)
     {

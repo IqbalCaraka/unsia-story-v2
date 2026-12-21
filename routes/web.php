@@ -349,12 +349,13 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         /*
          | Notifikasi callback lewat Telegram.
          |
-         | Ikut khusus superadmin karena halamannya memperlihatkan kode
-         | pendaftaran penerima — dan kode itu satu-satunya yang berdiri antara
-         | orang asing dan daftar nama beserta nomor telepon seluruh prospek
-         | yang belum dihubungi.
+         | Ikut khusus superadmin karena di sinilah daftar putih nomor
+         | penerimanya diatur — dan daftar itulah yang berdiri antara orang
+         | asing dan nama beserta nomor telepon seluruh prospek yang belum
+         | dihubungi.
          */
         Route::get('telegram', [TelegramController::class, 'index'])->name('telegram.index');
+        Route::post('telegram', [TelegramController::class, 'tambah'])->name('telegram.tambah');
         Route::post('telegram/webhook', [TelegramController::class, 'pasangWebhook'])
             ->name('telegram.pasang-webhook');
         Route::post('telegram/tes', [TelegramController::class, 'tes'])->name('telegram.tes');

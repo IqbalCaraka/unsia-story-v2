@@ -28,24 +28,52 @@ return new class extends Migration
         Schema::create('telegram_penerima', function (Blueprint $table) {
             $table->id();
 
-            // Unik: satu chat tidak boleh terdaftar dua kali. Tanpa ini, orang
-            // yang mengirim /daftar dua kali akan menerima tiap notifikasi
-            // sebanyak dua kali, dan tidak ada yang terlihat salah.
-            $table->string('chat_id', 32)->unique();
+            /*
+             | Nomor HP yang didaftarkan Super Admin — INI identitasnya.
+             |
+             | Pendaftarannya memakai daftar putih, bukan kode bersama. Kode
+             | bersama berarti siapa pun yang pernah melihatnya — diteruskan
+             | ke grup yang salah, tertinggal di layar, difoto — bisa
+             | mendaftarkan dirinya sendiri lalu membaca nama dan nomor
+             | telepon seluruh prospek. Dengan daftar putih, yang bisa masuk
+             | hanya nomor yang memang sudah dicatat lebih dulu di sini.
+             |
+             | Disimpan dalam bentuk baku (6281...), sama seperti
+             | callback_requests.kontak_normal, supaya "0813-3333-1686" yang
+             | diketik Super Admin cocok dengan "6281333331686" yang dikirim
+             | Telegram.
+             */
+            $table->string('nomor', 20)->unique();
 
-            // Nama dari profil Telegram-nya, hanya untuk dikenali di panel.
-            // Boleh kosong: akun Telegram tidak wajib punya nama tampilan.
+            // Nama untuk dikenali di panel. Diisi Super Admin saat
+            // mendaftarkan, lalu diperbarui dengan nama profil Telegram-nya
+            // begitu orangnya mengonfirmasi.
             $table->string('nama', 100)->nullable();
             $table->string('username', 100)->nullable();
 
             /*
+             | Chat id Telegram — KOSONG sampai orangnya mengonfirmasi.
+             |
+             | Bot Telegram tidak bisa mengirim pesan ke nomor telepon. Yang
+             | bisa dikirimi hanya chat id, dan chat id baru ada sesudah
+             | orangnya membuka botnya sendiri lalu menekan Start. Jadi baris
+             | yang baru didaftarkan Super Admin memang belum bisa dikirimi
+             | apa pun; ia menunggu konfirmasi.
+             |
+             | Unik, dan MySQL mengizinkan banyak NULL pada kolom unik — jadi
+             | beberapa baris boleh sama-sama menunggu konfirmasi, tetapi satu
+             | chat Telegram tidak bisa dipakai dua nomor sekaligus.
+             */
+            $table->string('chat_id', 32)->nullable()->unique();
+
+            /*
              | Dimatikan, bukan dihapus.
              |
-             | Penerima yang dihapus bisa mendaftar lagi kapan saja selama ia
-             | masih tahu kodenya. Yang dinonaktifkan tetap tercatat, sehingga
-             | /daftar darinya ditolak sampai ada yang menyalakannya kembali
-             | dari panel — itu bedanya antara "sedang tidak bertugas" dan
-             | "tidak berhak".
+             | Yang dinonaktifkan tetap tercatat nomornya, jadi konfirmasi
+             | darinya ditolak sampai ada yang menyalakannya kembali dari
+             | panel — itu bedanya antara "sedang tidak bertugas" dan "tidak
+             | berhak". Yang dihapus kehilangan haknya sama sekali dan harus
+             | didaftarkan ulang.
              */
             $table->boolean('aktif')->default(true);
 

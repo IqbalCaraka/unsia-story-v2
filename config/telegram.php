@@ -35,30 +35,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Kode pendaftaran penerima
-    |--------------------------------------------------------------------------
-    |
-    | BOT TELEGRAM TIDAK BISA MENGIRIM PESAN KE NOMOR TELEPON. Pengirimannya
-    | selalu ke "chat id", dan chat id baru ada setelah orangnya membuka bot
-    | itu sendiri lalu menekan Start. Itu aturan Telegram, bukan batasan di
-    | sini: tanpanya, siapa pun yang tahu nomor seseorang bisa mengirimi dia
-    | pesan dari bot mana pun.
-    |
-    | Karena itu pendaftarannya dibalik: calon penerima mengirim
-    | "/daftar <kode>" ke botnya, dan kodenya yang menentukan apakah ia berhak.
-    | Dengan begitu tidak ada yang perlu mencari chat id-nya sendiri — bagian
-    | yang paling sering membuat orang menyerah saat memasang bot Telegram.
-    |
-    | Diturunkan dari APP_KEY supaya tidak ada satu pengaturan lagi yang harus
-    | diisi, tetapi tetap bisa ditimpa lewat .env kalau kodenya perlu diganti
-    | karena terlanjur tersebar.
-    |
-    */
-
-    'kode_daftar' => env('TELEGRAM_KODE_DAFTAR'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Rahasia webhook
     |--------------------------------------------------------------------------
     |
@@ -67,8 +43,8 @@ return [
     | adalah tombol terbuka: siapa pun yang menebaknya bisa menandai permintaan
     | callback sebagai sudah dihubungi, dan daftar kerjanya jadi bohong.
     |
-    | Ikut diturunkan dari APP_KEY, dengan konteks berbeda dari kode pendaftaran
-    | supaya bocornya yang satu tidak membocorkan yang lain.
+    | Diturunkan dari APP_KEY kalau dibiarkan kosong, jadi tidak ada satu
+    | pengaturan lagi yang harus diisi saat memasang.
     |
     */
 

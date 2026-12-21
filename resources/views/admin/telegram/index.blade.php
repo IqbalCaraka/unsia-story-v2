@@ -91,17 +91,36 @@
                         @endif
                     </li>
 
+                    @php
+                        // Yang dihitung hanya yang BISA dikirimi: aktif dan sudah
+                        // punya chat id. Nomor yang baru didaftarkan belum bisa
+                        // dikirimi apa pun, dan menghitungnya sebagai penerima
+                        // membuat halaman ini melaporkan kesiapan yang tidak ada.
+                        $siapKirim = $penerima->where('aktif', true)->filter->terkonfirmasi();
+                        $menunggu = $penerima->filter(fn ($p) => ! $p->terkonfirmasi());
+                    @endphp
+
                     <li class="d-flex gap-2">
-                        @if (count($penerima->where('aktif', true)) > 0)
+                        @if ($siapKirim->count() > 0)
                             <i class="fas fa-circle-check text-success mt-1"></i>
                             <div>
-                                <strong>{{ count($penerima->where('aktif', true)) }} penerima aktif.</strong>
+                                <strong>{{ $siapKirim->count() }} penerima siap dikirimi.</strong>
+                                @if ($menunggu->count() > 0)
+                                    {{ $menunggu->count() }} lagi menunggu konfirmasi dari orangnya.
+                                @endif
+                            </div>
+                        @elseif ($menunggu->count() > 0)
+                            <i class="fas fa-triangle-exclamation text-warning mt-1"></i>
+                            <div>
+                                <strong>{{ $menunggu->count() }} nomor menunggu konfirmasi.</strong>
+                                Belum ada yang bisa dikirimi &mdash; orangnya harus menekan
+                                &ldquo;Bagikan nomor saya&rdquo; di bot lebih dulu.
                             </div>
                         @else
                             <i class="fas fa-circle-xmark text-danger mt-1"></i>
                             <div>
-                                <strong>Belum ada penerima.</strong>
-                                Ikuti langkah pendaftaran di sebelah kanan.
+                                <strong>Belum ada nomor yang didaftarkan.</strong>
+                                Isi formulir di bawah.
                             </div>
                         @endif
                     </li>
@@ -145,15 +164,48 @@
         ---------------------------------------------------------------- --}}
         <div class="card border-0 shadow-sm">
             <div class="card-body">
-                <h5 class="fw-bold mb-1">Penerima</h5>
+                <h5 class="fw-bold mb-1">Nomor yang berhak</h5>
                 <p class="text-muted small mb-3">
-                    Tiap permintaan callback baru dikirim ke semua penerima yang aktif.
-                    Menekan tombol di satu ponsel ikut memperbarui pesan di ponsel yang lain.
+                    Hanya nomor di daftar ini yang bisa menerima notifikasi. Nomor lain
+                    ditolak botnya, sekalipun orangnya menemukan alamat botnya.
                 </p>
+
+                {{-- Formulir tambah. Nomornya belum bisa dikirimi apa pun saat
+                     didaftarkan — yang dicatat di sini hanya haknya. --}}
+                <form action="{{ route('admin.telegram.tambah') }}" method="POST"
+                      class="row g-2 align-items-start mb-4">
+                    @csrf
+                    <div class="col-sm-5">
+                        <input type="text" name="nama" value="{{ old('nama') }}"
+                               class="form-control form-control-sm @error('nama') is-invalid @enderror"
+                               placeholder="Nama" maxlength="100" required>
+                        @error('nama')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-sm-4">
+                        {{-- inputmode numeric memunculkan papan tuts angka di ponsel.
+                             Huruf tetap diterima lalu dibuang saat dibakukan: menolak
+                             "+62 812-3456" karena ada tanda baca hanya membuat orang
+                             menebak-nebak bentuk yang diminta. --}}
+                        <input type="text" name="nomor" value="{{ old('nomor') }}"
+                               inputmode="numeric"
+                               class="form-control form-control-sm @error('nomor') is-invalid @enderror"
+                               placeholder="0812 3456 7890" maxlength="30" required>
+                        @error('nomor')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-sm-3 d-grid">
+                        <button type="submit" class="btn btn-gold btn-sm">
+                            <i class="fas fa-plus me-1"></i> Daftarkan
+                        </button>
+                    </div>
+                </form>
 
                 @if ($penerima->isEmpty())
                     <div class="alert alert-secondary mb-0">
-                        Belum ada yang mendaftar.
+                        Belum ada nomor yang didaftarkan.
                     </div>
                 @else
                     <div class="table-responsive">
@@ -170,16 +222,25 @@
                                 @foreach ($penerima as $p)
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold">{{ $p->label() }}</div>
-                                            @if ($p->nama && $p->username)
-                                                <div class="text-muted small">{{ $p->nama }}</div>
+                                            <div class="fw-semibold">{{ $p->nama ?: '(tanpa nama)' }}</div>
+                                            <div class="text-muted small">{{ $p->nomorRapi() }}</div>
+                                            @if ($p->username)
+                                                <div class="text-muted" style="font-size: 11px;">
+                                                    &commat;{{ $p->username }}
+                                                </div>
                                             @endif
-                                            <div class="text-muted" style="font-size: 11px;">
-                                                ID {{ $p->chat_id }}
-                                            </div>
                                         </td>
                                         <td>
-                                            @if ($p->aktif)
+                                            @if (! $p->terkonfirmasi())
+                                                {{-- Belum ada chat id, jadi belum bisa dikirimi
+                                                     apa pun. Dibedakan dari "Nonaktif" karena
+                                                     yang perlu dikerjakan sama sekali berbeda:
+                                                     yang ini menunggu orangnya, bukan menunggu
+                                                     keputusan pengelola. --}}
+                                                <span class="badge bg-warning-subtle text-warning-emphasis">
+                                                    Menunggu konfirmasi
+                                                </span>
+                                            @elseif ($p->aktif)
                                                 <span class="badge bg-success-subtle text-success-emphasis">Aktif</span>
                                             @else
                                                 <span class="badge bg-secondary-subtle text-secondary-emphasis">Nonaktif</span>
@@ -211,7 +272,7 @@
                                             </form>
                                             <form action="{{ route('admin.telegram.hapus', $p) }}" method="POST"
                                                   class="d-inline"
-                                                  onsubmit="return confirm('Hapus penerima ini? Ia bisa mendaftar lagi selama masih tahu kodenya. Untuk mencabut akses, pakai Nonaktifkan.')">
+                                                  onsubmit="return confirm('Hapus nomor ini dari daftar? Harus didaftarkan dari awal kalau suatu saat dibutuhkan lagi.')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -235,67 +296,72 @@
     <div class="col-lg-5">
         <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #f0c040 !important;">
             <div class="card-body">
-                <h6 class="fw-bold mb-2">Cara mendaftarkan penerima</h6>
+                <h6 class="fw-bold mb-2">Cara menambah penerima</h6>
 
                 {{-- Keterangan ini ada karena pertanyaan pertama yang selalu muncul
-                     adalah "masukkan nomor Telegram-nya di mana". Jawabannya: tidak
-                     ada tempatnya, dan itu aturan Telegram, bukan kekurangan di
-                     sini. --}}
+                     adalah "masukkan nomor Telegram-nya di mana". Nomornya memang
+                     didaftarkan di sini, tetapi itu belum cukup — bot tetap butuh
+                     konfirmasi dari orangnya, dan itu aturan Telegram. --}}
                 <div class="alert alert-warning small">
-                    <strong>Bot tidak bisa mengirim ke nomor telepon.</strong>
-                    Orangnya harus membuka botnya lebih dulu dan menekan Start &mdash;
-                    baru sesudah itu bot punya alamat untuk mengirim. Begitu aturan
-                    Telegram, supaya bot tidak bisa mengirimi sembarang nomor.
+                    <strong>Mendaftarkan nomor saja belum cukup.</strong>
+                    Bot Telegram tidak bisa mengirim ke nomor telepon. Orangnya harus
+                    membuka botnya sekali dan menekan <strong>Bagikan nomor saya</strong> &mdash;
+                    baru sesudah itu bot punya alamat untuk mengirim.
                 </div>
 
                 <ol class="small ps-3 mb-3">
                     <li class="mb-2">
-                        Buka bot
+                        Daftarkan nama dan nomor HP-nya di formulir sebelah kiri.
+                    </li>
+                    <li class="mb-2">
+                        Minta orangnya membuka bot
                         @if ($namaBot)
                             <a href="https://t.me/{{ $namaBot }}" target="_blank" rel="noopener">
                                 &commat;{{ $namaBot }}</a>
                         @else
                             <span class="text-muted">(nama bot muncul di sini setelah token terisi)</span>
                         @endif
-                        di Telegram, lalu tekan <strong>Start</strong>.
+                        lalu menekan <strong>Start</strong>.
                     </li>
                     <li class="mb-2">
-                        Kirim perintah ini beserta kodenya:
-                        <code class="d-block bg-light border rounded p-2 mt-1"
-                              style="word-break: break-all;">/daftar {{ $kode }}</code>
+                        Bot memunculkan tombol <strong>📱 Bagikan nomor saya</strong>.
+                        Orangnya menekan itu.
                     </li>
-                    <li>Bot membalas &ldquo;Pendaftaran berhasil&rdquo;, dan namanya muncul di daftar penerima.</li>
+                    <li>
+                        Kalau nomornya cocok, bot membalas &ldquo;Terkonfirmasi&rdquo; dan
+                        statusnya di daftar berubah dari &ldquo;Menunggu konfirmasi&rdquo;
+                        jadi &ldquo;Aktif&rdquo;.
+                    </li>
                 </ol>
 
-                <div class="alert alert-secondary small mb-3">
-                    <strong>Kodenya rahasia.</strong> Siapa pun yang memegangnya bisa
-                    mendaftarkan dirinya sendiri lalu membaca nama dan nomor telepon
-                    seluruh prospek lewat <code>/belum</code>. Kirimkan hanya kepada orang
-                    yang memang berwenang.
+                <div class="alert alert-success small mb-3">
+                    <strong>Nomornya dijamin Telegram, bukan diketik orangnya.</strong>
+                    Tombol itu mengirimkan nomor yang terpasang pada akun Telegram-nya,
+                    jadi tidak ada yang bisa mengaku-aku sebagai nomor orang lain &mdash;
+                    termasuk dengan melampirkan kontak dari buku alamat, yang ditolak botnya.
                 </div>
 
                 {{-- Teks siap salin.
-                     Ada karena pertanyaan kedua yang selalu menyusul adalah "lalu
-                     saya kirim apa ke orangnya". Tanpa ini, pengelola menyusun
-                     sendiri penjelasannya tiap kali ada penerima baru — dan yang
-                     paling sering terlupa justru langkah Start, yang tanpanya bot
-                     tidak punya alamat untuk mengirim sama sekali. --}}
+                     Ada karena pertanyaan yang selalu menyusul adalah "lalu saya
+                     kirim apa ke orangnya". Tanpa ini, pengelola menyusun sendiri
+                     penjelasannya tiap ada penerima baru — dan yang paling sering
+                     terlupa justru langkah menekan tombol bagikan nomor, yang
+                     tanpanya baris itu menggantung di "Menunggu konfirmasi". --}}
                 <label class="form-label small fw-semibold mb-1">
                     Teks undangan &mdash; salin lalu kirim ke orangnya
                 </label>
                 <textarea id="undangan" class="form-control form-control-sm mb-2"
-                          rows="7" readonly
-                          style="font-size: 12px; resize: vertical;">{{ trim("Halo, tolong daftarkan Telegram kamu untuk menerima notifikasi prospek UNSIA Story.
+                          rows="8" readonly
+                          style="font-size: 12px; resize: vertical;">{{ trim("Halo, nomor kamu sudah saya daftarkan untuk menerima notifikasi prospek UNSIA Story.
 
-Caranya:
+Tinggal konfirmasi sekali:
 1. Buka " . ($namaBot ? 'https://t.me/' . $namaBot : '[link bot menyusul]') . "
 2. Tekan tombol START
-3. Kirim pesan ini persis:
-/daftar {$kode}
+3. Tekan tombol \"Bagikan nomor saya\" yang muncul di bawah
 
-Nanti botnya balas \"Pendaftaran berhasil\".
+Nanti botnya balas \"Terkonfirmasi\". Setelah itu tiap ada prospek masuk langsung dikirim ke Telegram kamu.
 
-Kodenya jangan diteruskan ke siapa pun.") }}</textarea>
+Catatan: tekan tombolnya, jangan melampirkan kontak dari buku alamat.") }}</textarea>
 
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="salin-undangan"
                         @disabled(! $namaBot)>

@@ -52,13 +52,48 @@ class NotifikasiTelegramTest extends TestCase
         ]);
     }
 
+    /** Penerima yang nomornya sudah didaftarkan DAN sudah dikonfirmasi. */
     private function penerima(array $ganti = []): TelegramPenerima
     {
         return TelegramPenerima::create(array_merge([
+            'nomor' => '6281100000001',
             'chat_id' => '111',
             'nama' => 'Pengelola Satu',
             'aktif' => true,
         ], $ganti));
+    }
+
+    /** Nomor yang baru didaftarkan Super Admin, belum dikonfirmasi pemiliknya. */
+    private function menunggu(array $ganti = []): TelegramPenerima
+    {
+        return TelegramPenerima::create(array_merge([
+            'nomor' => '6281200000002',
+            'chat_id' => null,
+            'nama' => 'Belum Konfirmasi',
+            'aktif' => true,
+        ], $ganti));
+    }
+
+    /**
+     * Pesan berisi kartu kontak, seperti yang dikirim tombol "Bagikan nomor".
+     *
+     * $pemilik sengaja bisa dibedakan dari $chatId: itulah bentuk serangan yang
+     * harus ditolak — kartu kontak orang lain yang diteruskan dari buku alamat.
+     */
+    private function kontakDibagikan(string $nomor, string $chatId, ?string $pemilik = null): array
+    {
+        return [
+            'message' => [
+                'message_id' => 2,
+                'chat' => ['id' => (int) $chatId],
+                'from' => ['id' => (int) $chatId, 'first_name' => 'Pengelola', 'username' => 'pengelola'],
+                'contact' => array_filter([
+                    'phone_number' => $nomor,
+                    'first_name' => 'Pengelola',
+                    'user_id' => $pemilik === null ? (int) $chatId : ($pemilik === '' ? null : (int) $pemilik),
+                ], fn ($n) => $n !== null),
+            ],
+        ];
     }
 
     private function permintaan(array $ganti = []): CallbackRequest
@@ -129,6 +164,24 @@ class NotifikasiTelegramTest extends TestCase
     {
         $this->palsukanTelegram();
         $this->penerima(['chat_id' => '222', 'aktif' => false]);
+
+        $this->permintaan();
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Nomor yang sudah didaftarkan tetapi belum dikonfirmasi TIDAK dikirimi.
+     *
+     * Tidak ada chat id untuk dikirimi, jadi percobaan pengiriman hanya akan
+     * ditolak Telegram — dan kegagalannya tercatat sebagai seakan penerimanya
+     * memblokir bot, yang menyesatkan saat menelusuri kenapa notifikasi tidak
+     * sampai.
+     */
+    public function test_nomor_yang_belum_dikonfirmasi_tidak_dikirimi(): void
+    {
+        Http::fake();
+        $this->menunggu();
 
         $this->permintaan();
 
@@ -263,17 +316,22 @@ class NotifikasiTelegramTest extends TestCase
     }
 
     /**
-     * Rahasia webhook tidak boleh sama dengan kode pendaftaran.
+     * Rahasia webhook tidak boleh berupa APP_KEY apa adanya.
      *
-     * Kode pendaftaran memang dimaksudkan untuk dibagikan ke calon penerima.
-     * Kalau keduanya diturunkan dengan cara yang sama, membagikan kode berarti
-     * ikut membagikan kunci webhook-nya.
+     * Rahasia ini dikirim ke Telegram lewat setWebhook dan ikut tersimpan di
+     * sana. Memakai APP_KEY langsung berarti menitipkan kunci enkripsi seluruh
+     * aplikasi — yang juga melindungi nomor WhatsApp prospek dan nomor rekening
+     * cashback — ke pihak ketiga.
      */
-    public function test_rahasia_webhook_berbeda_dari_kode_pendaftaran(): void
+    public function test_rahasia_webhook_bukan_app_key_apa_adanya(): void
     {
-        $telegram = app(Telegram::class);
+        $rahasia = app(Telegram::class)->rahasiaWebhook();
 
-        $this->assertNotSame($telegram->kodeDaftar(), $telegram->rahasiaWebhook());
+        $this->assertNotSame(config('app.key'), $rahasia);
+        $this->assertStringNotContainsString(
+            str_replace('base64:', '', (string) config('app.key')),
+            $rahasia
+        );
     }
 
     /*
@@ -353,7 +411,7 @@ class NotifikasiTelegramTest extends TestCase
     {
         $this->palsukanTelegram();
         $this->penerima(['chat_id' => '111']);
-        $this->penerima(['chat_id' => '222', 'nama' => 'Pengelola Dua']);
+        $this->penerima(['chat_id' => '222', 'nomor' => '6281100000002', 'nama' => 'Pengelola Dua']);
 
         $callback = $this->permintaan();
 
@@ -415,63 +473,156 @@ class NotifikasiTelegramTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | 4. Perintah
+    | 4. Konfirmasi nomor — daftar putih
     |--------------------------------------------------------------------------
+    |
+    | Inilah penggantinya kode pendaftaran bersama. Kode bersama berarti siapa
+    | pun yang pernah melihatnya bisa mendaftarkan dirinya sendiri; daftar putih
+    | berarti hanya nomor yang sudah dicatat Super Admin yang bisa masuk, dan
+    | nomornya dibuktikan Telegram, bukan diketik orangnya.
     */
 
-    public function test_daftar_dengan_kode_benar_mendaftarkan_chat(): void
+    public function test_nomor_yang_didaftarkan_bisa_dikonfirmasi_pemiliknya(): void
     {
         $this->palsukanTelegram();
-        $kode = app(Telegram::class)->kodeDaftar();
+        $this->menunggu(['nomor' => '6281200000002']);
 
-        $this->kirimWebhook($this->pesanMasuk('/daftar '.$kode, '333'))->assertOk();
+        $this->kirimWebhook($this->kontakDibagikan('6281200000002', '333'))->assertOk();
 
         $this->assertDatabaseHas('telegram_penerima', [
+            'nomor' => '6281200000002',
             'chat_id' => '333',
             'username' => 'pengelola',
             'aktif' => true,
         ]);
     }
 
-    public function test_daftar_dengan_kode_salah_tidak_mendaftarkan(): void
+    /** Telegram mengirim nomornya tanpa tanda baca; Super Admin mengetik pakai nol. */
+    public function test_nomor_dicocokkan_pada_bentuk_bakunya(): void
+    {
+        $this->palsukanTelegram();
+        $this->menunggu(['nomor' => '0812-0000-0002']);
+
+        $this->kirimWebhook($this->kontakDibagikan('+62 812 0000 0002', '333'))->assertOk();
+
+        $this->assertSame('333', TelegramPenerima::first()->chat_id);
+    }
+
+    public function test_nomor_yang_tidak_didaftarkan_ditolak(): void
     {
         $this->palsukanTelegram();
 
-        $this->kirimWebhook($this->pesanMasuk('/daftar SALAH', '333'))->assertOk();
+        $this->kirimWebhook($this->kontakDibagikan('6289999999999', '333'))->assertOk();
 
         $this->assertDatabaseCount('telegram_penerima', 0);
+
+        Http::assertSent(fn ($request) => str_contains((string) ($request['text'] ?? ''),
+            'belum didaftarkan'));
     }
 
     /**
-     * Penonaktifan dari panel adalah keputusan pengelola.
+     * SERANGAN YANG PALING MUNGKIN, dan satu-satunya yang membatalkan seluruh
+     * gunanya daftar putih.
      *
-     * Kalau /daftar bisa membatalkannya, tombol "Nonaktifkan" tidak berarti
-     * apa pun: orang yang baru dicabut aksesnya tinggal mengirim satu perintah.
+     * Telegram mengizinkan siapa pun meneruskan kartu kontak orang lain dari
+     * buku alamatnya, dan kartu itu sampai lewat jalur yang sama persis dengan
+     * tombol "Bagikan nomor saya". Tanpa pemeriksaan contact.user_id ===
+     * from.id, siapa pun yang punya nomor pengelola di kontaknya bisa
+     * meneruskannya lalu masuk sebagai dia.
      */
-    public function test_daftar_tidak_mengaktifkan_kembali_yang_dinonaktifkan(): void
+    public function test_kartu_kontak_orang_lain_ditolak(): void
     {
         $this->palsukanTelegram();
-        $this->penerima(['chat_id' => '333', 'aktif' => false]);
+        $this->menunggu(['nomor' => '6281200000002']);
 
-        $this->kirimWebhook($this->pesanMasuk('/daftar '.app(Telegram::class)->kodeDaftar(), '333'))
-            ->assertOk();
+        // Nomornya benar dan ada di daftar putih, tetapi pengirimnya chat 777
+        // sedangkan pemilik nomornya chat 333.
+        $this->kirimWebhook($this->kontakDibagikan('6281200000002', '777', '333'))->assertOk();
 
-        $this->assertDatabaseHas('telegram_penerima', ['chat_id' => '333', 'aktif' => false]);
+        $this->assertNull(TelegramPenerima::first()->chat_id);
+
+        Http::assertSent(fn ($request) => str_contains((string) ($request['text'] ?? ''),
+            'nomor orang lain'));
+
+        RateLimiter::clear('telegram-konfirmasi:777');
     }
 
-    public function test_percobaan_daftar_dibatasi(): void
+    /** Kartu kontak dari nomor yang belum pernah punya akun Telegram. */
+    public function test_kartu_kontak_tanpa_pemilik_ditolak(): void
+    {
+        $this->palsukanTelegram();
+        $this->menunggu(['nomor' => '6281200000002']);
+
+        $this->kirimWebhook($this->kontakDibagikan('6281200000002', '777', ''))->assertOk();
+
+        $this->assertNull(TelegramPenerima::first()->chat_id);
+
+        RateLimiter::clear('telegram-konfirmasi:777');
+    }
+
+    public function test_nomor_yang_dinonaktifkan_tidak_bisa_dikonfirmasi(): void
+    {
+        $this->palsukanTelegram();
+        $this->menunggu(['nomor' => '6281200000002', 'aktif' => false]);
+
+        $this->kirimWebhook($this->kontakDibagikan('6281200000002', '333'))->assertOk();
+
+        $this->assertNull(TelegramPenerima::first()->chat_id);
+
+        Http::assertSent(fn ($request) => str_contains((string) ($request['text'] ?? ''),
+            'dinonaktifkan'));
+    }
+
+    /**
+     * Ganti ponsel atau akun Telegram baru menghasilkan chat id baru dengan
+     * nomor yang sama. Telegram sudah membuktikan bahwa ia pemilik nomornya,
+     * jadi tidak ada alasan memaksa pengelola mendaftarkan ulang.
+     */
+    public function test_konfirmasi_ulang_memperbarui_chat_id(): void
+    {
+        $this->palsukanTelegram();
+        $this->penerima(['nomor' => '6281100000001', 'chat_id' => '111']);
+
+        $this->kirimWebhook($this->kontakDibagikan('6281100000001', '999'))->assertOk();
+
+        $this->assertDatabaseCount('telegram_penerima', 1);
+        $this->assertSame('999', TelegramPenerima::first()->chat_id);
+    }
+
+    public function test_percobaan_konfirmasi_yang_ditolak_dibatasi(): void
     {
         $this->palsukanTelegram();
 
         for ($i = 0; $i < 6; $i++) {
-            $this->kirimWebhook($this->pesanMasuk('/daftar SALAH'.$i, '444'))->assertOk();
+            $this->kirimWebhook($this->kontakDibagikan('62899999999'.$i, '444'))->assertOk();
         }
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && str_contains((string) $request['text'], 'Terlalu banyak percobaan'));
 
-        RateLimiter::clear('telegram-daftar:444');
+        RateLimiter::clear('telegram-konfirmasi:444');
     }
+
+    /** /start memunculkan tombol bagikan nomor, bukan meminta kode. */
+    public function test_start_dari_chat_asing_meminta_nomor(): void
+    {
+        $this->palsukanTelegram();
+
+        $this->kirimWebhook($this->pesanMasuk('/start', '333'))->assertOk();
+
+        Http::assertSent(function ($request) {
+            $papan = $request['reply_markup']['keyboard'][0][0] ?? [];
+
+            return str_contains($request->url(), '/sendMessage')
+                && ($papan['request_contact'] ?? false) === true;
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 5. Perintah
+    |--------------------------------------------------------------------------
+    */
 
     public function test_belum_dari_chat_tidak_terdaftar_tidak_membocorkan_data(): void
     {
@@ -553,7 +704,7 @@ class NotifikasiTelegramTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | 5. Bentuk pesan
+    | 6. Bentuk pesan
     |--------------------------------------------------------------------------
     */
 
@@ -602,7 +753,7 @@ class NotifikasiTelegramTest extends TestCase
 
     /*
     |--------------------------------------------------------------------------
-    | 6. Halaman panel
+    | 7. Halaman panel
     |--------------------------------------------------------------------------
     */
 
@@ -613,15 +764,78 @@ class NotifikasiTelegramTest extends TestCase
         $this->actingAs($admin)->get(route('admin.telegram.index'))->assertRedirect();
     }
 
-    public function test_superadmin_melihat_kode_pendaftaran(): void
+    public function test_superadmin_bisa_mendaftarkan_nomor(): void
+    {
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)
+            ->post(route('admin.telegram.tambah'), [
+                'nama' => 'Pengelola Baru',
+                'nomor' => '0812-3456-7890',
+            ])
+            ->assertRedirect();
+
+        // Tersimpan dalam bentuk baku, bukan apa adanya — kalau tidak, ia tidak
+        // akan pernah cocok dengan nomor yang dikirim Telegram.
+        $this->assertDatabaseHas('telegram_penerima', [
+            'nama' => 'Pengelola Baru',
+            'nomor' => '6281234567890',
+            'chat_id' => null,
+        ]);
+    }
+
+    public function test_nomor_ganda_ditolak_walau_ditulis_berbeda(): void
+    {
+        $super = User::factory()->create(['role' => 'superadmin']);
+        $this->penerima(['nomor' => '6281234567890']);
+
+        $this->actingAs($super)
+            ->post(route('admin.telegram.tambah'), [
+                'nama' => 'Orang Lain',
+                'nomor' => '+62 812 3456 7890',
+            ])
+            ->assertSessionHasErrors('nomor');
+
+        $this->assertDatabaseCount('telegram_penerima', 1);
+    }
+
+    public function test_nomor_tidak_masuk_akal_ditolak(): void
+    {
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)
+            ->post(route('admin.telegram.tambah'), ['nama' => 'Siapa', 'nomor' => '0812'])
+            ->assertSessionHasErrors('nomor');
+
+        $this->assertDatabaseCount('telegram_penerima', 0);
+    }
+
+    public function test_admin_biasa_tidak_bisa_mendaftarkan_nomor(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.telegram.tambah'), ['nama' => 'Siapa', 'nomor' => '081234567890'])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('telegram_penerima', 0);
+    }
+
+    /** Status "Menunggu konfirmasi" harus terbaca berbeda dari "Nonaktif". */
+    public function test_panel_membedakan_menunggu_konfirmasi_dari_nonaktif(): void
     {
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []])]);
 
         $super = User::factory()->create(['role' => 'superadmin']);
+        $this->menunggu();
 
         $this->actingAs($super)->get(route('admin.telegram.index'))
             ->assertOk()
-            ->assertSee(app(Telegram::class)->kodeDaftar());
+            ->assertSee('Menunggu konfirmasi')
+            ->assertSee('nomor menunggu konfirmasi')
+            // Lencananya bukan "Nonaktif": yang perlu dikerjakan sama sekali
+            // berbeda — ini menunggu orangnya, bukan menunggu pengelola.
+            ->assertDontSee('>Nonaktif<', false);
     }
 
     /**
@@ -663,11 +877,12 @@ class NotifikasiTelegramTest extends TestCase
     }
 
     /**
-     * Teks undangan memuat dua hal yang dibutuhkan calon penerima: link botnya
-     * dan kodenya. Tokennya TIDAK boleh ikut — ia setara password bot, dan
-     * teks ini memang dimaksudkan untuk diteruskan ke orang lain.
+     * Teks undangan memuat link botnya, dan TIDAK memuat token.
+     *
+     * Token setara password bot, sedangkan teks ini memang dimaksudkan untuk
+     * diteruskan ke orang lain lewat WhatsApp.
      */
-    public function test_teks_undangan_memuat_link_bot_dan_kode_tanpa_token(): void
+    public function test_teks_undangan_memuat_link_bot_tanpa_token(): void
     {
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => [
             'username' => 'UnsiaStoryBot',
@@ -678,7 +893,7 @@ class NotifikasiTelegramTest extends TestCase
         $this->actingAs($super)->get(route('admin.telegram.index'))
             ->assertOk()
             ->assertSee('https://t.me/UnsiaStoryBot')
-            ->assertSee('/daftar '.app(Telegram::class)->kodeDaftar())
+            ->assertSee('Bagikan nomor saya')
             ->assertDontSee(self::TOKEN);
     }
 

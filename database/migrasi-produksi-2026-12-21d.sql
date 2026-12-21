@@ -19,9 +19,16 @@
    sendiri lalu menekan Start. Itu aturan Telegram: tanpanya, siapa pun yang
    tahu nomor seseorang bisa mengirimi dia pesan dari bot mana pun.
 
-   Karena itu pendaftarannya dibalik - calon penerima mengirim "/daftar <kode>"
-   ke botnya, lalu chat id-nya tersimpan di tabel ini. Tidak ada yang perlu
-   mencari chat id-nya sendiri.
+   Tabel ini menyimpan DAFTAR PUTIH-nya. Super Admin mendaftarkan nomor HP
+   penerimanya lebih dulu (kolom `nomor`), lalu orangnya menekan tombol
+   "Bagikan nomor saya" di bot untuk mengisi `chat_id`-nya. Selama `chat_id`
+   masih NULL, baris itu belum bisa dikirimi apa pun - statusnya "menunggu
+   konfirmasi".
+
+   Nomornya dibuktikan Telegram, bukan diketik orangnya: tombol itu mengirimkan
+   nomor yang terpasang pada akun Telegram-nya. Aplikasi juga memeriksa bahwa
+   nomor yang dikirim memang milik pengirimnya, sebab Telegram mengizinkan
+   siapa pun meneruskan kartu kontak orang lain lewat jalur yang sama persis.
 
    KENAPA ADA TABEL SALINAN PESAN
    Satu permintaan callback dikirim ke semua penerima aktif, jadi pesan yang
@@ -49,10 +56,15 @@
    dan pencatatan migrasinya diperiksa dulu sebelum disisipkan.
    ===================================================================== */
 
-/* 1. Daftar chat Telegram yang berhak menerima notifikasi.
-      chat_id bertipe teks, bukan bilangan: chat id grup berbentuk -100 diikuti
+/* 1. Daftar putih nomor penerima.
+      `nomor` yang jadi identitasnya, disimpan dalam bentuk baku (6281...) sama
+      seperti callback_requests.kontak_normal - supaya "0813-3333-1686" yang
+      diketik Super Admin cocok dengan "6281333331686" yang dikirim Telegram.
+      `chat_id` NULL sampai orangnya mengonfirmasi. Kolom unik di MySQL
+      mengizinkan banyak NULL, jadi beberapa baris boleh sama-sama menunggu.
+      Keduanya bertipe teks, bukan bilangan: chat id grup berbentuk -100 diikuti
       belasan digit, dan sebagai teks ia tidak mungkin terpotong diam-diam. */
-CREATE TABLE IF NOT EXISTS `telegram_penerima` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `chat_id` varchar(32) NOT NULL, `nama` varchar(100) DEFAULT NULL, `username` varchar(100) DEFAULT NULL, `aktif` tinyint(1) NOT NULL DEFAULT 1, `terakhir_kirim_pada` timestamp NULL DEFAULT NULL, `galat_terakhir` text DEFAULT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_penerima_chat_id_unique` (`chat_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `telegram_penerima` (`id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `nomor` varchar(20) NOT NULL, `nama` varchar(100) DEFAULT NULL, `username` varchar(100) DEFAULT NULL, `chat_id` varchar(32) DEFAULT NULL, `aktif` tinyint(1) NOT NULL DEFAULT 1, `terakhir_kirim_pada` timestamp NULL DEFAULT NULL, `galat_terakhir` text DEFAULT NULL, `created_at` timestamp NULL DEFAULT NULL, `updated_at` timestamp NULL DEFAULT NULL, UNIQUE KEY `telegram_penerima_nomor_unique` (`nomor`), UNIQUE KEY `telegram_penerima_chat_id_unique` (`chat_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /* 2. Catatan salinan pesan yang sudah terkirim, supaya satu penekanan tombol
       bisa memperbarui pesan di seluruh ponsel penerima.
@@ -79,9 +91,16 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELE
 
      SELECT COUNT(*) AS migrasi_tercatat FROM `migrations` WHERE `migration` = '2026_12_21_000004_create_telegram_tables';
 
-   Harus menunjukkan 0 - belum ada yang mendaftar:
+   Harus menunjukkan 0 - belum ada nomor yang didaftarkan:
 
      SELECT COUNT(*) AS penerima FROM `telegram_penerima`;
+
+   Harus memunculkan kolom `nomor` dan `chat_id`, dengan chat_id bernilai YES
+   pada kolom Null. Kalau chat_id tertulis NO, berkas ini pernah dijalankan
+   dalam versi lamanya; hapus kedua tabelnya lalu jalankan ulang - keduanya
+   masih kosong, jadi tidak ada yang hilang:
+
+     SHOW COLUMNS FROM `telegram_penerima`;
 
    Harus memunculkan satu baris dengan CONSTRAINT ... FOREIGN KEY di dalamnya.
    Kalau kunci asingnya tidak ada, salinan pesan tidak akan ikut terhapus saat
@@ -119,23 +138,27 @@ INSERT INTO `migrations` (`migration`, `batch`) SELECT baru.m, @batch FROM (SELE
         storage/framework/views/*.php    (semua berkas di dalamnya)
 
    5. Masuk sebagai Super Admin, buka menu baru "Notifikasi Telegram".
-      Di sana ada kode pendaftaran dan tombol "Pasang webhook".
 
    6. Tekan "Pasang webhook" SEKALI. Tanpa langkah ini notifikasinya tetap
       terkirim, tetapi tombol dan perintah /belum tidak akan menjawab apa pun.
 
-   7. Buka botnya di Telegram, tekan Start, lalu kirim:
+   7. Daftarkan nomor penerimanya di formulir "Nomor yang berhak" - nama dan
+      nomor HP. Statusnya akan tertulis "Menunggu konfirmasi".
 
-        /daftar KODE
+   8. Minta orangnya membuka botnya, menekan Start, lalu menekan tombol
+      "Bagikan nomor saya" yang muncul. Panel menyediakan teks undangan siap
+      salin untuk dikirim lewat WhatsApp.
 
-      Kodenya disalin dari halaman panel di langkah 5.
+      Nomor yang tidak ada di daftar putih ditolak botnya, begitu juga kartu
+      kontak orang lain yang diteruskan dari buku alamat.
 
-   8. Tekan "Kirim pesan uji" di panel untuk membuktikan jalurnya hidup.
+   9. Statusnya berubah jadi "Aktif". Tekan "Kirim pesan uji" untuk
+      membuktikan jalurnya hidup.
 
    KALAU SUATU SAAT APP_URL ATAU APP_KEY BERGANTI
-   Rahasia webhook dan kode pendaftaran diturunkan dari APP_KEY, dan alamat
-   webhook dari APP_URL. Kalau salah satunya berganti, tekan "Pasang webhook"
-   sekali lagi - kalau tidak, Telegram akan terus mengirim ke alamat lama atau
-   dengan rahasia yang sudah tidak cocok, dan tombolnya berhenti menjawab
-   tanpa pesan galat apa pun di layar.
+   Rahasia webhook diturunkan dari APP_KEY, dan alamat webhook dari APP_URL.
+   Kalau salah satunya berganti, tekan "Pasang webhook" sekali lagi - kalau
+   tidak, Telegram akan terus mengirim ke alamat lama atau dengan rahasia yang
+   sudah tidak cocok, dan tombolnya berhenti menjawab tanpa pesan galat apa pun
+   di layar. Daftar penerimanya tidak terpengaruh.
    ===================================================================== */

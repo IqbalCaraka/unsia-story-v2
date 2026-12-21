@@ -47,32 +47,7 @@ class Telegram
     }
 
     /**
-     * Kode yang harus diketik calon penerima lewat /daftar.
-     *
-     * Diturunkan dari APP_KEY kalau tidak diisi sendiri. Hurufnya dibuat besar
-     * semua dan hanya dari abjad-angka: kode yang diketik ulang dari layar
-     * ponsel tidak boleh mengandung aksara yang mudah tertukar bentuknya.
-     */
-    public function kodeDaftar(): string
-    {
-        $kode = trim((string) config('telegram.kode_daftar', ''));
-
-        if ($kode !== '') {
-            return $kode;
-        }
-
-        return strtoupper(substr(
-            hash_hmac('sha256', 'telegram-kode-daftar', (string) config('app.key')),
-            0, 10
-        ));
-    }
-
-    /**
      * Rahasia yang dicocokkan dengan header X-Telegram-Bot-Api-Secret-Token.
-     *
-     * Konteks HMAC-nya berbeda dari kode pendaftaran, supaya kode pendaftaran
-     * yang tersebar — dan ia memang dimaksudkan untuk dibagikan — tidak ikut
-     * membocorkan kunci webhook-nya.
      */
     public function rahasiaWebhook(): string
     {
@@ -107,6 +82,58 @@ class Telegram
         }
 
         $hasil = $this->panggil('sendMessage', $data);
+
+        return isset($hasil['result']['message_id'])
+            ? (int) $hasil['result']['message_id']
+            : null;
+    }
+
+    /**
+     * Mengirim pesan dengan tombol "Bagikan nomor" di bawah kolom ketik.
+     *
+     * request_contact adalah satu-satunya cara bot mengetahui nomor seseorang
+     * dengan pasti. Nomornya datang dari Telegram, bukan diketik orangnya, jadi
+     * ia tidak bisa mengaku-aku sebagai nomor lain.
+     *
+     * Papan tutsnya menggantikan papan tuts biasa sampai ditekan atau dihapus.
+     * one_time_keyboard menyembunyikannya sesudah sekali tekan — tanpa itu,
+     * tombol bagikan nomor menetap di layar penerima selamanya, padahal
+     * gunanya cuma sekali.
+     */
+    public function kirimMintaKontak(string $chatId, string $teks): ?int
+    {
+        $hasil = $this->panggil('sendMessage', [
+            'chat_id' => $chatId,
+            'text' => $teks,
+            'parse_mode' => 'HTML',
+            'reply_markup' => [
+                'keyboard' => [[['text' => '📱 Bagikan nomor saya', 'request_contact' => true]]],
+                'resize_keyboard' => true,
+                'one_time_keyboard' => true,
+            ],
+        ]);
+
+        return isset($hasil['result']['message_id'])
+            ? (int) $hasil['result']['message_id']
+            : null;
+    }
+
+    /**
+     * Mengirim pesan sekaligus menghapus papan tuts "Bagikan nomor".
+     *
+     * Dipakai sesudah konfirmasi berhasil atau ditolak. Tombol yang tidak lagi
+     * berguna tetapi masih menutupi papan tuts biasa hanya membuat penerima
+     * mengira ia masih harus menekan sesuatu.
+     */
+    public function kirimTanpaPapanTuts(string $chatId, string $teks): ?int
+    {
+        $hasil = $this->panggil('sendMessage', [
+            'chat_id' => $chatId,
+            'text' => $teks,
+            'parse_mode' => 'HTML',
+            'link_preview_options' => ['is_disabled' => true],
+            'reply_markup' => ['remove_keyboard' => true],
+        ]);
 
         return isset($hasil['result']['message_id'])
             ? (int) $hasil['result']['message_id']

@@ -17,28 +17,33 @@ use Illuminate\Support\Facades\RateLimiter;
  * diketik.
  *
  * ALAMAT INI TERBUKA UNTUK UMUM — tidak ada login, dan tidak ada token CSRF.
- * Telegram tidak bisa memenuhi keduanya. Yang menjaganya ada tiga lapis:
+ * Telegram tidak bisa memenuhi keduanya. Yang menjaganya empat lapis:
  *
  *   1. Header X-Telegram-Bot-Api-Secret-Token harus cocok. Nilainya hanya
  *      diketahui Telegram dan server ini, dan dikirim pada setiap permintaan.
  *   2. Chat pengirimnya harus terdaftar dan aktif di tabel penerima.
- *   3. Isi callback_data harus cocok persis dengan bentuk yang dikenal.
+ *   3. Nomor yang mendaftar harus sudah ada di daftar putih, DAN harus terbukti
+ *      milik pengirimnya sendiri — bukan kartu kontak orang lain.
+ *   4. Isi callback_data harus cocok persis dengan bentuk yang dikenal.
  *
  * Tanpa lapis pertama, siapa pun yang menebak alamat ini bisa menandai seluruh
  * permintaan callback sebagai sudah dihubungi, dan daftar kerja admin berhenti
  * mencerminkan kenyataan. Tanpa lapis kedua, siapa pun yang menemukan botnya
  * bisa mengetik /belum lalu membaca nama dan nomor telepon seluruh prospek.
+ * Tanpa lapis ketiga, siapa pun yang punya nomor pengelola di buku alamatnya
+ * bisa meneruskan kartu kontaknya lalu masuk sebagai dia.
  */
 class TelegramWebhookController extends Controller
 {
     /**
-     * Percobaan /daftar yang gagal, per chat, per jam.
+     * Percobaan konfirmasi nomor yang ditolak, per chat, per jam.
      *
-     * Kode pendaftarannya pendek supaya bisa diketik ulang dari layar ponsel,
-     * jadi ia perlu pembatas tebakan. Tanpa ini, bot yang alamatnya terlanjur
-     * diketahui bisa ditebak kodenya terus-menerus tanpa hambatan apa pun.
+     * Bukan untuk menahan tebakan — tidak ada yang bisa ditebak, sebab nomornya
+     * datang dari Telegram dan bukan diketik. Gunanya menahan banjir percobaan
+     * dari satu chat, yang kalau dibiarkan hanya memenuhi log dan menghabiskan
+     * jatah permintaan ke Bot API.
      */
-    private const MAKS_DAFTAR_GAGAL = 5;
+    private const MAKS_TOLAK = 5;
 
     public function __construct(
         private Telegram $telegram,
@@ -168,20 +173,32 @@ class TelegramWebhookController extends Controller
     private function tanganiPesan(array $pesan): void
     {
         $chatId = $this->chatId($pesan['chat']['id'] ?? null);
+
+        if ($chatId === null) {
+            return;
+        }
+
+        // Nomor yang dibagikan lewat tombol datang sebagai "contact", bukan
+        // sebagai teks. Diperiksa lebih dulu karena pesan semacam ini tidak
+        // punya isi teks sama sekali.
+        if (isset($pesan['contact'])) {
+            $this->konfirmasiNomor($chatId, $pesan);
+
+            return;
+        }
+
         $teks = trim((string) ($pesan['text'] ?? ''));
 
-        if ($chatId === null || $teks === '') {
+        if ($teks === '') {
             return;
         }
 
         // Perintah di grup datang sebagai "/belum@NamaBot". Akhirannya dibuang
         // supaya perintah yang sama bekerja di chat pribadi maupun di grup.
         $perintah = strtolower(preg_replace('/@\S+$/', '', strtok($teks, ' ') ?: ''));
-        $argumen = trim((string) substr($teks, strlen(strtok($teks, ' ') ?: '')));
 
         match ($perintah) {
             '/start' => $this->mulai($chatId),
-            '/daftar' => $this->daftar($chatId, $argumen, $pesan),
             '/belum' => $this->belum($chatId),
             '/stop' => $this->berhenti($chatId),
             default => $this->bantuan($chatId),
@@ -191,7 +208,7 @@ class TelegramWebhookController extends Controller
     private function mulai(string $chatId): void
     {
         if (TelegramPenerima::berhak($chatId)) {
-            $this->telegram->kirim($chatId,
+            $this->telegram->kirimTanpaPapanTuts($chatId,
                 "✅ <b>Chat ini sudah terdaftar.</b>\n\n"
                 ."Notifikasi permintaan callback akan masuk ke sini.\n\n"
                 .$this->daftarPerintah()
@@ -200,78 +217,110 @@ class TelegramWebhookController extends Controller
             return;
         }
 
-        $this->telegram->kirim($chatId,
-            "👋 <b>Bot Notifikasi Callback UNSIA Story</b>\n\n"
-            ."Chat ini <b>belum terdaftar</b>, jadi belum menerima notifikasi apa pun.\n\n"
-            ."Untuk mendaftar, kirim perintah berikut beserta kode yang diberikan "
-            ."pengelola:\n\n<code>/daftar KODE</code>\n\n"
-            ."Kodenya bisa dilihat pengelola di Panel &gt; Notifikasi Telegram."
+        // Tidak ada kode yang perlu diketik. Yang diminta nomornya sendiri,
+        // dan Telegram yang mengirimkannya — jadi tidak ada yang bisa
+        // diteruskan, difoto, atau tertinggal di layar orang lain.
+        $this->telegram->kirimMintaKontak($chatId,
+            "👋 <b>Bot Notifikasi Prospek UNSIA Story</b>\n\n"
+            ."Chat ini <b>belum terdaftar</b>.\n\n"
+            ."Tekan tombol <b>📱 Bagikan nomor saya</b> di bawah untuk mengonfirmasi "
+            ."bahwa Anda pemilik nomor yang didaftarkan pengelola.\n\n"
+            ."Kalau tombolnya tidak muncul, ketik /start sekali lagi."
         );
     }
 
     /**
-     * Mendaftarkan chat ini sebagai penerima.
+     * Nomor dibagikan lewat tombol. Dicocokkan dengan daftar putih.
+     *
+     * DUA PEMERIKSAAN, DAN KEDUANYA WAJIB.
+     *
+     * Pertama: nomor yang dikirim harus MILIK PENGIRIMNYA. Telegram
+     * mengizinkan siapa pun meneruskan kartu kontak orang lain dari buku
+     * alamatnya, dan kartu itu datang lewat jalur yang sama persis. Tanpa
+     * pemeriksaan contact.user_id === from.id, siapa pun yang punya nomor
+     * pengelola di kontaknya bisa meneruskannya lalu masuk sebagai dia.
+     *
+     * Kedua: nomornya harus sudah ada di daftar putih. Nomor yang benar-benar
+     * miliknya sendiri pun tidak cukup kalau pengelola tidak pernah
+     * mendaftarkannya.
      *
      * @param  array<string, mixed>  $pesan
      */
-    private function daftar(string $chatId, string $argumen, array $pesan): void
+    private function konfirmasiNomor(string $chatId, array $pesan): void
     {
-        $kunci = 'telegram-daftar:'.$chatId;
+        $kunci = 'telegram-konfirmasi:'.$chatId;
 
-        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_DAFTAR_GAGAL)) {
-            $this->telegram->kirim($chatId,
+        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_TOLAK)) {
+            $this->telegram->kirimTanpaPapanTuts($chatId,
                 '⛔ Terlalu banyak percobaan. Coba lagi satu jam lagi.');
 
             return;
         }
 
-        // hash_equals lagi, dengan alasan yang sama seperti pada rahasia
-        // webhook: kode ini pendek, dan perbandingan yang berhenti di aksara
-        // pertama yang salah mempersempit tebakan.
-        if (! hash_equals($this->telegram->kodeDaftar(), $argumen)) {
+        $kontak = $pesan['contact'];
+        $pemilik = isset($kontak['user_id']) ? (string) $kontak['user_id'] : null;
+        $pengirim = isset($pesan['from']['id']) ? (string) $pesan['from']['id'] : null;
+
+        if ($pemilik === null || $pengirim === null || ! hash_equals($pengirim, $pemilik)) {
             RateLimiter::hit($kunci, 3600);
 
-            $this->telegram->kirim($chatId,
-                "❌ Kode pendaftaran salah.\n\nFormatnya: <code>/daftar KODE</code>");
+            Log::warning('Kartu kontak orang lain dikirim ke bot Telegram', [
+                'chat_id' => $chatId,
+            ]);
+
+            $this->telegram->kirimTanpaPapanTuts($chatId,
+                "❌ Itu nomor orang lain.\n\n"
+                .'Tekan tombol <b>📱 Bagikan nomor saya</b>, jangan melampirkan kontak '
+                .'dari buku alamat. Ketik /start untuk memunculkan tombolnya lagi.');
+
+            return;
+        }
+
+        $penerima = TelegramPenerima::cariNomor($kontak['phone_number'] ?? null);
+
+        if ($penerima === null) {
+            RateLimiter::hit($kunci, 3600);
+
+            // Nomornya TIDAK disebut ulang dalam balasan. Bot yang memulangkan
+            // nomor yang baru dikirim hanya memastikan bahwa nomor itu memang
+            // terbaca, dan balasan ini bisa terbaca orang lain di layar yang
+            // sama.
+            $this->telegram->kirimTanpaPapanTuts($chatId,
+                "❌ <b>Nomor Anda belum didaftarkan.</b>\n\n"
+                .'Minta pengelola mendaftarkan nomor Anda lebih dulu di '
+                .'Panel &gt; Notifikasi Telegram, lalu ketik /start lagi.');
+
+            return;
+        }
+
+        if (! $penerima->aktif) {
+            $this->telegram->kirimTanpaPapanTuts($chatId,
+                "⏸ Nomor Anda terdaftar tetapi sedang <b>dinonaktifkan</b> pengelola.\n\n"
+                .'Hubungi pengelola untuk mengaktifkannya kembali.');
 
             return;
         }
 
         RateLimiter::clear($kunci);
 
-        $penerima = TelegramPenerima::firstOrNew(['chat_id' => $chatId]);
-
+        /*
+         | Chat id lama ditimpa, bukan ditolak.
+         |
+         | Orang yang ganti ponsel atau membuat ulang akun Telegram-nya punya
+         | chat id baru dengan nomor yang sama. Menolaknya akan membuat
+         | pengelola harus menghapus lalu mendaftarkan ulang nomornya — padahal
+         | Telegram sudah membuktikan bahwa ia pemilik nomor yang sama.
+         */
+        $penerima->chat_id = $chatId;
         $penerima->nama = trim(
             ($pesan['from']['first_name'] ?? '').' '.($pesan['from']['last_name'] ?? '')
-        ) ?: null;
+        ) ?: $penerima->nama;
         $penerima->username = $pesan['from']['username'] ?? null;
-
-        /*
-         | Chat yang pernah dinonaktifkan dari panel TIDAK dinyalakan kembali
-         | oleh /daftar.
-         |
-         | Penonaktifan adalah keputusan pengelola. Kalau kode yang sama bisa
-         | membatalkannya, tombol "Nonaktifkan" di panel tidak berarti apa pun:
-         | orang yang baru saja dicabut aksesnya tinggal mengirim /daftar sekali
-         | lagi. Yang baru mendaftar tentu langsung aktif.
-         */
-        if (! $penerima->exists) {
-            $penerima->aktif = true;
-        }
-
         $penerima->save();
 
-        if (! $penerima->aktif) {
-            $this->telegram->kirim($chatId,
-                "⏸ Chat ini terdaftar tetapi sedang <b>dinonaktifkan</b> oleh pengelola.\n\n"
-                .'Hubungi pengelola untuk mengaktifkannya kembali.');
-
-            return;
-        }
-
-        $this->telegram->kirim($chatId,
-            "✅ <b>Pendaftaran berhasil.</b>\n\n"
-            ."Mulai sekarang setiap permintaan callback baru akan dikirim ke chat ini.\n\n"
+        $this->telegram->kirimTanpaPapanTuts($chatId,
+            "✅ <b>Terkonfirmasi.</b>\n\n"
+            ."Mulai sekarang setiap permintaan callback baru dikirim ke chat ini.\n\n"
             .$this->daftarPerintah()
         );
     }
@@ -315,7 +364,7 @@ class TelegramWebhookController extends Controller
 
     private function berhenti(string $chatId): void
     {
-        $penerima = TelegramPenerima::query()->where('chat_id', $chatId)->first();
+        $penerima = TelegramPenerima::cariChat($chatId);
 
         if ($penerima === null) {
             $this->telegram->kirim($chatId, 'Chat ini memang belum terdaftar.');
@@ -327,8 +376,8 @@ class TelegramWebhookController extends Controller
 
         $this->telegram->kirim($chatId,
             "🔕 <b>Notifikasi dihentikan.</b>\n\n"
-            .'Kirim <code>/daftar KODE</code> lagi kalau ingin menerimanya kembali, '
-            .'atau minta pengelola mengaktifkannya dari panel.');
+            .'Minta pengelola mengaktifkannya lagi dari panel kalau ingin menerimanya '
+            .'kembali. Nomor Anda tetap tercatat.');
     }
 
     private function bantuan(string $chatId): void
