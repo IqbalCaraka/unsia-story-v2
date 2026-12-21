@@ -27,13 +27,10 @@
    masuk. Ciphertext-nya sekitar 250 aksara.
 
    KALAU SUATU SAAT TERKUNCI DI LUAR
-   Pakai kode pemulihan di halaman masuk. Kalau kode itu pun hilang, jalankan
-   ini di phpMyAdmin - ganti alamat emailnya:
-
-     UPDATE `users` SET `otp_rahasia` = NULL, `otp_dikonfirmasi_pada` = NULL, `otp_pemulihan` = NULL WHERE `email` = 'ganti@dengan.email';
-
-   CATAT PERINTAH ITU SEKARANG. Mencarinya saat sudah terkunci di luar jauh
-   lebih sulit daripada menyalinnya hari ini.
+   Pakai kode pemulihan di halaman masuk. Kalau kode itu pun hilang, prosedur
+   resetnya ada di catatan internal pengelola - sengaja tidak ditulis di sini
+   maupun di panel, sebab perintah itu mematikan lapisan keamanan yang baru saja
+   dipasang berkas ini.
 
    URUTAN
    Berdiri sendiri. Tidak bergantung pada berkas migrasi mana pun.

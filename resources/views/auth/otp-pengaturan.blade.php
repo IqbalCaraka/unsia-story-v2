@@ -166,15 +166,16 @@
         <div class="card border-0 shadow-sm mt-4">
             <div class="card-body">
                 <h6 class="fw-bold mb-2">Kalau Anda terkunci di luar</h6>
-                <p class="text-muted small mb-2">
-                    Pakai kode pemulihan di halaman masuk. Kalau kode itu pun hilang, Super Admin
-                    lain bisa membukanya lewat phpMyAdmin:
-                </p>
-                <code class="d-block small bg-light border rounded p-2" style="white-space: normal; word-break: break-all;">
-                    UPDATE users SET otp_rahasia = NULL, otp_dikonfirmasi_pada = NULL, otp_pemulihan = NULL WHERE email = '...';
-                </code>
-                <p class="text-muted mt-2 mb-0" style="font-size: 12px;">
-                    Catat ini sekarang. Mencarinya saat sudah terkunci di luar jauh lebih sulit.
+                {{-- Jalan pemulihan terakhirnya sengaja TIDAK ditulis di halaman ini.
+                     Siapa pun yang berhasil membuka sesi Super Admin orang lain akan
+                     membacanya di sini juga, dan halaman ini justru dibuat untuk
+                     menahan orang seperti itu. Prosedurnya disimpan di luar
+                     repositori, di berkas dokumen internal. --}}
+                <p class="text-muted small mb-0">
+                    Ketik salah satu <strong>kode pemulihan</strong> Anda di kolom kode pada halaman
+                    masuk &mdash; tempatnya sama dengan kode enam digit. Tiap kode hanya berlaku
+                    sekali. Kalau kode pemulihannya ikut hilang, hubungi Super Admin lain;
+                    prosedur membukanya ada di catatan internal pengelola.
                 </p>
             </div>
         </div>
