@@ -662,6 +662,26 @@ class NotifikasiTelegramTest extends TestCase
             ->assertSee('menunjuk alamat lain');
     }
 
+    /**
+     * Teks undangan memuat dua hal yang dibutuhkan calon penerima: link botnya
+     * dan kodenya. Tokennya TIDAK boleh ikut — ia setara password bot, dan
+     * teks ini memang dimaksudkan untuk diteruskan ke orang lain.
+     */
+    public function test_teks_undangan_memuat_link_bot_dan_kode_tanpa_token(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => [
+            'username' => 'UnsiaStoryBot',
+        ]])]);
+
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)->get(route('admin.telegram.index'))
+            ->assertOk()
+            ->assertSee('https://t.me/UnsiaStoryBot')
+            ->assertSee('/daftar '.app(Telegram::class)->kodeDaftar())
+            ->assertDontSee(self::TOKEN);
+    }
+
     public function test_superadmin_bisa_menonaktifkan_penerima(): void
     {
         $super = User::factory()->create(['role' => 'superadmin']);

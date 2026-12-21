@@ -267,12 +267,46 @@
                     <li>Bot membalas &ldquo;Pendaftaran berhasil&rdquo;, dan namanya muncul di daftar penerima.</li>
                 </ol>
 
-                <div class="alert alert-secondary small mb-0">
+                <div class="alert alert-secondary small mb-3">
                     <strong>Kodenya rahasia.</strong> Siapa pun yang memegangnya bisa
                     mendaftarkan dirinya sendiri lalu membaca nama dan nomor telepon
                     seluruh prospek lewat <code>/belum</code>. Kirimkan hanya kepada orang
                     yang memang berwenang.
                 </div>
+
+                {{-- Teks siap salin.
+                     Ada karena pertanyaan kedua yang selalu menyusul adalah "lalu
+                     saya kirim apa ke orangnya". Tanpa ini, pengelola menyusun
+                     sendiri penjelasannya tiap kali ada penerima baru — dan yang
+                     paling sering terlupa justru langkah Start, yang tanpanya bot
+                     tidak punya alamat untuk mengirim sama sekali. --}}
+                <label class="form-label small fw-semibold mb-1">
+                    Teks undangan &mdash; salin lalu kirim ke orangnya
+                </label>
+                <textarea id="undangan" class="form-control form-control-sm mb-2"
+                          rows="7" readonly
+                          style="font-size: 12px; resize: vertical;">{{ trim("Halo, tolong daftarkan Telegram kamu untuk menerima notifikasi prospek UNSIA Story.
+
+Caranya:
+1. Buka " . ($namaBot ? 'https://t.me/' . $namaBot : '[link bot menyusul]') . "
+2. Tekan tombol START
+3. Kirim pesan ini persis:
+/daftar {$kode}
+
+Nanti botnya balas \"Pendaftaran berhasil\".
+
+Kodenya jangan diteruskan ke siapa pun.") }}</textarea>
+
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="salin-undangan"
+                        @disabled(! $namaBot)>
+                    <i class="fas fa-copy me-1"></i> Salin teks undangan
+                </button>
+
+                @unless ($namaBot)
+                    <div class="text-muted small mt-2">
+                        Link botnya baru muncul setelah token terisi di <code>.env</code>.
+                    </div>
+                @endunless
             </div>
         </div>
 
@@ -304,4 +338,43 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var tombol = document.getElementById('salin-undangan');
+    var kotak = document.getElementById('undangan');
+
+    if (! tombol || ! kotak) {
+        return;
+    }
+
+    tombol.addEventListener('click', function () {
+        // select() lebih dulu, baru clipboard API. navigator.clipboard tidak ada
+        // di halaman yang dibuka lewat http biasa, dan panel ini kadang dibuka
+        // dari jaringan lokal saat menguji — tanpa jalur cadangan, tombolnya
+        // mati tanpa pesan apa pun.
+        kotak.select();
+        kotak.setSelectionRange(0, 99999);
+
+        var selesai = function () {
+            tombol.innerHTML = '<i class="fas fa-check me-1"></i> Tersalin';
+            setTimeout(function () {
+                tombol.innerHTML = '<i class="fas fa-copy me-1"></i> Salin teks undangan';
+            }, 2000);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(kotak.value).then(selesai, function () {
+                document.execCommand('copy');
+                selesai();
+            });
+
+            return;
+        }
+
+        document.execCommand('copy');
+        selesai();
+    });
+});
+</script>
 @endsection
