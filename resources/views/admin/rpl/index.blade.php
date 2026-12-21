@@ -33,6 +33,30 @@
     $dasarJenis = $dasarTab + array_filter(['status' => $status]);
 @endphp
 
+{{-- Peringatan nomor polos. Hanya muncul kalau memang masih ada, dan hilang
+     sendiri begitu semuanya terenkripsi — jadi ia tidak menjadi hiasan tetap
+     yang lama-lama tidak dibaca siapa pun. --}}
+@if ($nomorPolos > 0)
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="fas fa-unlock me-1"></i>
+            <strong>{{ number_format($nomorPolos, 0, ',', '.') }} nomor</strong> masih tersimpan
+            tanpa enkripsi di basis data &mdash; terkumpul sebelum enkripsi ini dipasang.
+            <div class="small text-muted mt-1">
+                Nomor baru otomatis terenkripsi. Yang lama perlu sekali tekan di sini.
+            </div>
+        </div>
+
+        <form action="{{ route('admin.rpl.enkripsi-nomor') }}" method="POST"
+              onsubmit="return confirm('Enkripsi {{ $nomorPolos }} nomor yang masih polos? Nomornya tetap tampil asli di panel ini.')">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-dark text-nowrap">
+                <i class="fas fa-lock me-1"></i> Enkripsi sekarang
+            </button>
+        </form>
+    </div>
+@endif
+
 @include('admin.rpl.partials.statistik')
 
 @if (session('success'))

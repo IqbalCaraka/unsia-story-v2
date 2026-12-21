@@ -19,6 +19,50 @@ class RplLead extends Model
     ];
 
     /**
+     * Nomor WhatsApp disimpan terenkripsi, dibaca apa adanya.
+     *
+     * Penyandiannya dikerjakan cast, bukan controller: dengan begitu tidak ada
+     * satu pun jalan masuk yang bisa melewatinya — formulir publik, impor,
+     * perbaikan lewat tinker, semuanya lewat sini. Dan tidak ada satu pun
+     * tempat pembacanya yang perlu tahu bahwa kolomnya terenkripsi.
+     *
+     * Akibat yang harus diingat: nomor TIDAK BISA dicari lewat LIKE di SQL lagi.
+     * Enkripsinya memakai IV acak, jadi nomor yang sama menghasilkan ciphertext
+     * berbeda tiap kali. Penyaringnya dikerjakan di PHP — lihat
+     * Admin\RplLeadController.
+     */
+    protected function casts(): array
+    {
+        return ['whatsapp' => \App\Casts\NomorTerenkripsi::class];
+    }
+
+    /**
+     * Nomornya masih tersimpan polos, belum terenkripsi.
+     *
+     * Dibaca dari nilai MENTAH kolomnya, bukan dari hasil cast: cast memulangkan
+     * nomor asli untuk kedua keadaan, jadi ia tidak bisa membedakan keduanya.
+     *
+     * Dipakai panel untuk menghitung dan mengenkripsi baris lama — yang sudah
+     * terkumpul sejak September, jauh sebelum enkripsi ini ada.
+     */
+    public function nomorMasihPolos(): bool
+    {
+        $mentah = $this->getRawOriginal('whatsapp');
+
+        if ($mentah === null || $mentah === '') {
+            return false;
+        }
+
+        try {
+            \Illuminate\Support\Facades\Crypt::decryptString($mentah);
+
+            return false;
+        } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+            return true;
+        }
+    }
+
+    /**
      * Nilai bawaan kolom status juga disebut DI SINI, bukan hanya di basis data.
      *
      * Basis data mengisinya saat baris disimpan, tetapi objek yang baru dibuat

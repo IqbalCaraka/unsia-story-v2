@@ -100,7 +100,6 @@ class RplLeadController extends Controller
         $semua = RplLead::query()
             ->when($dari, fn ($q) => $q->where('created_at', '>=', $dari))
             ->when($sampai, fn ($q) => $q->where('created_at', '<=', $sampai))
-            ->when($cari !== null, fn ($q) => $this->saringPencarian($q, $cari))
             // id ikut diurutkan sebagai pemecah seri. Dua pengisian dari orang
             // yang sama bisa jatuh pada detik yang sama - orang menekan kirim
             // dua kali, atau mengulang segera sesudahnya - dan tanpa pemecah
@@ -108,6 +107,13 @@ class RplLeadController extends Controller
             // tiap kali halaman dimuat, menampilkan data lama di satu kunjungan
             // dan data baru di kunjungan berikutnya.
             ->latest()->orderByDesc('id')->get();
+
+        // Pencarian disaring SESUDAH barisnya dibaca, bukan di dalam kueri:
+        // nomornya tersimpan terenkripsi dan tidak bisa dicocokkan LIKE. Rentang
+        // waktu tetap di SQL, sebab created_at memang tidak terenkripsi.
+        if ($cari !== null) {
+            $semua = $this->saringPencarian($semua, $cari);
+        }
 
         $jenis = $this->jenis($request);
 
@@ -155,7 +161,54 @@ class RplLeadController extends Controller
             'bulanan' => $this->bulanan($semua, $dari, $sampai),
             'perProdi' => $this->perProdi($semua),
             'belumAda' => $this->belumAda($orang->items()),
+            // Dihitung dari SELURUH tabel, bukan dari yang sedang tersaring:
+            // nomor polos yang tersembunyi di luar rentang waktu yang sedang
+            // dilihat tetap perlu diketahui dan dienkripsi.
+            'nomorPolos' => RplLead::query()->get(['id', 'whatsapp'])
+                ->filter(fn (RplLead $lead) => $lead->nomorMasihPolos())
+                ->count(),
         ]);
+    }
+
+    /**
+     * Mengenkripsi nomor yang masih tersimpan polos.
+     *
+     * DIJALANKAN DARI PANEL, bukan dari perintah artisan: hosting yang dipakai
+     * tidak punya akses Terminal, jadi perintah apa pun tidak bisa dijalankan di
+     * server. Tanpa tombol ini, baris yang terkumpul sejak September akan
+     * selamanya tersimpan polos — dan enkripsi yang hanya berlaku untuk data
+     * baru tidak melindungi apa pun yang sudah ada.
+     *
+     * Disimpan ulang satu per satu lewat save(), bukan dengan update massal:
+     * penyandiannya dikerjakan cast model, dan update massal melewati cast sama
+     * sekali — nomornya akan tersimpan apa adanya, tetap polos, sambil tampak
+     * seolah sudah dikerjakan.
+     */
+    public function enkripsiNomorLama()
+    {
+        $jumlah = 0;
+
+        // chunkById, bukan get(): jumlah barisnya tidak diketahui, dan membaca
+        // seluruh tabel sekaligus di hosting bersama bisa kehabisan memori.
+        RplLead::query()->chunkById(200, function ($baris) use (&$jumlah) {
+            foreach ($baris as $lead) {
+                if (! $lead->nomorMasihPolos()) {
+                    continue;
+                }
+
+                // Dibaca lewat cast (memulangkan nomor polos apa adanya), lalu
+                // ditulis lewat cast (menyandikannya).
+                $lead->whatsapp = $lead->whatsapp;
+                $lead->save();
+
+                $jumlah++;
+            }
+        });
+
+        return redirect()->route('admin.rpl.index', $this->penyaringAktif())
+            ->with('success', $jumlah > 0
+                ? "{$jumlah} nomor berhasil dienkripsi."
+                : 'Tidak ada nomor polos yang tersisa — semuanya sudah terenkripsi.');
     }
 
     /**
@@ -376,36 +429,52 @@ class RplLeadController extends Controller
     }
 
     /**
-     * Mencari nama, email, atau nomor WhatsApp.
+     * Mencari nama, email, atau nomor WhatsApp — DI PHP, bukan di SQL.
      *
-     * DIBUNGKUS SATU where() TERSENDIRI. Tanpa kurung itu, orWhere di dalamnya
-     * akan berdiri sejajar dengan penyaring tanggal di luar, sehingga satu nama
-     * yang cocok menembus batas rentang waktu dan muncul di luar periode yang
-     * sedang dilihat.
+     * Nomornya tersimpan terenkripsi dengan IV acak, sehingga nomor yang sama
+     * menghasilkan ciphertext berbeda tiap kali. Tidak ada pola yang bisa
+     * dicocokkan LIKE, dan penyaring SQL untuk kolom itu akan selalu nihil
+     * tanpa memberi tanda apa pun bahwa ia tidak bekerja.
      *
-     * Nomornya dicocokkan sebagai digit. Kolom whatsapp diisi
-     * KonversiController setelah dibersihkan, tetapi admin yang menyalin nomor
-     * dari WhatsApp membawa serta spasi, tanda hubung, dan awalan +62 — tanpa
-     * pengambilan digit ini, pencarian nomor nyaris selalu gagal padahal justru
-     * nomor yang paling sering dicari.
+     * Nama dan email ikut disaring di sini, bukan dipecah dua, supaya satu kata
+     * kunci tidak perlu melewati dua lapis penyaring yang berbeda sifatnya.
+     * Halaman ini memang sudah membaca seluruh barisnya ke PHP untuk
+     * pengelompokan per orang, jadi tidak ada kueri tambahan yang dikeluarkan.
      *
-     * Kata kuncinya masuk sebagai parameter terikat, jadi dibaca sebagai teks
-     * biasa yang dicari. Tanda % dan _ memang masih berlaku sebagai pola, dan
-     * itu dibiarkan: akibat terburuknya hanya hasil yang lebih luas.
+     * Nomornya dicocokkan sebagai digit. Kolomnya diisi KonversiController
+     * setelah dibersihkan, tetapi admin yang menyalin nomor dari WhatsApp
+     * membawa serta spasi, tanda hubung, dan awalan +62 — tanpa pengambilan
+     * digit ini, pencarian nomor nyaris selalu gagal padahal justru nomor yang
+     * paling sering dicari.
+     *
+     * @param  Collection<int, RplLead>  $semua
+     * @return Collection<int, RplLead>
      */
-    private function saringPencarian($query, string $cari)
+    private function saringPencarian(Collection $semua, string $cari): Collection
     {
+        $kata = mb_strtolower($cari);
+
+        // Dua bentuk angka dari kata kunci yang sama, dihitung sekali di luar
+        // perulangan: apa adanya, dan tanpa awalan 0 atau 62.
+        $angka = preg_replace('/[^0-9]/', '', $cari);
         $digit = $this->digitInti($cari);
 
-        return $query->where(function ($q) use ($cari, $digit) {
-            $q->where('nama', 'like', '%'.$cari.'%')
-                ->orWhere('email', 'like', '%'.$cari.'%')
-                ->orWhere('whatsapp', 'like', '%'.$cari.'%');
-
-            if ($digit !== null) {
-                $q->orWhere('whatsapp', 'like', '%'.$digit.'%');
+        return $semua->filter(function (RplLead $lead) use ($kata, $angka, $digit) {
+            if (str_contains(mb_strtolower((string) $lead->nama), $kata)
+                || str_contains(mb_strtolower((string) $lead->email), $kata)) {
+                return true;
             }
-        });
+
+            // Nomornya dibaca lewat cast, jadi yang dibandingkan nomor asli.
+            $nomor = preg_replace('/[^0-9]/', '', (string) $lead->whatsapp);
+
+            if ($nomor === '' || ($angka === '' && $digit === null)) {
+                return false;
+            }
+
+            return ($angka !== '' && str_contains($nomor, $angka))
+                || ($digit !== null && str_contains($nomor, $digit));
+        })->values();
     }
 
     /**

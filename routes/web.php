@@ -213,6 +213,11 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
     // membatalkan adalah mengubah statusnya langsung di basis data.
     Route::patch('/konversi/{id}/belum', [RplLeadController::class, 'markPending'])->name('rpl.pending');
 
+    // Mengenkripsi nomor yang masih tersimpan polos. Dijalankan dari panel,
+    // bukan perintah artisan: hosting yang dipakai tidak punya akses Terminal.
+    Route::post('/konversi/enkripsi-nomor', [RplLeadController::class, 'enkripsiNomorLama'])
+        ->name('rpl.enkripsi-nomor');
+
     // Pengajuan bantuan pendanaan
     Route::get('/bantuan', [PengajuanBantuanController::class, 'index'])->name('bantuan.index');
     Route::get('/bantuan/{id}/berkas/{jenis}', [PengajuanBantuanController::class, 'berkas'])->name('bantuan.berkas');
