@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ImageUploadController;
 use App\Http\Controllers\Api\MataKuliahController;
 use App\Http\Controllers\Auth\BuatAkunController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\BantuanPendanaanController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CashbackController;
@@ -124,6 +125,26 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 Route::get('/admin/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/admin/login', [LoginController::class, 'login']);
 Route::post('/admin/logout', [LoginController::class, 'logout'])->name('logout');
+
+/*
+| Verifikasi dua langkah.
+|
+| Tantangannya SENGAJA di luar middleware auth: pada tahap ini password
+| memang sudah benar, tetapi orangnya belum masuk. Yang menjaganya adalah
+| penanda login tertunda di session, diperiksa controllernya sendiri.
+*/
+Route::get('/admin/otp', [OtpController::class, 'tampilkanTantangan'])->name('otp.tantangan');
+Route::post('/admin/otp', [OtpController::class, 'verifikasiTantangan']);
+Route::post('/admin/otp/batal', [OtpController::class, 'batalkanTantangan'])->name('otp.batal');
+
+// Pengaturannya menuntut sudah masuk DAN berperan Super Admin.
+Route::middleware(['auth', 'superadmin'])->group(function () {
+    Route::get('/admin/keamanan', [OtpController::class, 'tampilkanPengaturan'])->name('otp.pengaturan');
+    Route::post('/admin/keamanan/pasang', [OtpController::class, 'pasang'])->name('otp.pasang');
+    Route::post('/admin/keamanan/konfirmasi', [OtpController::class, 'konfirmasi'])->name('otp.konfirmasi');
+    Route::post('/admin/keamanan/pemulihan', [OtpController::class, 'buatUlangPemulihan'])->name('otp.pemulihan');
+    Route::delete('/admin/keamanan', [OtpController::class, 'matikan'])->name('otp.matikan');
+});
 
 // Mahasiswa yang datanya sudah didaftarkan admin membuat password awalnya
 // sendiri. Akunnya tidak dibuat di sini — yang belum ada hanya passwordnya.

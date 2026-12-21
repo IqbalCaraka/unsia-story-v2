@@ -478,6 +478,18 @@
                             <i class="fas fa-calendar-days"></i> Kalender Akademik
                         </a>
                     </li>
+                    {{-- Diberi penanda kalau verifikasi dua langkahnya belum dipasang.
+                         Fitur keamanan yang harus dicari sendiri hampir tidak pernah
+                         dipasang siapa pun. --}}
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('otp.*') ? 'active' : '' }}"
+                           href="{{ route('otp.pengaturan') }}">
+                            <i class="fas fa-shield-halved"></i> Keamanan Akun
+                            @unless (auth()->user()->otpAktif())
+                                <span class="badge bg-warning text-dark ms-1" title="Verifikasi dua langkah belum aktif">!</span>
+                            @endunless
+                        </a>
+                    </li>
                 @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.tahun-ajar.*') ? 'active' : '' }}"

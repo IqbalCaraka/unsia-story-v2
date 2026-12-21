@@ -53,10 +53,32 @@ class LoginController extends Controller
             'password' => $validated['password'],
         ];
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        // Auth::validate, BUKAN Auth::attempt: passwordnya diperiksa tanpa
+        // langsung menjadikan orangnya masuk. Super Admin yang memasang
+        // verifikasi dua langkah masih harus melewati satu tahap lagi, dan
+        // masuk dulu lalu dikeluarkan kembali akan meninggalkan celah —
+        // sekejap pun — saat ia sudah berwenang penuh tanpa kode.
+        if (Auth::validate($credentials)) {
+            $pengguna = Auth::getLastAttempted();
+
             // Hitungannya dinolkan supaya percobaan gagal sebelumnya tidak
             // menghalangi pemilik akun yang akhirnya ingat passwordnya.
             RateLimiter::clear($kunci);
+
+            if ($pengguna->perluOtp()) {
+                // Session diputar ulang SEBELUM menitipkan login tertunda,
+                // supaya id session yang mungkin sudah diketahui orang lain
+                // tidak bisa dipakai menumpang tahap kedua ini.
+                $request->session()->regenerate();
+
+                \App\Http\Controllers\Auth\OtpController::tundaLogin(
+                    $request, $pengguna, $request->boolean('remember')
+                );
+
+                return redirect()->route('otp.tantangan');
+            }
+
+            Auth::login($pengguna, $request->boolean('remember'));
 
             $request->session()->regenerate();
 

@@ -32,7 +32,116 @@ class User extends Authenticatable
             'terakhir_login_pada' => 'datetime',
             'password_dikirim_pada' => 'datetime',
             'password' => 'hashed',
+
+            // Rahasia TOTP disimpan terenkripsi. Kalau tersimpan polos, siapa
+            // pun yang memegang dump basis data bisa membuat kode yang sah
+            // sendiri — dan password yang bocor jadi cukup untuk masuk.
+            'otp_rahasia' => \App\Casts\TerenkripsiLunak::class,
+            'otp_dikonfirmasi_pada' => 'datetime',
         ];
+    }
+
+    /**
+     * Verifikasi dua langkahnya sudah terpasang dan terbukti bekerja.
+     *
+     * Dua syarat, bukan satu. Rahasia yang sudah dibuat tetapi belum pernah
+     * diuji dengan kode sungguhan BELUM boleh diberlakukan: orang yang salah
+     * memindai QR akan terkunci di luar akunnya sendiri, dan tidak ada Terminal
+     * di server untuk membatalkannya.
+     */
+    public function otpAktif(): bool
+    {
+        return $this->otp_rahasia !== null && $this->otp_dikonfirmasi_pada !== null;
+    }
+
+    /**
+     * Akun ini harus melewati langkah OTP saat masuk.
+     *
+     * Hanya Super Admin. Role lain tidak ditawari pemasangannya, jadi
+     * pemeriksaan ini tidak akan pernah benar untuk mereka — tetapi disebut
+     * eksplisit supaya kalau suatu saat ada rahasia tertinggal di akun yang
+     * rolenya diturunkan, ia tidak diam-diam ikut diminta OTP.
+     */
+    public function perluOtp(): bool
+    {
+        return $this->isSuperadmin() && $this->otpAktif();
+    }
+
+    /**
+     * Membuat kode pemulihan baru dan menyimpan HASH-nya.
+     *
+     * Yang dipulangkan adalah kode aslinya, dan itu satu-satunya kesempatan
+     * membacanya — sesudah ini hanya hash-nya yang tersimpan. Kode pemulihan
+     * yang tersimpan polos sama saja dengan password cadangan yang tertulis di
+     * sebelah pintu.
+     *
+     * @return list<string>
+     */
+    public function buatKodePemulihan(int $jumlah = 8): array
+    {
+        $kode = [];
+        $hash = [];
+
+        for ($i = 0; $i < $jumlah; $i++) {
+            // Dua kelompok lima aksara: cukup panjang untuk tidak bisa ditebak,
+            // cukup pendek untuk disalin tangan tanpa salah.
+            $satu = strtolower(\Illuminate\Support\Str::random(5).'-'.\Illuminate\Support\Str::random(5));
+
+            $kode[] = $satu;
+            $hash[] = \Illuminate\Support\Facades\Hash::make($satu);
+        }
+
+        $this->forceFill(['otp_pemulihan' => json_encode($hash)])->save();
+
+        return $kode;
+    }
+
+    /**
+     * Memakai satu kode pemulihan. Kode yang cocok langsung DIBUANG.
+     *
+     * Sekali pakai, sebab kode pemulihan biasanya disimpan di tempat yang jauh
+     * kurang aman daripada ponsel — tercetak di kertas, tersalin di catatan.
+     * Kode yang bisa dipakai berulang berarti satu kebocoran berlaku selamanya.
+     */
+    public function pakaiKodePemulihan(string $kode): bool
+    {
+        $daftar = json_decode((string) $this->otp_pemulihan, true);
+
+        if (! is_array($daftar)) {
+            return false;
+        }
+
+        foreach ($daftar as $i => $hash) {
+            if (! \Illuminate\Support\Facades\Hash::check(trim($kode), $hash)) {
+                continue;
+            }
+
+            unset($daftar[$i]);
+
+            $this->forceFill(['otp_pemulihan' => json_encode(array_values($daftar))])->save();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Berapa kode pemulihan yang masih tersisa. */
+    public function sisaKodePemulihan(): int
+    {
+        $daftar = json_decode((string) $this->otp_pemulihan, true);
+
+        return is_array($daftar) ? count($daftar) : 0;
+    }
+
+    /** Mematikan verifikasi dua langkah dan membuang seluruh jejaknya. */
+    public function matikanOtp(): void
+    {
+        $this->forceFill([
+            'otp_rahasia' => null,
+            'otp_dikonfirmasi_pada' => null,
+            'otp_pemulihan' => null,
+        ])->save();
     }
 
     public function prodi(): BelongsTo
