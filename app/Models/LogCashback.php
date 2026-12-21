@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\TerenkripsiLunak;
+use App\Models\Concerns\MendeteksiTeksPolos;
 use App\Models\Concerns\PunyaBerkasBukti;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -13,12 +15,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class LogCashback extends Model
 {
-    use PunyaBerkasBukti;
+    use MendeteksiTeksPolos, PunyaBerkasBukti;
 
     protected $table = 'log_cashback';
 
     /** Baris log tidak pernah diubah, jadi updated_at tidak dipakai. */
     public const UPDATED_AT = null;
+
+    /**
+     * Catatan log disimpan terenkripsi.
+     *
+     * Isinya dirangkai dari nomor rekening dan nama pemiliknya — lihat
+     * CashbackController, yang menuliskan "{penyedia} {nomor} a.n. {nama}"
+     * ke sini. Jadi mengenkripsi kolom nomor di pengajuan_cashback tanpa
+     * mengenkripsi catatan ini tidak menutup apa pun: nomornya tetap
+     * terbaca utuh di tabel log.
+     */
+    protected function casts(): array
+    {
+        return ['catatan' => TerenkripsiLunak::class];
+    }
 
     /**
      * Satu-satunya daftar aksi yang sah. Kolomnya varchar biasa, jadi menambah

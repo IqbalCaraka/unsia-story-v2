@@ -226,6 +226,11 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
 
     // Cashback: verifikasi, pembayaran, penolakan
     Route::get('/cashback', [AdminCashbackController::class, 'index'])->name('cashback.index');
+    // Mengenkripsi nomor rekening, nama pemilik, dan catatan log yang masih
+    // tersimpan polos. Dijalankan dari panel, bukan perintah artisan: hosting
+    // yang dipakai tidak punya akses Terminal.
+    Route::post('/cashback/enkripsi-data-lama', [AdminCashbackController::class, 'enkripsiDataLama'])
+        ->name('cashback.enkripsi-data-lama');
 
     // Jejak audit. Didaftarkan SEBELUM route ber-{cashback} supaya "log" tidak
     // pernah dibaca sebagai id pengajuan.

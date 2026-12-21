@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\TerenkripsiLunak;
+use App\Models\Concerns\MendeteksiTeksPolos;
 use App\Models\Concerns\PunyaBerkasBukti;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PengajuanCashback extends Model
 {
-    use PunyaBerkasBukti;
+    use MendeteksiTeksPolos, PunyaBerkasBukti;
 
     protected $table = 'pengajuan_cashback';
 
@@ -28,6 +30,14 @@ class PengajuanCashback extends Model
             'jumlah' => 'decimal:2',
             'diverifikasi_pada' => 'datetime',
             'dibayar_pada' => 'datetime',
+
+            // Nomor rekening dan nama pemiliknya disimpan terenkripsi.
+            // Keduanya bersebelahan di satu baris: nomor tanpa nama masih
+            // bisa disalahgunakan, dan nama tanpa nomor memberi tahu siapa
+            // saja yang pernah menerima pembayaran. Mengenkripsi salah
+            // satunya saja tidak menutup apa pun.
+            'nomor' => TerenkripsiLunak::class,
+            'atas_nama' => TerenkripsiLunak::class,
         ];
     }
 

@@ -33,7 +33,7 @@ class RplLead extends Model
      */
     protected function casts(): array
     {
-        return ['whatsapp' => \App\Casts\NomorTerenkripsi::class];
+        return ['whatsapp' => \App\Casts\TerenkripsiLunak::class];
     }
 
     /**

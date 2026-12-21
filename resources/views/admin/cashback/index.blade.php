@@ -5,6 +5,34 @@
 
 @section('content')
 
+{{-- Peringatan data polos. Hanya muncul kalau memang masih ada, dan hilang
+     sendiri begitu semuanya terenkripsi — jadi ia tidak menjadi hiasan tetap
+     yang lama-lama tidak dibaca siapa pun. --}}
+@if ($dataPolos['total'] > 0)
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="fas fa-unlock me-1"></i>
+            <strong>Nomor rekening dan nama pemiliknya masih tersimpan tanpa enkripsi</strong>
+            &mdash; {{ number_format($dataPolos['pengajuan'], 0, ',', '.') }} pengajuan
+            dan {{ number_format($dataPolos['log'], 0, ',', '.') }} catatan log.
+            <div class="small text-muted mt-1">
+                Data baru otomatis terenkripsi. Yang lama perlu sekali tekan di sini.
+                Nomornya tetap tampil asli di panel &mdash; yang berubah cuma bentuk
+                simpanannya di basis data.
+            </div>
+        </div>
+
+        <form action="{{ route('admin.cashback.enkripsi-data-lama', request()->only(['status', 'tahun_ajar_id', 'q'])) }}"
+              method="POST"
+              onsubmit="return confirm('Enkripsi {{ $dataPolos['total'] }} data cashback yang masih polos? Pastikan APP_KEY server sudah Anda salin ke tempat aman.')">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-dark text-nowrap">
+                <i class="fas fa-lock me-1"></i> Enkripsi sekarang
+            </button>
+        </form>
+    </div>
+@endif
+
 {{-- Ringkasan.
 
      Dua kolom di ponsel, bukan satu: empat kartu bertumpuk menghabiskan

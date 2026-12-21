@@ -55,7 +55,76 @@ class CashbackController extends Controller
             'totalDibayar' => (float) $dasar()->where('status', 'dibayar')->sum('jumlah'),
             'totalTerutang' => (float) $dasar()->whereIn('status', ['menunggu', 'diverifikasi'])->sum('jumlah'),
             'corong' => $this->corong($periode ? (int) $periode : null),
+            // Dihitung dari SELURUH tabel, bukan dari yang sedang tersaring:
+            // data polos yang tersembunyi di periode lain tetap perlu diketahui.
+            'dataPolos' => $this->hitungDataPolos(),
         ]);
+    }
+
+    /**
+     * Berapa baris yang nomor, nama, atau catatannya masih tersimpan polos.
+     *
+     * Dibaca satu per satu lewat model, bukan dengan kueri: yang membedakan
+     * polos dari terenkripsi adalah berhasil-tidaknya dekripsi, dan itu hanya
+     * bisa dicoba di PHP dengan kunci aplikasi.
+     *
+     * @return array{pengajuan: int, log: int, total: int}
+     */
+    private function hitungDataPolos(): array
+    {
+        $pengajuan = PengajuanCashback::query()->get(['id', 'nomor', 'atas_nama'])
+            ->filter(fn (PengajuanCashback $p) => $p->adaTeksPolos())
+            ->count();
+
+        $log = LogCashback::query()->get(['id', 'catatan'])
+            ->filter(fn (LogCashback $l) => $l->adaTeksPolos())
+            ->count();
+
+        return ['pengajuan' => $pengajuan, 'log' => $log, 'total' => $pengajuan + $log];
+    }
+
+    /**
+     * Mengenkripsi data cashback yang masih tersimpan polos.
+     *
+     * DIJALANKAN DARI PANEL, bukan perintah artisan: hosting yang dipakai tidak
+     * punya akses Terminal. Tanpa tombol ini, 49 nomor rekening dan 98 catatan
+     * log yang sudah ada akan selamanya tersimpan polos — dan enkripsi yang
+     * hanya berlaku untuk data baru tidak melindungi apa pun yang sudah ada.
+     *
+     * KEDUA TABEL dikerjakan sekaligus, bukan dipisah dua tombol. Catatan log
+     * dirangkai dari nomor rekening dan nama pemiliknya, jadi mengenkripsi
+     * salah satunya saja tidak menutup apa pun: nomornya tetap terbaca utuh di
+     * tabel yang lain.
+     */
+    public function enkripsiDataLama(Request $request)
+    {
+        $jumlah = ['pengajuan' => 0, 'log' => 0];
+
+        // chunkById, bukan get(): jumlah barisnya akan terus bertambah seiring
+        // waktu, dan membaca seluruh tabel sekaligus di hosting bersama bisa
+        // kehabisan memori.
+        PengajuanCashback::query()->chunkById(200, function ($baris) use (&$jumlah) {
+            foreach ($baris as $pengajuan) {
+                if ($pengajuan->enkripsiTeksPolos()) {
+                    $jumlah['pengajuan']++;
+                }
+            }
+        });
+
+        LogCashback::query()->chunkById(200, function ($baris) use (&$jumlah) {
+            foreach ($baris as $log) {
+                if ($log->enkripsiTeksPolos()) {
+                    $jumlah['log']++;
+                }
+            }
+        });
+
+        $total = $jumlah['pengajuan'] + $jumlah['log'];
+
+        return redirect()->route('admin.cashback.index', $request->only(['status', 'tahun_ajar_id', 'q', 'page']))
+            ->with('success', $total > 0
+                ? "{$jumlah['pengajuan']} pengajuan dan {$jumlah['log']} catatan log berhasil dienkripsi."
+                : 'Tidak ada data polos yang tersisa — semuanya sudah terenkripsi.');
     }
 
     /**

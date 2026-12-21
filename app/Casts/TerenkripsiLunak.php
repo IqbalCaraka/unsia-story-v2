@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * Nomor telepon terenkripsi di basis data, asli di aplikasi.
+ * Teks terenkripsi di basis data, asli di aplikasi.
+ *
+ * Dipakai nomor telepon, nomor rekening, nama pemilik rekening, dan catatan
+ * log yang memuat ketiganya. "Lunak" karena ia TIDAK memaksa: nilai yang gagal
+ * didekripsi dipulangkan apa adanya.
  *
  * Disimpan terenkripsi supaya kebocoran basis data — dump cadangan yang kena
  * akses, phpMyAdmin terbuka, injeksi SQL — tidak langsung memampangkan nomor
@@ -38,7 +42,7 @@ use Illuminate\Support\Facades\Crypt;
  * hilang atau berganti, seluruh nomor yang sudah terenkripsi tidak bisa dibaca
  * lagi oleh siapa pun, termasuk oleh pemilik datanya sendiri.
  */
-class NomorTerenkripsi implements CastsAttributes
+class TerenkripsiLunak implements CastsAttributes
 {
     public function get(Model $model, string $key, mixed $value, array $attributes): ?string
     {
