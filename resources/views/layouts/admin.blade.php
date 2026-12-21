@@ -478,6 +478,12 @@
                             <i class="fas fa-calendar-days"></i> Kalender Akademik
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('admin.telegram.*') ? 'active' : '' }}"
+                           href="{{ route('admin.telegram.index') }}">
+                            <i class="fab fa-telegram"></i> Notifikasi Telegram
+                        </a>
+                    </li>
                     {{-- Diberi penanda kalau verifikasi dua langkahnya belum dipasang.
                          Fitur keamanan yang harus dicari sendiri hampir tidak pernah
                          dipasang siapa pun. --}}

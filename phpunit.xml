@@ -32,5 +32,15 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!--
+            Dikosongkan di sini, BUKAN sekadar dibiarkan tidak diisi.
+
+            Notifikasi Telegram dipicu oleh peristiwa "created" pada
+            CallbackRequest, dan ratusan tes membuat baris itu. Tanpa paksaan di
+            sini, token sungguhan yang suatu saat masuk ke .env akan membuat
+            seluruh tes mengirim pesan betulan ke ponsel pengelola — pelan,
+            berisik, dan baru ketahuan setelah terjadi.
+        -->
+        <env name="TELEGRAM_BOT_TOKEN" value=""/>
     </php>
 </phpunit>

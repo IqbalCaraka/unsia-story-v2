@@ -42,6 +42,34 @@ class CallbackRequest extends Model
                     str_contains((string) $callback->kontak, '@') ? $callback->kontak : null
                 );
         });
+
+        /*
+         | Notifikasi Telegram.
+         |
+         | DILETAKKAN DI SINI, BUKAN DI CONTROLLER, dengan alasan yang sama
+         | dengan pembakuan di atas: ada dua jalur yang membuat permintaan
+         | callback — formulir /minta-dihubungi dan endpoint /api/callback —
+         | dan jalur ketiga cepat atau lambat akan ditambahkan. Yang lupa
+         | memanggil pengirimnya tidak akan memunculkan galat apa pun; ia hanya
+         | diam, dan diamnya baru ketahuan saat ada yang mengeluh tidak pernah
+         | dihubungi.
+         |
+         | Seluruh isi pengirimnya menelan galatnya sendiri. Permintaan
+         | callback-nya sudah tersimpan pada titik ini, dan kegagalan
+         | notifikasi internal tidak boleh memunculkan halaman galat di hadapan
+         | calon mahasiswa yang datanya sebenarnya aman.
+         */
+        static::created(function (self $callback) {
+            app(\App\Services\NotifikasiCallback::class)->kirimBaru($callback);
+        });
+    }
+
+    /**
+     * Salinan pesan notifikasi yang sudah terkirim ke Telegram.
+     */
+    public function pesanTelegram(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TelegramPesanCallback::class);
     }
 
     /** Huruf kecil dan tanpa spasi tepi, atau null kalau memang kosong. */

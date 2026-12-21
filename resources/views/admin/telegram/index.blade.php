@@ -1,0 +1,307 @@
+@extends('layouts.admin')
+
+@section('title', 'Notifikasi Telegram')
+@section('page-title', 'Notifikasi Telegram')
+
+@section('content')
+@foreach (['success' => 'success', 'error' => 'danger', 'warning' => 'warning'] as $kunci => $warna)
+    @if (session($kunci))
+        <div class="alert alert-{{ $warna }} alert-dismissible fade show">
+            {{ session($kunci) }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    @endif
+@endforeach
+
+@php
+    // Status webhook dibaca langsung dari Telegram, bukan dari catatan sendiri.
+    // Catatan sendiri hanya tahu apa yang PERNAH dipasang; yang menentukan
+    // notifikasi sampai atau tidak adalah apa yang Telegram pegang sekarang.
+    $urlTerpasang = $webhook['url'] ?? '';
+    $webhookCocok = $urlTerpasang !== '' && $urlTerpasang === $urlWebhook;
+    $galatWebhook = $webhook['last_error_message'] ?? null;
+    $namaBot = $bot['username'] ?? null;
+@endphp
+
+<div class="row g-4">
+    <div class="col-lg-7">
+
+        {{-- ---------------------------------------------------------------
+             Kesiapan
+        ---------------------------------------------------------------- --}}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Kesiapan</h5>
+
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex gap-2 mb-2">
+                        @if ($adaToken)
+                            <i class="fas fa-circle-check text-success mt-1"></i>
+                            <div>
+                                <strong>Token bot terpasang.</strong>
+                                @if ($namaBot)
+                                    Bot: <a href="https://t.me/{{ $namaBot }}" target="_blank"
+                                            rel="noopener">&commat;{{ $namaBot }}</a>
+                                @endif
+                            </div>
+                        @else
+                            <i class="fas fa-circle-xmark text-danger mt-1"></i>
+                            <div>
+                                <strong>Token bot belum diisi.</strong>
+                                Tambahkan <code>TELEGRAM_BOT_TOKEN</code> di berkas <code>.env</code>,
+                                lalu hapus <code>bootstrap/cache/config.php</code>.
+                            </div>
+                        @endif
+                    </li>
+
+                    <li class="d-flex gap-2 mb-2">
+                        @if ($aktif)
+                            <i class="fas fa-circle-check text-success mt-1"></i>
+                            <div><strong>Pengiriman menyala.</strong></div>
+                        @else
+                            <i class="fas fa-circle-pause text-warning mt-1"></i>
+                            <div>
+                                <strong>Pengiriman dimatikan</strong> lewat
+                                <code>TELEGRAM_AKTIF=false</code>. Daftar penerima tetap tersimpan.
+                            </div>
+                        @endif
+                    </li>
+
+                    <li class="d-flex gap-2 mb-2">
+                        @if ($webhookCocok)
+                            <i class="fas fa-circle-check text-success mt-1"></i>
+                            <div>
+                                <strong>Webhook terpasang.</strong>
+                                Tombol dan perintah di Telegram bisa dipakai.
+                            </div>
+                        @elseif ($urlTerpasang !== '')
+                            <i class="fas fa-triangle-exclamation text-warning mt-1"></i>
+                            <div>
+                                <strong>Webhook menunjuk alamat lain.</strong>
+                                Sekarang: <code class="small">{{ $urlTerpasang }}</code>.
+                                Tekan &ldquo;Pasang ulang webhook&rdquo; di bawah.
+                            </div>
+                        @else
+                            <i class="fas fa-circle-xmark text-danger mt-1"></i>
+                            <div>
+                                <strong>Webhook belum terpasang.</strong>
+                                Notifikasi tetap terkirim, tetapi tombol dan perintah
+                                <code>/belum</code> belum akan menjawab.
+                            </div>
+                        @endif
+                    </li>
+
+                    <li class="d-flex gap-2">
+                        @if (count($penerima->where('aktif', true)) > 0)
+                            <i class="fas fa-circle-check text-success mt-1"></i>
+                            <div>
+                                <strong>{{ count($penerima->where('aktif', true)) }} penerima aktif.</strong>
+                            </div>
+                        @else
+                            <i class="fas fa-circle-xmark text-danger mt-1"></i>
+                            <div>
+                                <strong>Belum ada penerima.</strong>
+                                Ikuti langkah pendaftaran di sebelah kanan.
+                            </div>
+                        @endif
+                    </li>
+                </ul>
+
+                @if ($galatWebhook)
+                    <div class="alert alert-warning small mt-3 mb-0">
+                        <strong>Galat terakhir dari Telegram:</strong> {{ $galatWebhook }}
+                        @if (isset($webhook['last_error_date']))
+                            <div class="text-muted mt-1">
+                                {{ \Illuminate\Support\Carbon::createFromTimestamp($webhook['last_error_date'])
+                                    ->timezone(config('waktu.zona', 'Asia/Jakarta'))
+                                    ->locale(config('waktu.lokal', 'id'))
+                                    ->translatedFormat('d M Y, H.i') }} WIB
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <form action="{{ route('admin.telegram.pasang-webhook') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-gold btn-sm" @disabled(! $adaToken)>
+                            <i class="fas fa-link me-1"></i>
+                            {{ $urlTerpasang !== '' ? 'Pasang ulang webhook' : 'Pasang webhook' }}
+                        </button>
+                    </form>
+
+                    <form action="{{ route('admin.telegram.tes') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" @disabled(! $siap)>
+                            <i class="fas fa-paper-plane me-1"></i> Kirim pesan uji
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- ---------------------------------------------------------------
+             Daftar penerima
+        ---------------------------------------------------------------- --}}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">Penerima</h5>
+                <p class="text-muted small mb-3">
+                    Tiap permintaan callback baru dikirim ke semua penerima yang aktif.
+                    Menekan tombol di satu ponsel ikut memperbarui pesan di ponsel yang lain.
+                </p>
+
+                @if ($penerima->isEmpty())
+                    <div class="alert alert-secondary mb-0">
+                        Belum ada yang mendaftar.
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Penerima</th>
+                                    <th>Status</th>
+                                    <th>Kirim terakhir</th>
+                                    <th class="text-end">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($penerima as $p)
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ $p->label() }}</div>
+                                            @if ($p->nama && $p->username)
+                                                <div class="text-muted small">{{ $p->nama }}</div>
+                                            @endif
+                                            <div class="text-muted" style="font-size: 11px;">
+                                                ID {{ $p->chat_id }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            @if ($p->aktif)
+                                                <span class="badge bg-success-subtle text-success-emphasis">Aktif</span>
+                                            @else
+                                                <span class="badge bg-secondary-subtle text-secondary-emphasis">Nonaktif</span>
+                                            @endif
+                                        </td>
+                                        <td class="small">
+                                            @if ($p->terakhir_kirim_pada)
+                                                {{ $p->terakhir_kirim_pada
+                                                    ->timezone(config('waktu.zona', 'Asia/Jakarta'))
+                                                    ->locale(config('waktu.lokal', 'id'))
+                                                    ->translatedFormat('d M Y, H.i') }}
+                                                @if ($p->galat_terakhir)
+                                                    <div class="text-danger" style="font-size: 11px;">
+                                                        {{ $p->galat_terakhir }}
+                                                    </div>
+                                                @endif
+                                            @else
+                                                <span class="text-muted">&mdash;</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <form action="{{ route('admin.telegram.aktif', $p) }}" method="POST"
+                                                  class="d-inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                                    {{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('admin.telegram.hapus', $p) }}" method="POST"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Hapus penerima ini? Ia bisa mendaftar lagi selama masih tahu kodenya. Untuk mencabut akses, pakai Nonaktifkan.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    {{-- -------------------------------------------------------------------
+         Cara mendaftar
+    -------------------------------------------------------------------- --}}
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #f0c040 !important;">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Cara mendaftarkan penerima</h6>
+
+                {{-- Keterangan ini ada karena pertanyaan pertama yang selalu muncul
+                     adalah "masukkan nomor Telegram-nya di mana". Jawabannya: tidak
+                     ada tempatnya, dan itu aturan Telegram, bukan kekurangan di
+                     sini. --}}
+                <div class="alert alert-warning small">
+                    <strong>Bot tidak bisa mengirim ke nomor telepon.</strong>
+                    Orangnya harus membuka botnya lebih dulu dan menekan Start &mdash;
+                    baru sesudah itu bot punya alamat untuk mengirim. Begitu aturan
+                    Telegram, supaya bot tidak bisa mengirimi sembarang nomor.
+                </div>
+
+                <ol class="small ps-3 mb-3">
+                    <li class="mb-2">
+                        Buka bot
+                        @if ($namaBot)
+                            <a href="https://t.me/{{ $namaBot }}" target="_blank" rel="noopener">
+                                &commat;{{ $namaBot }}</a>
+                        @else
+                            <span class="text-muted">(nama bot muncul di sini setelah token terisi)</span>
+                        @endif
+                        di Telegram, lalu tekan <strong>Start</strong>.
+                    </li>
+                    <li class="mb-2">
+                        Kirim perintah ini beserta kodenya:
+                        <code class="d-block bg-light border rounded p-2 mt-1"
+                              style="word-break: break-all;">/daftar {{ $kode }}</code>
+                    </li>
+                    <li>Bot membalas &ldquo;Pendaftaran berhasil&rdquo;, dan namanya muncul di daftar penerima.</li>
+                </ol>
+
+                <div class="alert alert-secondary small mb-0">
+                    <strong>Kodenya rahasia.</strong> Siapa pun yang memegangnya bisa
+                    mendaftarkan dirinya sendiri lalu membaca nama dan nomor telepon
+                    seluruh prospek lewat <code>/belum</code>. Kirimkan hanya kepada orang
+                    yang memang berwenang.
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Perintah di Telegram</h6>
+                <dl class="small mb-0">
+                    <dt><code>/belum</code></dt>
+                    <dd class="text-muted">
+                        Berapa yang belum ditindaklanjuti, lalu kartu untuk
+                        {{ config('telegram.maks_daftar', 10) }} yang terlama &mdash; lengkap
+                        dengan tombolnya.
+                        @if ($belum > 0)
+                            <span class="d-block mt-1">Sekarang ada <strong>{{ $belum }}</strong>.</span>
+                        @endif
+                    </dd>
+
+                    <dt><code>/stop</code></dt>
+                    <dd class="text-muted">Berhenti menerima notifikasi di chat itu.</dd>
+
+                    <dt class="mt-2">Tombol pada tiap notifikasi</dt>
+                    <dd class="text-muted mb-0">
+                        <span class="d-block">💬 Chat WhatsApp &mdash; langsung membuka WhatsApp ke nomornya.</span>
+                        <span class="d-block">✅ Sudah dihubungi &mdash; menandai di panel sekaligus.</span>
+                        <span class="d-block">⚠️ WA tidak ada &mdash; untuk nomor yang tidak terdaftar di WhatsApp.</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

@@ -16,6 +16,7 @@ use App\Http\Controllers\Downline\CalonMahasiswaController as DownlineCalonMahas
 use App\Http\Controllers\Admin\PengajuanBantuanController;
 use App\Http\Controllers\Admin\RplLeadController;
 use App\Http\Controllers\Admin\TahunAjarController;
+use App\Http\Controllers\Admin\TelegramController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserImportController;
 use App\Http\Controllers\Api\CallbackController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\MintaDihubungiController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -107,6 +109,24 @@ Route::prefix('api')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\V
     Route::post('/upload-image', [ImageUploadController::class, 'store'])->name('api.upload-image');
     Route::get('/mata-kuliah', [MataKuliahController::class, 'search'])->name('api.mata-kuliah');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Webhook Telegram
+|--------------------------------------------------------------------------
+|
+| Terbuka untuk umum dan tanpa token CSRF — Telegram tidak bisa memenuhi
+| keduanya. Yang menjaganya adalah header X-Telegram-Bot-Api-Secret-Token,
+| diperiksa paling awal di controllernya, ditambah keharusan chat pengirimnya
+| terdaftar sebagai penerima aktif.
+|
+| Diletakkan di luar prefix api/ supaya alamatnya tidak ikut terbaca sebagai
+| endpoint publik lain, dan supaya jelas bahwa yang boleh memanggilnya hanya
+| satu pihak.
+*/
+Route::post('/telegram/webhook', TelegramWebhookController::class)
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+    ->name('telegram.webhook');
 
 /*
 |--------------------------------------------------------------------------
@@ -325,6 +345,23 @@ Route::prefix('admin')->middleware('admin')->name('admin.')->group(function () {
         // justru memisahkan keduanya jadi dua baris.
         Route::resource('kalender', KalenderAkademikController::class)
             ->only(['index', 'store', 'update', 'destroy']);
+
+        /*
+         | Notifikasi callback lewat Telegram.
+         |
+         | Ikut khusus superadmin karena halamannya memperlihatkan kode
+         | pendaftaran penerima — dan kode itu satu-satunya yang berdiri antara
+         | orang asing dan daftar nama beserta nomor telepon seluruh prospek
+         | yang belum dihubungi.
+         */
+        Route::get('telegram', [TelegramController::class, 'index'])->name('telegram.index');
+        Route::post('telegram/webhook', [TelegramController::class, 'pasangWebhook'])
+            ->name('telegram.pasang-webhook');
+        Route::post('telegram/tes', [TelegramController::class, 'tes'])->name('telegram.tes');
+        Route::patch('telegram/{penerima}/aktif', [TelegramController::class, 'ubahAktif'])
+            ->name('telegram.aktif');
+        Route::delete('telegram/{penerima}', [TelegramController::class, 'hapus'])
+            ->name('telegram.hapus');
     });
 
     // Manajemen tahun ajar (form tambah & edit lewat modal di halaman index)
