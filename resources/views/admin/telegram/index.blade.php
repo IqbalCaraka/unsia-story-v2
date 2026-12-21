@@ -83,9 +83,19 @@
                     </li>
 
                     <li class="d-flex gap-2 mb-2">
-                        @if ($aktif)
+                        @if ($aktif && $adaToken)
                             <i class="fas fa-circle-check text-success mt-1"></i>
                             <div><strong>Pengiriman menyala.</strong></div>
+                        @elseif ($aktif)
+                            {{-- "Pengiriman menyala" tepat di bawah "token belum diisi"
+                                 terbaca kontradiktif, dan yang dipercaya pembacanya
+                                 adalah baris hijaunya. Saklar ini memang menyala, tetapi
+                                 tanpa token ia tidak menyalakan apa pun. --}}
+                            <i class="fas fa-circle-minus text-muted mt-1"></i>
+                            <div class="text-muted">
+                                <strong>Saklar pengiriman menyala</strong>, tetapi belum
+                                berpengaruh selama tokennya belum ada.
+                            </div>
                         @else
                             <i class="fas fa-circle-pause text-warning mt-1"></i>
                             <div>
@@ -109,12 +119,22 @@
                                 Sekarang: <code class="small">{{ $urlTerpasang }}</code>.
                                 Tekan &ldquo;Pasang ulang webhook&rdquo; di bawah.
                             </div>
-                        @else
+                        @elseif ($adaToken)
                             <i class="fas fa-circle-xmark text-danger mt-1"></i>
                             <div>
                                 <strong>Webhook belum terpasang.</strong>
                                 Notifikasi tetap terkirim, tetapi tombol dan perintah
                                 <code>/belum</code> belum akan menjawab.
+                            </div>
+                        @else
+                            {{-- Tanpa token, "notifikasi tetap terkirim" tidak benar:
+                                 tidak ada yang terkirim sama sekali. Kalimat yang
+                                 menenangkan di tengah keadaan yang belum jalan membuat
+                                 orang berhenti mencari sebabnya. --}}
+                            <i class="fas fa-circle-minus text-muted mt-1"></i>
+                            <div class="text-muted">
+                                <strong>Webhook belum terpasang.</strong>
+                                Belum bisa dipasang selama tokennya belum ada.
                             </div>
                         @endif
                     </li>

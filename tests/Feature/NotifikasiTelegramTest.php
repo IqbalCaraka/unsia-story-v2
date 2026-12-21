@@ -863,6 +863,28 @@ class NotifikasiTelegramTest extends TestCase
     }
 
     /**
+     * Tanpa token, tidak boleh ada satu pun baris hijau yang menenangkan.
+     *
+     * Sebelumnya halaman ini menulis "Pengiriman menyala" dengan centang hijau
+     * tepat di bawah "Token bot belum diisi", dan baris webhook-nya menambahkan
+     * "Notifikasi tetap terkirim" — padahal tidak ada apa pun yang terkirim.
+     * Kalimat menenangkan di tengah keadaan yang belum jalan membuat orang
+     * berhenti mencari sebabnya.
+     */
+    public function test_panel_tidak_menenangkan_saat_token_belum_diisi(): void
+    {
+        config(['telegram.token' => null]);
+
+        $super = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($super)->get(route('admin.telegram.index'))
+            ->assertOk()
+            ->assertSee('Token bot belum diisi')
+            ->assertDontSee('<strong>Pengiriman menyala.</strong>', false)
+            ->assertDontSee('Notifikasi tetap terkirim');
+    }
+
+    /**
      * Token ada tetapi Telegram tidak menjawab.
      *
      * Dulu halaman ini tetap menulis "Token bot terpasang" dengan centang hijau,
