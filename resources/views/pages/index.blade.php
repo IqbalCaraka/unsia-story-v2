@@ -72,6 +72,144 @@
     .ab_one .ab_img { margin-bottom: 30px; }
     .ab_one .ab_img img { max-width: 360px; }
 }
+
+/* =====================================================================
+   TOMBOL AJAKAN DI HERO
+
+   Sebelumnya di sini hanya ada satu tombol, "Info Selengkapnya", menuju
+   halaman Tentang. Itu berarti satu-satunya tombol yang terlihat sebelum
+   pengunjung menggulir justru membawanya MENJAUH dari cara menghubungi kita.
+   WhatsApp dan Minta Dihubungi hanya ada di dalam menu hamburger, dan bar
+   kontak atas yang memuat nomor WhatsApp disembunyikan tema di layar <=960px
+   (style.css baris 425) — jadi di ponsel keduanya praktis tidak ada.
+
+   Sekarang: WhatsApp sebagai tombol utama, Minta Dihubungi sebagai tombol
+   kedua, dan "Info selengkapnya" turun menjadi tautan teks biasa. Urutan itu
+   mengikuti seberapa cepat pengunjung dapat jawaban — WhatsApp langsung,
+   formulir menunggu dihubungi, halaman Tentang membaca sendiri.
+
+   SELURUH ATURAN DI SINI DIBATASI KE BERANDA, bukan diubah di style.css tema,
+   supaya halaman lain yang memakai kelas .home_bg dan .home_content tidak
+   ikut berubah.
+   ===================================================================== */
+.hero_aksi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.hero_aksi a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    text-decoration: none;
+    transition: .25s;
+}
+
+.hero_aksi__wa,
+.hero_aksi__form {
+    padding: 13px 24px;
+    border-radius: 100px;
+    font-weight: 700;
+    font-size: 16px;
+    border: 2px solid transparent;
+}
+
+.hero_aksi__wa {
+    background: #25D366;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(37, 211, 102, .32);
+}
+
+.hero_aksi__wa:hover,
+.hero_aksi__wa:focus {
+    background: #1da851;
+    color: #fff;
+}
+
+.hero_aksi__form {
+    background: #fff;
+    color: #1a2d62;
+    border-color: #2c7aff;
+}
+
+.hero_aksi__form:hover,
+.hero_aksi__form:focus {
+    background: #2c7aff;
+    color: #fff;
+}
+
+.hero_aksi__lanjut {
+    color: #1a2d62;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 6px 2px;
+    border-bottom: 1px solid rgba(26, 45, 98, .35);
+}
+
+.hero_aksi__lanjut:hover,
+.hero_aksi__lanjut:focus {
+    color: #2c7aff;
+    border-bottom-color: #2c7aff;
+}
+
+/* ---------------------------------------------------------------------
+   Hero di ponsel: tombolnya harus terlihat TANPA menggulir.
+
+   Dengan ukuran bawaan tema, di layar selebar 360px tombolnya baru mulai
+   sekitar 550px dari atas — 150px padding, judul 60px/70px yang patah jadi
+   empat baris, lalu paragraf dengan margin bawah 40px. Pada ponsel yang
+   tinggi tampilannya sekitar 560-600px setelah dikurangi bar peramban,
+   tombolnya jatuh persis di garis lipatan atau di bawahnya.
+
+   Yang dipangkas: padding atas, ukuran judul, dan jarak paragraf. Tidak ada
+   isi yang dihilangkan.
+   --------------------------------------------------------------------- */
+@media (max-width: 767px) {
+    .home_content { padding-top: 90px; }
+
+    .home_content h1 {
+        font-size: 34px;
+        line-height: 42px;
+        margin-bottom: 14px;
+    }
+
+    .home_content p {
+        font-size: 16px;
+        margin-bottom: 22px;
+    }
+
+    /* Melebar penuh dan bertumpuk: sasaran ketuk selebar layar jauh lebih
+       mudah dikenai jempol daripada dua pil berdampingan yang masing-masing
+       tinggal separuh lebar. */
+    .hero_aksi { gap: 10px; }
+
+    .hero_aksi__wa,
+    .hero_aksi__form {
+        flex: 1 1 100%;
+        padding: 14px 20px;
+    }
+
+    .hero_aksi__lanjut {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        border-bottom: 0;
+        text-decoration: underline;
+    }
+}
+
+@media (max-width: 480px) {
+    /* Tinggi hero dibebaskan. Di lebar ini tema sudah menyembunyikan maskot
+       (style.css baris 820), jadi patokan 700px hanya menyisakan ruang kosong
+       di bawah tombol — dan ruang kosong itulah yang mendorong bagian
+       berikutnya keluar dari layar. */
+    .home_bg {
+        height: auto;
+        padding-bottom: 45px;
+    }
+}
 </style>
 @endsection
 
@@ -85,12 +223,25 @@
                     <h1>Kuliah Online? Seru Kok, Gas!</h1>
                     <p>Semua yang kamu butuh soal kehidupan kampus UNSIA ada di sini — dari info kuliah jarak jauh, promo UKT, sampai cara daftar. No ribet, langsung action!</p>
                 </div>
-                <div class="home_btn">
-                    <a href="{{ route('about') }}" class="cta"><span>Info Selengkapnya</span>
-                        <svg width="13px" height="10px" viewBox="0 0 13 10">
-                            <path d="M1,5 L11,5"></path>
-                            <polyline points="8 1 12 5 8 9"></polyline>
-                        </svg>
+                {{-- Tautan WhatsApp-nya tercatat sebagai konversi Google Ads
+                     tanpa kode tambahan: pendengar klik di partials/footer
+                     menangkap setiap tautan yang mengandung wa.me. --}}
+                <div class="home_btn hero_aksi">
+                    <a href="https://wa.me/{{ config('kontak.cs.wa') }}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20kuliah%20di%20UNSIA"
+                       target="_blank" rel="noopener"
+                       class="hero_aksi__wa">
+                        <i class="fa-brands fa-whatsapp" style="font-size: 20px;" aria-hidden="true"></i>
+                        Tanya via WhatsApp
+                    </a>
+
+                    <a href="{{ route('minta-dihubungi') }}" class="hero_aksi__form">
+                        <i class="fa-solid fa-phone-volume" aria-hidden="true"></i>
+                        Minta Dihubungi
+                    </a>
+
+                    <a href="{{ route('about') }}" class="hero_aksi__lanjut">
+                        Info selengkapnya
+                        <i class="fa-solid fa-arrow-right" style="font-size: 12px;" aria-hidden="true"></i>
                     </a>
                 </div>
             </div>

@@ -149,18 +149,20 @@
     </div>
 </div>
 
-<script src="{{ asset('assets/js/jquery-1.12.4.min.js') }}"></script>
-<script src="{{ asset('assets/bootstrap/js/bootstrap.min.js') }}"></script>
-<script src="{{ asset('assets/owlcarousel/js/owl.carousel.min.js') }}"></script>
-<script src="{{ asset('assets/js/jquery-simple-mobilemenu.js') }}"></script>
-<script src="{{ asset('assets/js/jquery.magnific-popup.min.js') }}"></script>
-<script src="{{ asset('assets/js/jquery.mixitup.js') }}"></script>
-<script src="{{ asset('assets/js/gsap.min.js') }}"></script>
-<script src="{{ asset('assets/js/ScrollTrigger.min.js') }}"></script>
-<script src="{{ asset('assets/js/scrolltopcontrol.js') }}"></script>
-<script src="{{ asset('assets/js/jquery.inview.min.js') }}"></script>
-<script src="{{ asset('assets/js/wow.min.js') }}"></script>
-<script src="{{ asset('assets/js/scripts.js') }}"></script>
+{{-- Aset::v() menempelkan penanda versi dari waktu ubah berkasnya — lihat
+     keterangan di layouts/app.blade.php. Tautan JS baru harus memakainya juga. --}}
+<script src="{{ \App\Support\Aset::v('assets/js/jquery-1.12.4.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/bootstrap/js/bootstrap.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/owlcarousel/js/owl.carousel.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/jquery-simple-mobilemenu.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/jquery.magnific-popup.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/jquery.mixitup.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/gsap.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/ScrollTrigger.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/scrolltopcontrol.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/jquery.inview.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/wow.min.js') }}"></script>
+<script src="{{ \App\Support\Aset::v('assets/js/scripts.js') }}"></script>
 
 {{-- Pencatatan klik WhatsApp untuk konversi Google Ads.
 
@@ -181,9 +183,100 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<a href="https://wa.me/{{ config('kontak.cs.wa') }}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20kuliah%20di%20UNSIA" target="_blank" style="position:fixed;top:50%;right:25px;transform:translateY(-50%);background:#25D366;color:#fff;width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;text-decoration:none;box-shadow:0 4px 15px rgba(37,211,102,0.4);z-index:9999;"><i class="fa-brands fa-whatsapp" style="font-size:30px;"></i></a>
+{{-- =====================================================================
+     TOMBOL MELAYANG
 
-{{-- Menuju halaman baca brosur, bukan mengunduh langsung. Di ponsel, unduhan
-     langsung berarti pengunjung meninggalkan situs ini untuk membuka berkasnya
-     di aplikasi lain — dan sebagian besar tidak kembali. --}}
-<a href="{{ route('brosur') }}" style="position:fixed;top:calc(50% + 75px);right:25px;transform:translateY(-50%);background:#e53935;color:#fff;width:60px;height:60px;display:flex;align-items:center;justify-content:center;border-radius:50%;text-decoration:none;box-shadow:0 4px 15px rgba(229,57,53,0.4);z-index:9999;" title="Lihat Brosur UNSIA"><i class="fa-solid fa-file-pdf" style="font-size:26px;"></i></a>
+     Dulu kedua tombol ini dipatok di tepi kanan pada ketinggian TENGAH layar
+     (top:50%). Di ponsel itu dua lingkaran yang menutupi teks di bagian paling
+     terbaca dari layar, sekaligus di tempat yang paling sulit dijangkau jempol.
+     Sekarang keduanya di sudut kanan bawah.
+
+     env(safe-area-inset-bottom) menjaganya tetap di atas bilah gestur iPhone.
+     Peramban yang tidak mengenal env() memakai 0px dari nilai cadangannya,
+     jadi tidak ada yang rusak.
+
+     Gayanya ditulis sebagai CSS, bukan atribut style, supaya ukurannya bisa
+     mengecil di layar sempit — hal yang tidak bisa dilakukan style sebaris.
+     ===================================================================== --}}
+<style>
+.aksi_melayang {
+    position: fixed;
+    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.aksi_melayang a {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #fff;
+    text-decoration: none;
+    transition: transform .2s;
+}
+
+.aksi_melayang a:hover,
+.aksi_melayang a:focus {
+    color: #fff;
+    transform: scale(1.07);
+}
+
+.aksi_melayang__wa {
+    background: #25D366;
+    box-shadow: 0 4px 15px rgba(37, 211, 102, .4);
+}
+
+.aksi_melayang__brosur {
+    background: #e53935;
+    box-shadow: 0 4px 15px rgba(229, 57, 53, .4);
+}
+
+@media (max-width: 575px) {
+    .aksi_melayang {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        gap: 10px;
+    }
+
+    .aksi_melayang a {
+        width: 50px;
+        height: 50px;
+    }
+}
+
+/* Tombol "ke atas" dipindah ke sudut KIRI bawah.
+
+   scrolltopcontrol.js memasang posisinya sebagai style sebaris lewat jQuery
+   .css(), jadi hanya !important yang bisa menggesernya. Dipindah ke kiri, bukan
+   ditumpuk di atas kedua tombol di kanan: tumpukan tiga lingkaran di sudut yang
+   sama menyita seperempat tinggi layar ponsel, dan yang paling sering dituju
+   justru tertutup. */
+#topcontrol {
+    right: auto !important;
+    left: 18px !important;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}
+</style>
+
+<div class="aksi_melayang">
+    {{-- Menuju halaman baca brosur, bukan mengunduh langsung. Di ponsel,
+         unduhan langsung berarti pengunjung meninggalkan situs ini untuk
+         membuka berkasnya di aplikasi lain — dan sebagian besar tidak
+         kembali. --}}
+    <a href="{{ route('brosur') }}" class="aksi_melayang__brosur"
+       title="Lihat Brosur UNSIA" aria-label="Lihat Brosur UNSIA">
+        <i class="fa-solid fa-file-pdf" style="font-size: 24px;" aria-hidden="true"></i>
+    </a>
+
+    <a href="https://wa.me/{{ config('kontak.cs.wa') }}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20kuliah%20di%20UNSIA"
+       target="_blank" rel="noopener" class="aksi_melayang__wa"
+       title="Tanya via WhatsApp" aria-label="Tanya via WhatsApp">
+        <i class="fa-brands fa-whatsapp" style="font-size: 28px;" aria-hidden="true"></i>
+    </a>
+</div>

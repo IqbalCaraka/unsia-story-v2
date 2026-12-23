@@ -34,19 +34,25 @@
 
     <link rel="icon" href="{{ asset('assets/images/favicon.png') }}" sizes="64x64" type="image/png">
 
-    {{-- Theme styles --}}
-    <link rel="stylesheet" href="{{ asset('assets/bootstrap/css/bootstrap.min.css') }}">
+    {{-- Theme styles.
+
+         Aset::v() menempelkan penanda versi dari waktu ubah berkasnya. Itu yang
+         membuat cache satu tahun di public/.htaccess aman: berkas disunting,
+         alamatnya ikut berganti, peramban mengambil yang baru. JANGAN diganti
+         kembali ke asset() biasa — perubahan pada berkas itu tidak akan pernah
+         sampai ke pengunjung yang perambannya sudah menyimpan versi lama. --}}
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/bootstrap/css/bootstrap.min.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/webfonts/themify-icons.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/owlcarousel/css/owl.carousel.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/owlcarousel/css/owl.theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/magnific-popup.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/jquery-simple-mobilemenu.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/animate.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/webfonts/themify-icons.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/owlcarousel/css/owl.carousel.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/owlcarousel/css/owl.theme.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/magnific-popup.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/jquery-simple-mobilemenu.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/animate.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/style.css') }}">
 
     @yield('styles')
 </head>

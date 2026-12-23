@@ -1,3 +1,106 @@
+# =====================================================================
+#  KOMPRESI (gzip)
+#
+#  Situs ini mengirim sekitar 527 KB CSS dan 379 KB JavaScript di setiap
+#  halaman publik. Semuanya teks, dan teks menyusut sekitar 75% kalau
+#  dikompresi — jadi ini satu-satunya perubahan yang memangkas hampir 700 KB
+#  tanpa menghapus satu baris kode pun.
+#
+#  WOFF DAN WOFF2 SENGAJA TIDAK DIMASUKKAN. Keduanya sudah terkompresi di
+#  dalam formatnya sendiri; menggzip ulang hanya membakar CPU dan kadang
+#  justru membuat berkasnya sedikit lebih besar.
+#
+#  Gambar juga tidak dimasukkan, dengan alasan yang sama — kecuali SVG, yang
+#  sebenarnya adalah berkas teks XML.
+#
+#  DUA PENJAGA BERSARANG, BUKAN SATU. AddOutputFilterByType disediakan
+#  mod_filter, sedangkan penyaring DEFLATE yang dirujuknya berasal dari
+#  mod_deflate. Kalau hanya mod_filter yang diperiksa dan mod_deflate ternyata
+#  tidak ada, Apache menerima aturannya saat membaca konfigurasi lalu gagal di
+#  setiap permintaan. Kalau hanya mod_deflate yang diperiksa dan mod_filter
+#  tidak ada, directive-nya tidak dikenali sama sekali dan seluruh situs
+#  berbalas 500 — tanpa cara memperbaikinya selain lewat File Manager.
+# =====================================================================
+<IfModule mod_deflate.c>
+<IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/x-javascript
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+    AddOutputFilterByType DEFLATE application/vnd.ms-fontobject
+    AddOutputFilterByType DEFLATE font/ttf
+    AddOutputFilterByType DEFLATE font/otf
+</IfModule>
+</IfModule>
+
+# =====================================================================
+#  CACHE PERAMBAN
+#
+#  Tanpa aturan ini, pengunjung yang membuka halaman kedua mengunduh ulang
+#  seluruh CSS, JavaScript, dan fontnya dari nol — padahal tidak ada yang
+#  berubah. Di jaringan ponsel itu terasa sebagai setiap halaman lambat,
+#  bukan cuma yang pertama.
+#
+#  CSS DAN JS DISIMPAN SATU TAHUN, DAN ITU AMAN HANYA KARENA ALAMATNYA
+#  BERVERSI. App\Support\Aset::v() menempelkan ?v=<waktu-ubah-berkas> ke
+#  setiap tautan CSS/JS. Begitu berkasnya disunting, angka itu berubah,
+#  alamatnya ikut berubah, dan peramban memperlakukannya sebagai berkas baru.
+#  KALAU SUATU SAAT ADA TAUTAN CSS/JS BARU, PAKAI PEMBANTU ITU — tautan yang
+#  memakai asset() biasa akan tersimpan satu tahun di peramban pengunjung dan
+#  perbaikan apa pun pada berkas itu tidak akan pernah sampai ke mereka.
+#
+#  GAMBAR HANYA SATU MINGGU, sebab alamatnya TIDAK berversi dan sebagian
+#  memang ditimpa di tempat — poster PMB berganti tiap semester dengan nama
+#  berkas yang sama. Satu minggu cukup untuk pengunjung yang bolak-balik,
+#  dan cukup pendek supaya poster baru tidak tertahan berbulan-bulan.
+#
+#  FONT SATU TAHUN. Isinya tidak pernah berubah; yang berubah hanya daftar
+#  fontnya, dan itu ada di CSS.
+#
+#  text/html SENGAJA NOL DETIK. Halaman di situs ini dihasilkan Laravel dan
+#  isinya berubah terus — status pendaftaran, promo, artikel. Halaman yang
+#  tersimpan di peramban berarti pengunjung membaca pengumuman kedaluwarsa
+#  tanpa cara apa pun untuk menyadarinya.
+#
+#  TIDAK ADA ExpiresDefault. Aturan bawaan akan menyambar juga jenis berkas
+#  yang tidak terdaftar di sini, termasuk unduhan dan lampiran.
+# =====================================================================
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    ExpiresByType text/html "access plus 0 seconds"
+
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType application/x-javascript "access plus 1 year"
+
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType font/ttf "access plus 1 year"
+    ExpiresByType font/otf "access plus 1 year"
+    ExpiresByType application/font-woff "access plus 1 year"
+    ExpiresByType application/font-woff2 "access plus 1 year"
+    ExpiresByType application/vnd.ms-fontobject "access plus 1 year"
+
+    ExpiresByType image/jpeg "access plus 1 week"
+    ExpiresByType image/png "access plus 1 week"
+    ExpiresByType image/gif "access plus 1 week"
+    ExpiresByType image/webp "access plus 1 week"
+    ExpiresByType image/svg+xml "access plus 1 week"
+    ExpiresByType image/x-icon "access plus 1 week"
+    ExpiresByType image/vnd.microsoft.icon "access plus 1 week"
+
+    ExpiresByType application/pdf "access plus 1 week"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

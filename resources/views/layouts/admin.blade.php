@@ -11,7 +11,7 @@
     <link rel="icon" href="{{ asset('assets/images/favicon.png') }}" sizes="64x64" type="image/png">
 
     {{-- Bootstrap 5.3 CSS (lokal, sama seperti layout publik) --}}
-    <link rel="stylesheet" href="{{ asset('assets/bootstrap/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/bootstrap/css/bootstrap.min.css') }}">
 
     {{-- Google Fonts: Lexend --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Font Awesome 6 (lokal) --}}
-    <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Aset::v('assets/css/all.min.css') }}">
 
     <style>
         :root {
@@ -609,7 +609,7 @@
     </div>
 
     {{-- Bootstrap 5.3 JS (lokal, sudah termasuk Popper) --}}
-    <script src="{{ asset('assets/bootstrap/js/bootstrap.min.js') }}"></script>
+    <script src="{{ \App\Support\Aset::v('assets/bootstrap/js/bootstrap.min.js') }}"></script>
 
     <script>
         // Sidebar toggle for mobile
