@@ -156,34 +156,43 @@
 }
 
 /* ---------------------------------------------------------------------
-   Hero di ponsel: tombolnya harus terlihat TANPA menggulir.
+   Hero di layar sempit: tombolnya harus terlihat TANPA menggulir.
 
-   Dengan ukuran bawaan tema, di layar selebar 360px tombolnya baru mulai
-   sekitar 550px dari atas — 150px padding, judul 60px/70px yang patah jadi
-   empat baris, lalu paragraf dengan margin bawah 40px. Pada ponsel yang
-   tinggi tampilannya sekitar 560-600px setelah dikurangi bar peramban,
-   tombolnya jatuh persis di garis lipatan atau di bawahnya.
+   PITANYA DIMULAI DARI 992px, BUKAN DARI LEBAR PONSEL. Dua angka tema
+   bertabrakan di sana: col-lg-6 berhenti berlaku di bawah 992px sehingga
+   kolom teksnya menyempit, sementara judulnya baru mengecil dari 80px ke 60px
+   di bawah 960px dan berhenti di situ. Hasilnya, di seluruh pita 576-991px
+   judul 60px/70px patah menjadi empat baris di dalam kolom selebar ~370px,
+   dan tombolnya terdorong sekitar 790px dari atas — ratusan piksel di bawah
+   garis lipatan tablet mana pun.
 
-   Yang dipangkas: padding atas, ukuran judul, dan jarak paragraf. Tidak ada
+   Di 360px keadaannya lebih parah lagi: 150px padding, judul empat baris,
+   paragraf dengan margin bawah 40px, sehingga tombolnya mulai sekitar 550px
+   dari atas pada layar yang tinggi tampilannya sekitar 560-600px.
+
+   Dua tingkat, bukan satu. Judul 34px pantas untuk ponsel tetapi terlihat
+   kerdil di tablet, dan tablet punya ruang tegak lebih banyak untuk dipakai.
+
+   Yang dipangkas hanya padding, ukuran judul, dan jarak paragraf. Tidak ada
    isi yang dihilangkan.
    --------------------------------------------------------------------- */
-@media (max-width: 767px) {
-    .home_content { padding-top: 90px; }
+@media (max-width: 991.98px) {
+    .home_content { padding-top: 110px; }
 
     .home_content h1 {
-        font-size: 34px;
-        line-height: 42px;
-        margin-bottom: 14px;
+        font-size: 42px;
+        line-height: 50px;
+        margin-bottom: 16px;
     }
 
     .home_content p {
         font-size: 16px;
-        margin-bottom: 22px;
+        margin-bottom: 24px;
     }
 
-    /* Melebar penuh dan bertumpuk: sasaran ketuk selebar layar jauh lebih
-       mudah dikenai jempol daripada dua pil berdampingan yang masing-masing
-       tinggal separuh lebar. */
+    /* Melebar penuh dan bertumpuk: di pita ini kolomnya terlalu sempit untuk
+       dua pil berdampingan, dan sasaran ketuk selebar kolom jauh lebih mudah
+       dikenai jempol daripada dua pil yang masing-masing tinggal separuhnya. */
     .hero_aksi { gap: 10px; }
 
     .hero_aksi__wa,
@@ -192,21 +201,76 @@
         padding: 14px 20px;
     }
 
+    /* Tetap di tengah, mengikuti kedua tombol di atasnya. Garis bawah
+       .hero_aksi__lanjut diganti garis bawah teks biasa: pada tautan selebar
+       kolom, garis setebal kotaknya terbaca sebagai pemisah bagian, bukan
+       sebagai tautan. */
     .hero_aksi__lanjut {
         flex: 1 1 100%;
-        justify-content: flex-start;
         border-bottom: 0;
         text-decoration: underline;
     }
 }
 
-@media (max-width: 480px) {
-    /* Tinggi hero dibebaskan. Di lebar ini tema sudah menyembunyikan maskot
-       (style.css baris 820), jadi patokan 700px hanya menyisakan ruang kosong
-       di bawah tombol — dan ruang kosong itulah yang mendorong bagian
-       berikutnya keluar dari layar. */
+/* ---------------------------------------------------------------------
+   Tinggi hero mengikuti isinya, bukan dipatok mati.
+
+   Tema memberi .home_bg tinggi TEPAT 700px sekaligus overflow:hidden. Selama
+   isinya hanya satu tombol, itu tidak pernah terasa. Begitu ajakannya menjadi
+   tiga dan barisnya membungkus, baris terakhir — "Info selengkapnya" — jatuh
+   di luar 700px dan terpotong rapi di tengah hurufnya, tanpa bilah gulir atau
+   tanda apa pun bahwa ada yang hilang.
+
+   min-height, bukan height. Patokan 700px tetap dipegang selama isinya lebih
+   pendek, jadi tampilan aslinya tidak berubah — tetapi isi yang lebih panjang
+   sekarang mendorong bagiannya melebar ke bawah alih-alih terpotong. Itu juga
+   berarti perubahan teks apa pun di kemudian hari, termasuk judul yang lebih
+   panjang atau tombol keempat, tidak bisa lagi diam-diam memakan isinya
+   sendiri.
+
+   Maskotnya tidak terpengaruh: ia position:absolute dengan bottom:0, jadi
+   tetap menempel ke dasar bagian ini berapa pun tingginya.
+   --------------------------------------------------------------------- */
+.home_bg {
+    height: auto;
+    min-height: 700px;
+    padding-bottom: 40px;
+}
+
+/* ---------------------------------------------------------------------
+   Maskot disembunyikan di bawah 576px, bukan 481px seperti bawaan tema.
+
+   576px adalah titik Bootstrap berhenti menyandingkan kedua kolom: penandanya
+   col-sm-6, dan "sm" berlaku mulai 576px ke atas. Di bawah itu kolom teks
+   melebar penuh — sementara maskotnya tetap position:absolute di kanan bawah,
+   jadi ia MENUMPUK di atas paragraf dan tombol alih-alih berdampingan.
+
+   Tema menyembunyikannya di 480px (style.css baris 820), menyisakan celah
+   481-575px tempat tumpang tindih itu terjadi. Celah itu bukan lebar yang
+   aneh: ponsel dalam posisi mendatar dan sebagian tablet kecil mendarat tepat
+   di sana. Cacatnya sudah ada sejak dulu, hanya kurang kentara sewaktu di
+   bawah paragraf cuma ada satu tombol kecil.
+
+   Kolom gambarnya sendiri dibiarkan — yang disembunyikan hanya isinya, dan
+   kolom kosong setinggi nol tidak menyisakan apa pun di layar.
+   --------------------------------------------------------------------- */
+@media (max-width: 575.98px) {
+    .home_me_img { display: none; }
+
+    /* Judul dan padding dipangkas satu tingkat lagi. Ukuran tablet terlihat
+       berdesakan di lebar ini, dan ruang tegak ponsel jauh lebih sempit. */
+    .home_content { padding-top: 90px; }
+
+    .home_content h1 {
+        font-size: 34px;
+        line-height: 42px;
+    }
+
+    /* Tinggi minimumnya ikut dilepas. Tanpa maskot, 700px hanya menyisakan
+       ruang kosong di bawah tombol — dan ruang kosong itulah yang mendorong
+       bagian berikutnya keluar dari layar. */
     .home_bg {
-        height: auto;
+        min-height: 0;
         padding-bottom: 45px;
     }
 }

@@ -230,6 +230,27 @@ class KecepatanDanAjakanTest extends TestCase
             .'kembali jatuh di bawah garis lipatan.');
     }
 
+    public function test_tinggi_hero_mengikuti_isinya(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Tema memberi .home_bg tinggi TEPAT 700px sekaligus overflow:hidden.
+        // Dengan tiga ajakan yang membungkus ke baris kedua, baris terakhir
+        // jatuh di luar 700px dan terpotong di tengah hurufnya — tanpa bilah
+        // gulir atau tanda apa pun bahwa ada yang hilang.
+        $this->assertStringContainsString('min-height: 700px;', $html,
+            'Patokan tinggi hero harus berupa min-height, bukan height. Dengan '
+            .'height mati dan overflow:hidden, isi yang bertambah panjang '
+            .'terpotong diam-diam.');
+
+        $this->assertMatchesRegularExpression(
+            '/\.home_bg\s*\{[^}]*height:\s*auto/',
+            $html,
+            'Tinggi mati tema harus dilepas lebih dulu, kalau tidak min-height '
+            .'tidak berpengaruh sama sekali.'
+        );
+    }
+
     public function test_tombol_melayang_berada_di_sudut_bawah(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
