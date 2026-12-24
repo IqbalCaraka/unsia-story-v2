@@ -238,6 +238,94 @@
 }
 
 /* ---------------------------------------------------------------------
+   Di layar lebar, menu + hero PAS SATU LAYAR.
+
+   Patokan 700px tema ditambah tinggi menu di atasnya melewati tinggi layar
+   kebanyakan laptop, jadi gambar hero-nya sendiri sudah menuntut gulir
+   sebelum pengunjung melihat apa pun yang lain.
+
+   partials/navbar membuka .top_header_banner dan layouts/app menutupnya tepat
+   setelah hero, jadi pembungkus itu berisi MENU DAN HERO SAJA — tidak ada isi
+   lain yang ikut terseret. Keduanya dijadikan kolom flex setinggi satu layar,
+   lalu hero-nya mengambil sisa ruang berapa pun yang ditinggalkan menu. Tidak
+   ada angka tinggi menu yang ditulis tangan di sini; kalau menunya suatu saat
+   bertambah tinggi, hero menyesuaikan sendiri.
+
+   flex: 1 0 auto, BUKAN 1 1 auto. Nol di tengah berarti hero boleh melar
+   melebihi jatahnya kalau isinya memang lebih tinggi — pada layar yang pendek
+   itu yang mencegahnya terpotong lagi oleh overflow:hidden.
+
+   100svh disebut sesudah 100vh sebagai penimpa. Di ponsel, 100vh dihitung
+   seolah bilah alamat peramban sedang tersembunyi, sehingga bagiannya selalu
+   lebih tinggi daripada yang benar-benar terlihat. Peramban lama yang belum
+   mengenal svh cukup mengabaikan baris keduanya.
+   --------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    .top_header_banner {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100svh;
+    }
+
+    .home_bg {
+        flex: 1 0 auto;
+        min-height: 0;
+    }
+
+    /* Judul dinaikkan: 150px bawaan tema menyisakan ruang kosong selebar
+       layar di atas badge, sementara tombolnya berdesakan di bawah. */
+    .home_content { padding-top: 90px; }
+
+    /* Ukuran judul mengikuti lebar layar, bukan dipatok 80px.
+
+       Lebar kolomnya tidak turun mulus: .container tema melebar bertingkat,
+       sehingga pada 1366px — lebar laptop paling umum — kolom judul hanya
+       ~570px dan judul 80px patah menjadi TIGA baris, bukan dua. Satu baris
+       tambahan setinggi 90px itu saja sudah cukup mendorong tombolnya keluar
+       dari layar pada laptop yang tingginya 768px.
+
+       Batas atasnya tetap 80px, jadi di layar lebar tampilannya persis seperti
+       sebelumnya. Yang berubah hanya layar yang memang tidak muat.
+
+       line-height dibuat nisbi (1.12), bukan 90px mati, supaya ia ikut
+       mengecil bersama hurufnya. Dengan angka mati, judul 56px akan punya
+       jarak antarbaris selonggar judul 80px. */
+    .home_content h1 {
+        font-size: clamp(46px, 4.4vw, 80px);
+        line-height: 1.12;
+        margin-bottom: 16px;
+    }
+
+    .home_content p { margin-bottom: 32px; }
+
+    /* Maskot tidak boleh lebih tinggi daripada hero yang memuatnya.
+
+       Tingginya dipatok 650px lewat atribut style di HTML-nya. Begitu hero
+       mengikuti tinggi layar, pada laptop berlayar pendek jatah hero turun di
+       bawah 650px — dan karena maskotnya ditempel ke DASAR bagian ini,
+       kelebihannya terpotong dari ATAS: kepalanya hilang.
+
+       top:0 memberi .home_me_img tinggi penuh hero (sebelumnya hanya bottom:0,
+       sehingga tingginya mengikuti gambar). align-items:flex-end menjaga
+       maskotnya tetap berdiri di dasar. !important wajib di sini: lawannya
+       atribut style sebaris, yang tidak bisa dikalahkan selector mana pun.
+
+       Kedua lencana "7500+ Active student" di dalamnya display:none sejak
+       lama, jadi mengubah pembungkusnya menjadi flex tidak menggeser apa pun
+       yang terlihat. */
+    .home_me_img {
+        top: 0;
+        display: flex;
+        align-items: flex-end;
+    }
+
+    .home_me_img img {
+        max-height: 100% !important;
+    }
+}
+
+/* ---------------------------------------------------------------------
    Maskot disembunyikan di bawah 576px, bukan 481px seperti bawaan tema.
 
    576px adalah titik Bootstrap berhenti menyandingkan kedua kolom: penandanya
@@ -285,7 +373,14 @@
                 <div class="home_content">
                     <span style="background: #f0c040; color: #0d1b2a; font-weight: 700; font-size: 12px; letter-spacing: 2px; padding: 5px 15px; border-radius: 20px; text-transform: uppercase; display: inline-block; margin-bottom: 15px;">UNSIA Story</span>
                     <h1>Kuliah Online? Seru Kok, Gas!</h1>
-                    <p>Semua yang kamu butuh soal kehidupan kampus UNSIA ada di sini — dari info kuliah jarak jauh, promo UKT, sampai cara daftar. No ribet, langsung action!</p>
+                    {{-- Kalimatnya sengaja pendek dan mengarah ke tombol di
+                         bawahnya, bukan mendaftar isi situs. Versi sebelumnya
+                         menyebut tiga hal sekaligus lalu ditutup "No ribet,
+                         langsung action!" — tiga baris yang mendorong tombolnya
+                         turun, dan tidak satu pun menjawab pertanyaan yang
+                         sebenarnya ada di kepala orang yang baru mendarat di
+                         sini. --}}
+                    <p>Bingung pilih jurusan, mikirin biaya, atau belum paham cara daftarnya? Tanya aja, nanti dibantu sampai jelas.</p>
                 </div>
                 {{-- Tautan WhatsApp-nya tercatat sebagai konversi Google Ads
                      tanpa kode tambahan: pendengar klik di partials/footer

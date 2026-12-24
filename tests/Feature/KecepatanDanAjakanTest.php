@@ -251,6 +251,45 @@ class KecepatanDanAjakanTest extends TestCase
         );
     }
 
+    public function test_menu_dan_hero_muat_satu_layar_di_desktop(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // partials/navbar membuka .top_header_banner dan layouts/app menutupnya
+        // tepat setelah hero, jadi pembungkus itu berisi menu dan hero saja.
+        $this->assertStringContainsString('min-height: 100svh;', $html,
+            'Menu + hero harus dipatok setinggi satu layar, kalau tidak gambar '
+            .'hero-nya sendiri sudah menuntut gulir.');
+
+        // Nol di tengah: hero boleh melar melebihi jatahnya kalau isinya lebih
+        // tinggi. Tanpa itu, overflow:hidden memotongnya lagi di layar pendek.
+        $this->assertStringContainsString('flex: 1 0 auto;', $html);
+    }
+
+    public function test_maskot_tidak_melebihi_tinggi_hero(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Tingginya dipatok 650px lewat atribut style di HTML-nya. Begitu hero
+        // mengikuti tinggi layar, pada laptop berlayar pendek jatah hero turun
+        // di bawah 650px — dan karena maskotnya ditempel ke DASAR bagian ini,
+        // kelebihannya terpotong dari ATAS: kepalanya hilang.
+        $this->assertStringContainsString('max-height: 100% !important;', $html,
+            'Maskot harus dibatasi setinggi hero-nya. !important wajib: '
+            .'lawannya atribut style sebaris.');
+    }
+
+    public function test_judul_hero_mengecil_mengikuti_lebar_layar(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Lebar kolom judul tidak turun mulus: .container tema melebar
+        // bertingkat, sehingga pada 1366px — lebar laptop paling umum — judul
+        // 80px patah menjadi tiga baris dan mendorong tombolnya keluar layar.
+        $this->assertStringContainsString('clamp(46px, 4.4vw, 80px)', $html,
+            'Ukuran judul hero harus mengikuti lebar layar, bukan dipatok 80px.');
+    }
+
     public function test_tombol_melayang_berada_di_sudut_bawah(): void
     {
         $html = $this->get('/')->assertOk()->getContent();

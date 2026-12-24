@@ -68,7 +68,19 @@ class TataLetakBerandaTest extends TestCase
         $gaya = $this->gayaHalaman();
 
         $this->assertStringContainsString('max-width: 440px', $gaya);
-        $this->assertStringNotContainsString('max-height', $gaya,
+
+        // Diperiksa pada ATURAN POSTERNYA, bukan pada seluruh blok gaya
+        // halaman. Versi pertama tes ini memindai seluruh blok untuk kata
+        // "max-height" dan ikut gagal ketika maskot hero — elemen yang sama
+        // sekali berbeda, di bagian yang berbeda — justru MEMBUTUHKAN batas
+        // tinggi supaya kepalanya tidak terpotong di laptop berlayar pendek.
+        // Penjaga yang menyalak pada perubahan yang tidak diawasinya hanya
+        // mengajari orang mengabaikannya.
+        preg_match('#\.ab_one \.ab_img img \{([^}]*)\}#', $gaya, $aturan);
+
+        $this->assertNotEmpty($aturan, 'Aturan ukuran poster tidak ditemukan');
+
+        $this->assertStringNotContainsString('max-height', $aturan[1],
             'Poster tidak boleh dibatasi tingginya; gunakan lebar');
     }
 
