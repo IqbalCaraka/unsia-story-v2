@@ -92,6 +92,32 @@
    supaya halaman lain yang memakai kelas .home_bg dan .home_content tidak
    ikut berubah.
    ===================================================================== */
+/* Label pemilik situs di atas judul.
+
+   Dulu sebuah pil berisi dua kata, digayakan lewat atribut style sebaris.
+   Isinya kini satu kalimat penuh, dan kalimat sepanjang itu tidak muat dalam
+   satu baris di ponsel — jadi gayanya pindah ke sini, tempat media query
+   boleh ikut bicara.
+
+   letter-spacing diturunkan dari 2px ke 1px dan sudutnya dari 20px ke 12px.
+   Keduanya cocok untuk pil dua kata; pada kotak yang boleh patah dua baris,
+   jarak huruf selebar itu membuat barisnya melar tanpa guna, dan sudut
+   sebulat itu membuat baris keduanya terlihat seperti ekor yang menempel. */
+.hero_label {
+    display: inline-block;
+    max-width: 100%;
+    background: #f0c040;
+    color: #0d1b2a;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 1px;
+    line-height: 1.55;
+    text-transform: uppercase;
+    padding: 6px 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
 .hero_aksi {
     display: flex;
     flex-wrap: wrap;
@@ -285,14 +311,18 @@
        tambahan setinggi 90px itu saja sudah cukup mendorong tombolnya keluar
        dari layar pada laptop yang tingginya 768px.
 
-       Batas atasnya tetap 80px, jadi di layar lebar tampilannya persis seperti
-       sebelumnya. Yang berubah hanya layar yang memang tidak muat.
+       Batasnya diturunkan dari 80px ke 64px sewaktu judulnya diganti menjadi
+       "Kuliah Sambil Kerja? Di UNSIA Bisa." Judul lama hanya 28 huruf dan muat
+       dua baris pada 80px; yang baru 35 huruf dan patah menjadi TIGA baris,
+       menyisakan satu kata sendirian di baris terakhir. Angka ini dipilih
+       supaya "Kuliah Sambil Kerja?" tetap utuh dalam satu baris di seluruh
+       lebar layar yang masuk pita ini.
 
        line-height dibuat nisbi (1.12), bukan 90px mati, supaya ia ikut
        mengecil bersama hurufnya. Dengan angka mati, judul 56px akan punya
        jarak antarbaris selonggar judul 80px. */
     .home_content h1 {
-        font-size: clamp(46px, 4.4vw, 80px);
+        font-size: clamp(42px, 3.8vw, 64px);
         line-height: 1.12;
         margin-bottom: 16px;
     }
@@ -345,6 +375,15 @@
 @media (max-width: 575.98px) {
     .home_me_img { display: none; }
 
+    /* Labelnya pasti patah dua baris di lebar ini, jadi hurufnya dikecilkan
+       supaya patahnya di tempat yang wajar dan tidak menyisakan satu kata
+       sendirian di baris kedua. */
+    .hero_label {
+        font-size: 10px;
+        letter-spacing: .5px;
+        padding: 6px 12px;
+    }
+
     /* Judul dan padding dipangkas satu tingkat lagi. Ukuran tablet terlihat
        berdesakan di lebar ini, dan ruang tegak ponsel jauh lebih sempit. */
     .home_content { padding-top: 90px; }
@@ -371,8 +410,19 @@
         <div class="row">
             <div class="col-lg-6 col-sm-6 col-xs-12">
                 <div class="home_content">
-                    <span style="background: #f0c040; color: #0d1b2a; font-weight: 700; font-size: 12px; letter-spacing: 2px; padding: 5px 15px; border-radius: 20px; text-transform: uppercase; display: inline-block; margin-bottom: 15px;">UNSIA Story</span>
-                    <h1>Kuliah Online? Seru Kok, Gas!</h1>
+                    {{-- Label ini menyatakan SIAPA pemilik situs ini: mitra
+                         pemasaran, bukan kampusnya. Pernyataan itu berdiri
+                         paling atas, sebelum judul dan sebelum tombol apa pun,
+                         karena pengunjung yang mengira sedang berada di situs
+                         resmi UNSIA akan salah menafsirkan seluruh isi
+                         halaman ini.
+
+                         Gayanya pindah ke blok <style> di atas, bukan lagi
+                         atribut style sebaris: teksnya cukup panjang untuk
+                         patah dua baris di ponsel, dan penanganan itu butuh
+                         media query yang tidak bisa ditulis sebaris. --}}
+                    <span class="hero_label">UNSIA Story — Mitra Pemasaran Universitas Siber Asia</span>
+                    <h1>Kuliah Sambil Kerja? Di UNSIA Bisa.</h1>
                     {{-- Kalimatnya sengaja pendek dan mengarah ke tombol di
                          bawahnya, bukan mendaftar isi situs. Versi sebelumnya
                          menyebut tiga hal sekaligus lalu ditutup "No ribet,

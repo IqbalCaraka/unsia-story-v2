@@ -286,8 +286,13 @@ class KecepatanDanAjakanTest extends TestCase
         // Lebar kolom judul tidak turun mulus: .container tema melebar
         // bertingkat, sehingga pada 1366px — lebar laptop paling umum — judul
         // 80px patah menjadi tiga baris dan mendorong tombolnya keluar layar.
-        $this->assertStringContainsString('clamp(46px, 4.4vw, 80px)', $html,
-            'Ukuran judul hero harus mengikuti lebar layar, bukan dipatok 80px.');
+        $this->assertMatchesRegularExpression(
+            '/font-size:\s*clamp\(\d+px,\s*[\d.]+vw,\s*\d+px\)/',
+            $html,
+            'Ukuran judul hero harus mengikuti lebar layar, bukan dipatok satu '
+            .'angka. Angka pastinya boleh disetel ulang saat judulnya berganti '
+            .'panjang — yang dijaga di sini bentuknya, bukan nilainya.'
+        );
     }
 
     public function test_tombol_melayang_berada_di_sudut_bawah(): void
