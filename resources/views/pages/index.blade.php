@@ -380,7 +380,7 @@
                          turun, dan tidak satu pun menjawab pertanyaan yang
                          sebenarnya ada di kepala orang yang baru mendarat di
                          sini. --}}
-                    <p>Bingung pilih jurusan, mikirin biaya, atau belum paham cara daftarnya? Tanya aja, nanti dibantu sampai jelas.</p>
+                    <p>Bingung pilih jurusan, mikirin biaya, atau belum paham cara daftarnya? Tanya aja, kami bantu sampai jelas.</p>
                 </div>
                 {{-- Tautan WhatsApp-nya tercatat sebagai konversi Google Ads
                      tanpa kode tambahan: pendengar klik di partials/footer
