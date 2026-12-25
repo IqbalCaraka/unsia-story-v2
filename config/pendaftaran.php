@@ -17,7 +17,7 @@ return [
     |
     */
 
-    'gelombang' => 'Gelombang 3',
+    'gelombang' => 'Gelombang 4',
     'jalur' => 'Jalur Reguler',
 
     // Gelombang tertinggi yang boleh dicatat pada data mahasiswa.
@@ -70,8 +70,13 @@ return [
     ],
 
     // Tanggal dalam format Y-m-d. Hari terakhir ikut terhitung sebagai buka.
-    'mulai' => '2026-12-11',
-    'selesai' => '2026-12-24',
+    //
+    // PERIODE INI MELEWATI PERGANTIAN TAHUN. Perhatikan tahun pada 'selesai':
+    // 2027, bukan 2026. Salah tahun di sini tidak memunculkan galat apa pun —
+    // bannernya hanya diam-diam mengaku "Pendaftaran Ditutup" sejak hari
+    // pertama, sebab 7 Januari 2026 sudah lewat.
+    'mulai' => '2026-12-25',
+    'selesai' => '2027-01-07',
 
     'biaya' => 175000,
 

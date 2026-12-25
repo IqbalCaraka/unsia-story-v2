@@ -122,9 +122,20 @@ class PendaftaranTest extends TestCase
         Carbon::setTestNow();
     }
 
+    /**
+     * Tanggalnya DIHITUNG dari periode yang sedang berlaku, bukan ditulis
+     * tangan.
+     *
+     * Versi pertama tes ini memakai '2026-12-25' — sehari sesudah gelombang
+     * yang berlaku saat itu berakhir. Begitu gelombang berikutnya dibuka dan
+     * justru MULAI pada tanggal itu, tesnya gagal dan tampak seperti kerusakan
+     * pada bannernya, padahal yang usang adalah tesnya sendiri. Tes yang harus
+     * disunting setiap kali gelombang berganti akan dilewati orang, bukan
+     * diperbaiki.
+     */
     public function test_banner_tidak_mengaku_dibuka_setelah_periode_lewat(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-25', Pendaftaran::ZONA));
+        Carbon::setTestNow(Pendaftaran::selesai()->addDay());
 
         $this->get('/')
             ->assertStatus(200)
