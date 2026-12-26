@@ -33,6 +33,27 @@ class CallbackRequest extends Model
      */
     protected static function booted(): void
     {
+        /*
+         | Asal kunjungan — dari iklan mana orang ini datang.
+         |
+         | DI SINI, BUKAN DI CONTROLLER, dengan alasan yang sama dengan
+         | pembakuan dan notifikasi di bawah: ada lebih dari satu jalur yang
+         | membuat permintaan callback. Jalur yang lupa mengisinya tidak akan
+         | memunculkan galat apa pun — barisnya tersimpan rapi, hanya tanpa
+         | asal, dan laporan iklannya diam-diam kehilangan sebagian angkanya.
+         |
+         | creating, bukan saving: asalnya ditetapkan sekali saat barisnya
+         | lahir. Pada saving, setiap perubahan status di panel — "Sudah
+         | dihubungi", "Nomor tidak terdaftar" — akan menimpanya dengan asal
+         | kunjungan ADMIN yang sedang menekan tombolnya.
+         |
+         | Yang sudah terisi tidak disentuh: impor dan perbaikan data boleh
+         | menetapkannya sendiri.
+         */
+        static::creating(function (self $callback) {
+            $callback->asal_kunjungan ??= \App\Support\AsalKunjungan::label();
+        });
+
         static::saving(function (self $callback) {
             $callback->kontak_normal = Telepon::internasional($callback->kontak);
             $callback->email_normal = self::bakukanEmail($callback->email)

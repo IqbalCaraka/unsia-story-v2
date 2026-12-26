@@ -180,6 +180,17 @@
                                         @endif
                                     </div>
                                     <div class="text-muted" style="font-size:.78rem;">{{ $wakil->email }}</div>
+                                    {{-- Iklan yang membawanya, kalau tercatat.
+                                         JANGAN TERTUKAR dengan kolom `sumber`
+                                         pada tabel yang sama: `sumber` menyebut
+                                         formulirnya ("RPL Konversi", "Tes Minat
+                                         Bakat"), ini menyebut iklannya. --}}
+                                    @if ($wakil->asal_kunjungan)
+                                        <div class="text-muted" style="font-size:.78rem;" title="Asal kunjungan">
+                                            <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                                            {{ $wakil->asal_kunjungan }}
+                                        </div>
+                                    @endif
                                 </td>
                                 <td style="font-variant-numeric: tabular-nums;">
                                     {{ $wakil->whatsapp }}

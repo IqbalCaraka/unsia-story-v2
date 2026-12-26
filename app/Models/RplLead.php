@@ -37,6 +37,28 @@ class RplLead extends Model
     }
 
     /**
+     * Asal kunjungan — dari iklan mana orang ini datang.
+     *
+     * JANGAN TERTUKAR DENGAN KOLOM `sumber` DI ATAS. `sumber` menyebut
+     * FORMULIR yang menghasilkan baris ini ("RPL Konversi", "Tes Minat
+     * Bakat"); `asal_kunjungan` menyebut IKLAN yang membawanya ke situs.
+     * Keduanya ada bersamaan dan keduanya berguna.
+     *
+     * Diisi di model, bukan di KonversiController, supaya jalur kedua yang
+     * membuat RplLead kelak tidak perlu ingat mengisinya — yang lupa tidak
+     * akan memunculkan galat apa pun, hanya lubang di laporan iklannya.
+     *
+     * creating, bukan saving: perubahan status di panel tidak boleh menimpanya
+     * dengan asal kunjungan admin yang sedang menekan tombolnya.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $lead) {
+            $lead->asal_kunjungan ??= \App\Support\AsalKunjungan::label();
+        });
+    }
+
+    /**
      * Nomornya masih tersimpan polos, belum terenkripsi.
      *
      * Dibaca dari nilai MENTAH kolomnya, bukan dari hasil cast: cast memulangkan

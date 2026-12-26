@@ -93,6 +93,16 @@ class PesanCallback
                 ->timezone($zona)->locale($lokal)->translatedFormat('d M Y, H.i').' WIB';
         }
 
+        // Asal kunjungan ditaruh PALING BAWAH, sesudah data yang dipakai
+        // menghubungi orangnya. Yang membaca kartu ini sedang bersiap menelepon;
+        // iklan mana yang membawanya berguna untuk laporan, bukan untuk
+        // percakapannya. Barisnya hilang sama sekali kalau tidak tercatat,
+        // bukan ditulis "tidak diketahui" — satu baris kosong yang berulang di
+        // setiap kartu hanya mengajari orang berhenti membaca bagian bawah.
+        if ($callback->asal_kunjungan) {
+            $baris[] = '📣 Dari: '.self::aman($callback->asal_kunjungan);
+        }
+
         return implode("\n", $baris);
     }
 

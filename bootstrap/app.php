@@ -42,6 +42,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'telegram/webhook',
         ]);
+
+        /*
+         | Pencatat asal kunjungan.
+         |
+         | DIPASANG PADA SELURUH GRUP `web`, bukan di rute tertentu. Iklan boleh
+         | mengarah ke halaman mana pun, dan daftar "halaman yang boleh menerima
+         | iklan" adalah daftar yang pasti ketinggalan pada kampanye berikutnya —
+         | diam-diam, sebab yang hilang cuma label asalnya, bukan prospeknya.
+         |
+         | Ditaruh di ujung (append) supaya ia berjalan sesudah StartSession;
+         | tanpa sesi yang sudah hidup, tidak ada tempat untuk menitipkan
+         | hasilnya.
+         */
+        $middleware->web(append: [
+            \App\Http\Middleware\CatatAsalKunjungan::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

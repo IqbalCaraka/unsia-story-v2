@@ -119,7 +119,21 @@
                     @forelse ($callbacks ?? [] as $index => $cb)
                         <tr class="{{ $cb->status === 'pending' ? '' : 'table-light' }}">
                             <td class="ps-3 text-muted d-none d-lg-table-cell">{{ $index + 1 }}</td>
-                            <td class="fw-semibold">{{ $cb->nama }}</td>
+                            {{-- Asal kunjungan ditumpuk di bawah nama, bukan
+                                 diberi kolom sendiri. Tabelnya sudah delapan
+                                 kolom dan sudah menciut di layar sedang;
+                                 kolom kesembilan akan memakan ruang yang
+                                 dibutuhkan kontak dan tombol aksi, demi satu
+                                 keterangan yang tidak dibaca setiap hari. --}}
+                            <td class="fw-semibold">
+                                {{ $cb->nama }}
+                                @if ($cb->asal_kunjungan)
+                                    <div class="small fw-normal text-muted" title="Asal kunjungan">
+                                        <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                                        {{ $cb->asal_kunjungan }}
+                                    </div>
+                                @endif
+                            </td>
                             <td data-label="Kontak">
                                 {{-- Tautan WhatsApp hanya kalau isinya memang nomor telepon.
                                      Form beranda menerima nomor MAUPUN email di isian yang
