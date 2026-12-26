@@ -14,7 +14,7 @@
     {"@@type": "Question", "name": "Bagaimana cara mendaftar di UNSIA?", "acceptedAnswer": {"@@type": "Answer", "text": "Pendaftaran dilakukan secara online melalui pmb.unsia.ac.id. Buka pmb.unsia.ac.id, isi data diri, bayar biaya pendaftaran Rp175.000, login ke akun PMB, masukkan kode referral unsia.my.id untuk potongan UKT Rp600.000, ikuti tes online, tunggu hasil seleksi 2-5 hari, lalu daftar ulang dan bayar UKT Rp3.000.000/semester (bisa cicil 3x)."}},
     {"@@type": "Question", "name": "Berapa biaya pendaftaran UNSIA?", "acceptedAnswer": {"@@type": "Answer", "text": "Biaya pendaftaran hanya Rp175.000 (sekali bayar). Pembayaran bisa melalui transfer bank atau virtual account yang tersedia di portal PMB."}},
     {"@@type": "Question", "name": "Berapa biaya UKT per semester di UNSIA?", "acceptedAnswer": {"@@type": "Answer", "text": "Biaya UKT adalah Rp3.000.000 per semester dan bisa dicicil 3 kali. Dengan kode referral unsia.my.id, semester pertama dapat potongan UKT Rp500.000 dari UNSIA (bayar Rp2.500.000) ditambah cashback Rp100.000 dari UNSIA Story, sehingga biaya bersih semester pertama Rp2.400.000. Semester selanjutnya Rp3.000.000."}},
-    {"@@type": "Question", "name": "Apa itu kode referral UNSIA dan bagaimana cara menggunakannya?", "acceptedAnswer": {"@@type": "Answer", "text": "Kode referral adalah kode khusus yang memberikan total keuntungan Rp600.000 untuk tahun ajar genap 2026/2027: potongan UKT Rp500.000 dari UNSIA dan cashback Rp100.000 dari UNSIA Story, keduanya di semester pertama. Pengguna kode juga mendapat pendampingan grup dan webinar gratis. Gunakan kode: unsia.my.id. Masukkan di formulir pendaftaran PMB sebelum pembayaran UKT."}},
+    {"@@type": "Question", "name": "Apa itu kode referral UNSIA dan bagaimana cara menggunakannya?", "acceptedAnswer": {"@@type": "Answer", "text": "Kode referral adalah kode khusus yang memberikan total keuntungan Rp600.000 untuk tahun ajar genap 2026/2027: potongan UKT Rp500.000 dari UNSIA dan cashback Rp100.000 dari UNSIA Story, keduanya di semester pertama. Pengguna kode juga mendapat pendampingan grup dan webinar gratis. Gunakan kode: unsia.my.id. Masukkan di formulir pendaftaran PMB {{ \App\Support\Referral::waktuIsi() }}."}},
     {"@@type": "Question", "name": "Apakah UNSIA benar-benar 100% online?", "acceptedAnswer": {"@@type": "Answer", "text": "Ya! UNSIA adalah universitas siber pertama di Indonesia. Semua perkuliahan dilakukan secara online melalui platform LMS. Kamu bisa kuliah dari mana saja, kapan saja."}},
     {"@@type": "Question", "name": "Apakah ijazah UNSIA diakui negara?", "acceptedAnswer": {"@@type": "Answer", "text": "Ya, 100% diakui. UNSIA terdaftar resmi di Kemendikbud dan terakreditasi BAN-PT. Beberapa prodi juga terakreditasi internasional oleh EAHEA."}},
     {"@@type": "Question", "name": "Apakah bisa kuliah sambil kerja di UNSIA?", "acceptedAnswer": {"@@type": "Answer", "text": "Tentu! Jadwal fleksibel dan materi bisa diakses 24 jam. Banyak mahasiswa UNSIA yang bekerja full-time sambil kuliah."}},
@@ -114,14 +114,14 @@
                             <li><span class="step-number">4</span> Ketik: <strong>unsia.my.id</strong></li>
                             <li><span class="step-number">5</span> Klik <strong>Simpan</strong> — potongan otomatis berlaku saat bayar UKT</li>
                         </ol>
-                        <p style="background:#e8f5e9;padding:12px 15px;border-radius:8px;margin-top:10px;"><i class="fa-solid fa-circle-check" style="color:#2e7d32;margin-right:5px;"></i> <strong>Penting:</strong> Masukkan kode referral <strong>sebelum</strong> melakukan pembayaran UKT.</p>
+                        <p style="background:#e8f5e9;padding:12px 15px;border-radius:8px;margin-top:10px;"><i class="fa-solid fa-circle-check" style="color:#2e7d32;margin-right:5px;"></i> <strong>Penting:</strong> Kolom ini hanya muncul {{ \App\Support\Referral::waktuIsi() }}.</p>
                     </div>
                 </div>
 
                 <div class="faq-item">
                     <h4>Apakah kode referral bisa digunakan setelah bayar UKT? <i class="fa-solid fa-chevron-down"></i></h4>
                     <div class="faq-answer">
-                        <p><strong>Tidak bisa.</strong> Kode referral harus dimasukkan <strong>sebelum</strong> pembayaran UKT. Pastikan kamu memasukkan kode <strong>unsia.my.id</strong> di formulir pendaftaran terlebih dahulu.</p>
+                        <p><strong>Tidak bisa.</strong> Kolom kode referral hanya muncul {{ \App\Support\Referral::waktuIsi() }}. Lewat dari tahap itu kodenya tidak bisa dimasukkan lagi, dan potongannya tidak dapat diproses mundur.</p>
                     </div>
                 </div>
 

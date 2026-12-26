@@ -17,6 +17,28 @@ class Referral
         return config('referral.kode');
     }
 
+    /**
+     * Kapan kode referralnya harus diisi di portal PMB.
+     *
+     * Satu kalimat untuk seluruh situs. Lihat keterangan panjangnya di
+     * config/referral.php — kalimat ini pernah salah di lima halaman
+     * sekaligus, dan salahnya berharga Rp600.000 bagi yang mempercayainya.
+     */
+    public static function waktuIsi(): string
+    {
+        return config('referral.waktu_isi');
+    }
+
+    /**
+     * Kode mana untuk jalur mana, dalam bentuk [kode => keterangan].
+     *
+     * @return array<string, string>
+     */
+    public static function jalur(): array
+    {
+        return config('referral.jalur', []);
+    }
+
     public static function ukt(): int
     {
         return (int) config('referral.ukt');

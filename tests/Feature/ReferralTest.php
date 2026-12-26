@@ -11,6 +11,86 @@ class ReferralTest extends TestCase
         $this->get('/tentang-kode-referral')->assertStatus(200);
     }
 
+    /**
+     * Kalimat "sebelum membayar UKT" tidak boleh kembali ke berkas Blade mana
+     * pun.
+     *
+     * Kolom referralnya baru muncul saat melengkapi biodata — yang terjadi
+     * SESUDAH biaya pendaftaran dibayar, jauh sebelum UKT. Kalimat lamanya
+     * pernah berdiri sendiri-sendiri di LIMA halaman dan kelimanya salah
+     * bersamaan.
+     *
+     * Salahnya tidak pernah menimbulkan galat. Calon mahasiswa yang menunggu
+     * sampai tagihan UKT muncul melewatkan kolomnya sama sekali, kehilangan
+     * Rp600.000, dan tidak ada yang bisa memperbaikinya setelah pendaftarannya
+     * terkunci — yang terlihat di sisi kami hanya cashback yang tidak pernah
+     * diajukan.
+     *
+     * Diperiksa pada BERKASNYA, bukan pada halaman yang dirender. Kalimat itu
+     * bisa muncul di halaman mana saja, termasuk yang belum punya tes sendiri,
+     * dan yang menuliskannya kembali besok tidak akan ingat tes ini ada.
+     *
+     * TAG HTML-NYA DIBUANG LEBIH DULU. Versi pertama tes ini mencari potongan
+     * "sebelum membayar UKT" apa adanya, dan melewatkan TIGA kalimat yang
+     * tertulis "sebelum</strong> membayar UKT" — persis karena kata yang
+     * ditebalkan adalah kata yang salah. Pencarian yang buta terhadap tag
+     * justru paling buta di tempat yang paling ditekankan penulisnya.
+     */
+    public function test_waktu_pengisian_kode_tidak_ditulis_ulang_secara_keliru(): void
+    {
+        $berkas = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views'))
+        );
+
+        $melanggar = [];
+
+        foreach ($berkas as $satu) {
+            if (! $satu->isFile() || ! str_ends_with($satu->getFilename(), '.blade.php')) {
+                continue;
+            }
+
+            $teks = strip_tags((string) file_get_contents($satu->getPathname()));
+            $teks = preg_replace('/\s+/', ' ', $teks);
+
+            // "sebelum" sampai "bayar UKT" dalam jarak dekat, apa pun kata di
+            // antaranya: "sebelum membayar UKT", "sebelum kamu membayar UKT",
+            // "sebelum melakukan pembayaran UKT".
+            //
+            // \w*bayar\w*, BUKAN (mem)?bayar(an)?. Bentuk pertama yang ditulis
+            // di sini melewatkan "pembayaran" — awalannya "pem", bukan "mem" —
+            // dan itu justru bentuk yang dipakai di dua dari delapan kalimat
+            // yang harus ditangkapnya. Penjaganya lolos uji sendiri sampai
+            // kalimat palsu benar-benar disisipkan ke berkas untuk mencobanya.
+            if (preg_match('/\bsebelum\b.{0,30}?\b\w*bayar\w*\s+UKT/i', (string) $teks)) {
+                $melanggar[] = str_replace(resource_path('views').DIRECTORY_SEPARATOR, '', $satu->getPathname());
+            }
+        }
+
+        $this->assertSame([], $melanggar,
+            'Berkas berikut masih menyebut kode diisi "sebelum membayar UKT". '
+            .'Itu benar tetapi menyesatkan: kolomnya hanya muncul saat biodata '
+            .'dilengkapi, jauh sebelum tagihan UKT terbit. Pakai '
+            .'App\Support\Referral::waktuIsi() — keterangannya ada di '
+            .'config/referral.php.');
+    }
+
+    public function test_keterangan_jalur_menyebut_kedua_kodenya(): void
+    {
+        $jalur = \App\Support\Referral::jalur();
+
+        $this->assertArrayHasKey(\App\Support\Referral::kode(), $jalur,
+            'Kode utama harus punya keterangan jalurnya sendiri.');
+
+        $this->assertArrayHasKey('unsia.tubel', $jalur);
+
+        // unsia.my.id BUKAN "semua jalur", meski sempat ditulis begitu di modal
+        // setelah formulir terkirim. ASN, TNI, dan Polri yang masuk lewat Alih
+        // Jenjang memakai kode berbeda, dan yang memakai kode keliru tidak
+        // mendapat apa-apa.
+        $this->assertStringNotContainsStringIgnoringCase('semua jalur',
+            $jalur[\App\Support\Referral::kode()]);
+    }
+
     public function test_keempat_keuntungan_disebutkan(): void
     {
         $this->get('/tentang-kode-referral')

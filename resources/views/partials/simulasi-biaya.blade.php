@@ -319,9 +319,9 @@
         </div>
 
         <p class="text-center" style="margin: 14px 0 0; font-size: 14px; color: #666;">
-            Kode dimasukkan saat mengisi biodata di
-            <a href="https://pmb.unsia.ac.id" target="_blank" style="color: #2c7aff; font-weight: 600;">pmb.unsia.ac.id</a>,
-            <strong>sebelum</strong> membayar UKT.
+            Kode dimasukkan di
+            <a href="https://pmb.unsia.ac.id" target="_blank" style="color: #2c7aff; font-weight: 600;">pmb.unsia.ac.id</a>
+            <strong>{{ \App\Support\Referral::waktuIsi() }}</strong>.
             <a href="{{ route('referral') }}" style="color: #2c7aff; font-weight: 600;">Pelajari kode referal</a>
         </p>
     </div>

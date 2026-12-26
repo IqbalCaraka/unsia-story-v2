@@ -220,9 +220,10 @@
                 <div style="background:linear-gradient(135deg,#0d1b2a,#1a2d4a);border-radius:16px;padding:45px 35px;text-align:center;">
                     <h3 style="color:#fff;font-size:26px;font-weight:700;margin-bottom:12px;">Belum Mendaftar ke UNSIA?</h3>
                     <p style="color:rgba(255,255,255,0.75);font-size:16px;line-height:1.8;margin-bottom:25px;">
-                        Pakai kode referral <strong style="color:#f0c040;">unsia.my.id</strong> saat mengisi biodata pendaftaran &mdash;
-                        atau <strong style="color:#f0c040;">unsia.tubel</strong> bagi ASN, TNI, dan Polri.
-                        Kodenya harus diisi sebelum membayar UKT.
+                        Pakai kode referral <strong style="color:#f0c040;">unsia.my.id</strong> &mdash;
+                        atau <strong style="color:#f0c040;">unsia.tubel</strong> bagi ASN, TNI, dan Polri
+                        yang masuk lewat jalur Alih Jenjang.
+                        Kodenya diisi {{ \App\Support\Referral::waktuIsi() }}.
                     </p>
                     <a href="{{ route('referral') }}" class="btn_two" style="display:inline-block;margin:5px;">Pelajari Kode Referral</a>
                     <a href="{{ \App\Support\Telepon::tautanWa(config('kontak.cs.wa'), 'Halo, saya ingin bertanya tentang Bantuan Pendidikan UNSIA Story Support') }}"

@@ -42,7 +42,13 @@ return [
             // berhak memakainya - padahal kode itu hanya berlaku di jalur
             // Alih Jenjang dan Transfer, dan kode yang tidak terpakai baru
             // ketahuan setelah UKT dibayar.
-            'teks' => 'Saat mendaftar di pmb.unsia.ac.id, isi kolom kode referral dengan unsia.my.id. Khusus ASN, TNI, dan Polri yang masuk lewat jalur Alih Jenjang dan Transfer, pakai unsia.tubel.',
+            // "Saat melengkapi biodata", bukan "saat mendaftar". Kolomnya baru
+            // muncul di tahap itu - sesudah biaya pendaftaran dibayar - dan
+            // kalimat yang longgar membuat orang mencarinya di layar pertama
+            // lalu menyimpulkan kolomnya tidak ada. Kalimat utuhnya ada di
+            // config/referral.php; di sini ditulis menyatu dengan kalimatnya
+            // sendiri karena berkas ini dibaca sebagai teks jadi, bukan Blade.
+            'teks' => 'Di pmb.unsia.ac.id, isi kolom kode referral dengan unsia.my.id saat melengkapi biodata, setelah membayar biaya pendaftaran. Khusus ASN, TNI, dan Polri yang masuk lewat jalur Alih Jenjang dan Transfer, pakai unsia.tubel.',
             'ikon' => 'fa-ticket',
         ],
         [

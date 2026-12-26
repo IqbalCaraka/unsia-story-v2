@@ -516,7 +516,7 @@
 
                             <p style="color: rgba(255,255,255,0.6); font-size: 13px; line-height: 1.8; margin: 16px 0 0;">
                                 Rp500.000 potongan UKT dari UNSIA + Rp100.000 cashback dari UNSIA Story, keduanya di semester 1.
-                                Masukkan kodenya <strong style="color: rgba(255,255,255,0.85);">sebelum</strong> membayar UKT.
+                                Masukkan kodenya <strong style="color: rgba(255,255,255,0.85);">{{ \App\Support\Referral::waktuIsi() }}</strong>.
                                 <a href="{{ route('referral') }}" style="color: #f0c040;">Pelajari kode referal</a>
                             </p>
                         </div>

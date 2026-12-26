@@ -201,7 +201,7 @@
                         Lanjutkan pendaftaran di
                         <a href="{{ config('pendaftaran.portal') }}" target="_blank" rel="noopener">{{ \Illuminate\Support\Str::after(config('pendaftaran.portal'), '://') }}</a>,
                         dan isi kode referral <strong>{{ \App\Support\Referral::kode() }}</strong>
-                        sebelum membayar UKT.
+                        {{ \App\Support\Referral::waktuIsi() }}.
                     </div>
                 </noscript>
             @endif
@@ -380,13 +380,19 @@
                                 Lanjut daftar ke {{ \Illuminate\Support\Str::after(config('pendaftaran.portal'), '://') }}
                             </h6>
 
+                            {{-- Waktu pengisian dan keterangan jalurnya dibaca
+                                 dari config/referral.php, tidak ditulis di sini.
+                                 Kalimat yang sama pernah berdiri sendiri-sendiri
+                                 di lima halaman dan kelimanya salah bersamaan. --}}
                             <p style="margin-bottom: 8px;">
-                                Isi kode referral <strong style="color: #f0c040;">sebelum membayar UKT</strong>:
+                                Isi kode referral
+                                <strong style="color: #f0c040;">{{ \App\Support\Referral::waktuIsi() }}</strong>:
                             </p>
 
                             <ul class="md-lanjut-kode">
-                                <li><b>{{ \App\Support\Referral::kode() }}</b> &mdash; semua jalur</li>
-                                <li><b>unsia.tubel</b> &mdash; ASN, TNI, dan Polri jalur Alih Jenjang dan Transfer</li>
+                                @foreach (\App\Support\Referral::jalur() as $kode => $keterangan)
+                                    <li><b>{{ $kode }}</b> &mdash; {{ $keterangan }}</li>
+                                @endforeach
                             </ul>
 
                             <p>
@@ -414,7 +420,7 @@
                             </h6>
 
                             <p>
-                                Chat {{ config('kontak.cs.nama') }} sekarang. Pertanyaan soal jalur masuk,
+                                Chat kami sekarang. Pertanyaan soal jalur masuk,
                                 biaya, dan kode referral dijawab langsung &mdash; tanpa perlu menunggu
                                 giliran ditelepon.
                             </p>

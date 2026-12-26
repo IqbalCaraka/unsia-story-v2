@@ -225,7 +225,7 @@
                     // bukan pilihan bebas: kode ini hanya terbaca di satu jalur.
                     ['judul' => 'Daftar di Portal PMB', 'teks' => 'Buka pmb.unsia.ac.id, lalu pilih jalur <strong>Alih Jenjang dan Transfer</strong>. Jangan pilih Reguler — kode ini tidak berlaku di sana.'],
                     ['judul' => 'Isi Biodata', 'teks' => 'Lengkapi data diri sampai ke bagian yang meminta kode referral.'],
-                    ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.tubel</strong> pada kolom referral, <strong>sebelum membayar UKT</strong>.'],
+                    ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.tubel</strong> pada kolom referral &mdash; <strong>'.\App\Support\Referral::waktuIsi().'</strong>.'],
                     ['judul' => 'Kabari Kami', 'teks' => 'Hubungi kami lewat WhatsApp agar pendampingan pemetaan SKS dan pengurusan perizinan bisa segera dimulai.'],
                 ];
             @endphp
@@ -246,7 +246,7 @@
                 <div style="background:#fce4ec;border-radius:10px;padding:18px 22px;margin-top:10px;border-left:5px solid #c62828;">
                     <p style="margin:0;color:#c62828;font-size:15px;font-weight:600;line-height:1.8;">
                         <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>
-                        Kode harus dimasukkan <strong>sebelum</strong> Anda membayar UKT. Kode yang dimasukkan setelah pembayaran tidak dapat diproses mundur.
+                        Kolom kode referral hanya muncul <strong>{{ \App\Support\Referral::waktuIsi() }}</strong>. Lewat dari tahap itu, kodenya tidak dapat dimasukkan lagi dan potongannya tidak bisa diproses mundur.
                     </p>
                 </div>
             </div>

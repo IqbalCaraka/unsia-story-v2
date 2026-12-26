@@ -50,7 +50,7 @@
                 </div>
 
                 <div style="background:#e3f2fd;padding:15px 20px;border-radius:8px;border-left:4px solid #2c7aff;">
-                    <p style="margin:0;color:#555;font-size:14px;line-height:1.8;"><i class="fa-solid fa-triangle-exclamation" style="color:#e65100;margin-right:6px;"></i> <strong>Penting:</strong> kode harus dimasukkan <strong>sebelum</strong> kamu membayar UKT. Kode yang dimasukkan setelah pembayaran tidak bisa diproses mundur.</p>
+                    <p style="margin:0;color:#555;font-size:14px;line-height:1.8;"><i class="fa-solid fa-triangle-exclamation" style="color:#e65100;margin-right:6px;"></i> <strong>Penting:</strong> kolom kode referral hanya muncul <strong>{{ \App\Support\Referral::waktuIsi() }}</strong>. Lewat dari tahap itu, kodenya tidak bisa dimasukkan lagi dan potongannya tidak bisa diproses mundur.</p>
                 </div>
             </div>
             <div class="col-lg-5 col-md-12 text-center wow fadeInUp" data-wow-duration="1s" data-wow-delay="0.2s">
@@ -177,7 +177,7 @@
                 $langkah = [
                     ['judul' => 'Buka Portal PMB', 'teks' => 'Masuk ke <strong>pmb.unsia.ac.id</strong>, lalu pilih jalur sesuai kondisimu — <strong>Reguler</strong> atau <strong>Alih Jenjang dan Transfer</strong>. Kode ini berlaku di keduanya.'],
                     ['judul' => 'Isi Biodata', 'teks' => 'Lengkapi data diri sampai ke bagian yang meminta kode referral.'],
-                    ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.my.id</strong> pada kolom referral, sebelum membayar UKT.'],
+                    ['judul' => 'Ketik Kodenya', 'teks' => 'Masukkan <strong>unsia.my.id</strong> pada kolom referral &mdash; '.\App\Support\Referral::waktuIsi().'.'],
                     ['judul' => 'Kabari Kami', 'teks' => 'Hubungi kami lewat WhatsApp agar pendampingan dan akses webinar bisa segera dibuka.'],
                 ];
             @endphp

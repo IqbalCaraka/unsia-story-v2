@@ -757,13 +757,20 @@ class MintaDihubungiTest extends TestCase
      * terang-terangan, jadi yang dijaga adalah dua hal yang tersisa: jalurnya
      * tetap disebut, dan kode ini tidak boleh ikut berlabel "semua jalur" -
      * label yang memang menempel pada kode umum tepat di atasnya.
+     *
+     * YANG DICARI "Alih Jenjang", BUKAN "Alih Jenjang dan Transfer". Nama
+     * jalurnya kini dibaca dari config/referral.php dan berbunyi "PMB Jalur
+     * Alih Jenjang (Khusus ASN/TNI/Polri)". Mengunci kata "dan Transfer" di
+     * sini berarti setiap penulisan ulang keterangan jalur harus menyunting
+     * tes ini juga - padahal yang dijaganya bukan susunan katanya, melainkan
+     * ada tidaknya batasan jalur sama sekali.
      */
     public function test_ajakan_daftar_pmb_membatasi_kode_tubel_ke_jalurnya(): void
     {
         $teks = $this->teksSukses();
 
         $this->assertMatchesRegularExpression(
-            '/unsia\.tubel.{0,120}Alih Jenjang dan Transfer/s',
+            '/unsia\.tubel.{0,120}Alih Jenjang/s',
             $teks,
             'Kode unsia.tubel harus langsung disertai batasan jalurnya'
         );
@@ -890,6 +897,11 @@ class MintaDihubungiTest extends TestCase
         }
 
         $this->assertStringContainsString(\App\Support\Referral::kode(), $teks);
-        $this->assertStringContainsString('sebelum membayar UKT', $teks);
+
+        // Dibaca dari config, bukan ditulis ulang di sini. Kalimat ini pernah
+        // ditulis sendiri-sendiri di delapan tempat dan kedelapannya menyebut
+        // "sebelum membayar UKT" — benar, tetapi menyesatkan: kolomnya hanya
+        // muncul saat biodata dilengkapi, jauh sebelum tagihan UKT terbit.
+        $this->assertStringContainsString(\App\Support\Referral::waktuIsi(), $teks);
     }
 }
